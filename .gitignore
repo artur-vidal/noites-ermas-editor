@@ -12,3 +12,7 @@ vagalumes-layout.zip
 # Cloudflare Wrangler
 .wrangler/
 .dev.vars*
+
+# Playwright
+test-results/
+playwright-report/
