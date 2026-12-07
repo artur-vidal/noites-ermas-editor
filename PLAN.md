@@ -6,7 +6,7 @@ Web app for the **Noites Ermas** campaign (_Grimório do Coração_). It has:
 - a GM dashboard
 - a music and cutscene player that the GM controls and that plays on every player's device
 
-Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 1 is built and waiting for deploy. Decisions not confirmed yet are marked ⚠️ and listed in §9.
+Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 1 is done; Phase 2 is next. Decisions not confirmed yet are marked ⚠️ and listed in §9.
 
 ---
 
@@ -152,13 +152,13 @@ Each phase ends with something your group can actually use. Every step is a Conv
 - Supabase CLI migrations folder (`supabase/migrations`) + GitHub Action to deploy migrations (starts in Phase 1)
 - _Done when:_ the styled app is online at `https://noites-ermas.<subdomain>.workers.dev`.
 
-**Phase 1 — Accounts**
+**Phase 1 — Accounts** ✅ (2026-12-07)
 
 - ✅ `profiles` + roles, login screen (`/entrar`), username→email mapping, sign-up disabled, "Minha conta" (change password)
 - ✅ GM "Jogadores" screen + `admin-users` Edge Function (create, reset password, delete); each new player gets an empty sheet
 - ✅ RLS policies + 16 pgTAP tests (player A can't read/edit B's sheet, can't promote herself, can't reassign her sheet)
 - ✅ `Supabase` workflow: tests on every change, deploys migrations + functions on `main` once secrets exist
-- ⏳ **You:** add the 3 deploy secrets, then create your GM account (`docs/SETUP.md` §5–6)
+- ✅ Deployed (migrations + function) and GM account created; login confirmed working
 - _Done when:_ you create your friends' accounts and they can log in.
 
 **Phase 2 — Real-time sheet (manual values)**
