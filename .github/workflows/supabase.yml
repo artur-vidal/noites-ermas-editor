@@ -50,6 +50,6 @@ jobs:
       - if: steps.secrets.outputs.ready == 'true'
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - if: steps.secrets.outputs.ready == 'true'
-        run: supabase db push
+        run: supabase db push --yes
       - if: steps.secrets.outputs.ready == 'true'
-        run: supabase functions deploy --project-ref "$SUPABASE_PROJECT_REF" --use-api
+        run: supabase functions deploy --remote="$SUPABASE_PROJECT_REF" --use-api --yes
