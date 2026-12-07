@@ -1,45 +1,58 @@
+import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from './auth/context';
+import { SidebarSlotContext } from './sidebarSlot';
 import './shell.css';
 
 export function Shell() {
   const { profile, signOut } = useAuth();
   const isGm = profile?.role === 'gm';
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   return (
-    <div className="shell">
-      <aside className="shell-side">
-        <div className="brand">
-          <span className="brand-name">Vagalumes</span>
-          <span className="brand-sub">Grimório do Coração</span>
-        </div>
+    <SidebarSlotContext.Provider value={slot}>
+      <div className="shell">
+        <aside className="shell-side">
+          <div className="brand">
+            <span className="brand-name">Vagalumes</span>
+            <span className="brand-sub">Grimório do Coração</span>
+          </div>
 
-        <nav className="nav-list" aria-label="Principal">
-          <NavLink to="/" end className="nav">
-            Início
-          </NavLink>
-          {isGm && (
-            <>
-              <span className="nav-section">Mestre</span>
-              <NavLink to="/mestre/jogadores" className="nav">
-                Jogadores
+          <nav className="nav-list" aria-label="Principal">
+            <NavLink to="/" end className="nav">
+              {isGm ? 'Fichas do grupo' : 'Início'}
+            </NavLink>
+            {!isGm && (
+              <NavLink to="/ficha" className="nav">
+                Minha ficha
               </NavLink>
-            </>
-          )}
-        </nav>
+            )}
+            {isGm && (
+              <>
+                <span className="nav-section">Mestre</span>
+                <NavLink to="/mestre/jogadores" className="nav">
+                  Jogadores
+                </NavLink>
+              </>
+            )}
+          </nav>
 
-        <div className="shell-user">
-          <NavLink to="/conta" className="nav">
-            Minha conta
-          </NavLink>
-          <button className="btn-ghost" onClick={() => void signOut()}>
-            Sair
-          </button>
-        </div>
-      </aside>
-      <main className="shell-main">
-        <Outlet />
-      </main>
-    </div>
+          {/* Pages (e.g. the sheet) render their own sidebar content here. */}
+          <div ref={setSlot} className="shell-slot" />
+
+          <div className="shell-user">
+            <NavLink to="/conta" className="nav">
+              Minha conta
+            </NavLink>
+            <button className="btn-ghost" onClick={() => void signOut()}>
+              Sair
+            </button>
+          </div>
+        </aside>
+        <main className="shell-main">
+          <Outlet />
+        </main>
+      </div>
+    </SidebarSlotContext.Provider>
   );
 }
