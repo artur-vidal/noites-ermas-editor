@@ -45,14 +45,16 @@ test('player and GM edit the same sheet in real time', async ({ browser }) => {
   await expect(ana.getByLabel('PV atuais')).toHaveValue('12');
 
   // Different fields edited at the same time both survive.
+  await gm.getByRole('link', { name: 'Combate', exact: true }).click();
   await ana.getByLabel('Jogador').fill('Ana');
   await gm.getByLabel('Condições e notas').fill('Envenenado');
   await saved(ana);
   await saved(gm);
   await ana.reload();
   await expect(ana.getByLabel('Jogador')).toHaveValue('Ana');
-  await expect(ana.getByLabel('Condições e notas')).toHaveValue('Envenenado');
   await expect(ana.getByLabel('PV atuais')).toHaveValue('12');
+  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await expect(ana.getByLabel('Condições e notas')).toHaveValue('Envenenado');
 });
 
 test('personas, spells and inventory persist', async ({ browser }) => {
@@ -94,10 +96,12 @@ test('personas, spells and inventory persist', async ({ browser }) => {
   // The active Persona's bonus shows on the Ficha (FOR base empty + 1 from Persona).
   await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
   await expect(ana.getByLabel('Força total')).toHaveText('1');
+  // …and the active Persona summary lives in the Combate tab.
+  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
   await expect(ana.getByText('Arsène')).toBeVisible();
 });
 
-test('active buffs feed the attribute bonus', async ({ browser }) => {
+test('combat buffs feed the attribute bonus', async ({ browser }) => {
   const ana = await login(browser, E2E_USERS.player);
   const gm = await login(browser, E2E_USERS.gm);
   await ana.getByRole('link', { name: 'Minha ficha' }).click();
@@ -108,28 +112,31 @@ test('active buffs feed the attribute bonus', async ({ browser }) => {
   await ana.getByLabel('Força base').fill('3');
   await expect(ana.getByLabel('Força bônus')).toHaveText('bônus');
 
-  // Add Força +2 ("Tarukaja").
+  // The bônus box links to the Combate tab, where buffs are managed.
+  await ana.getByLabel('Força bônus').click();
+  await expect(ana.getByRole('heading', { name: 'Combate', level: 1 })).toBeVisible();
+
+  // Força +2 ("Tarukaja").
   await ana.getByLabel('Atributo').selectOption('FOR');
   await ana.getByLabel('Valor', { exact: true }).fill('2');
   await ana.getByLabel('Origem (opcional)').fill('Tarukaja');
   await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
-
-  await expect(ana.getByLabel('Força bônus')).toHaveText('+2');
-  await expect(ana.getByLabel('Força total')).toHaveText('5');
-  // The GM sees it live.
+  await expect(ana.getByLabel('Total FOR')).toContainText('5');
+  // The GM sees it live on the Ficha.
+  await expect(gm.getByLabel('Força bônus')).toHaveText('+2');
   await expect(gm.getByLabel('Força total')).toHaveText('5');
 
   // A debuff on the same attribute.
   await ana.getByLabel('Valor', { exact: true }).fill('-1');
   await ana.getByLabel('Origem (opcional)').fill('Tarunda');
   await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
-  await expect(ana.getByLabel('Força bônus')).toHaveText('+1');
+  await expect(gm.getByLabel('Força bônus')).toHaveText('+1');
 
   // Turning a buff off removes it from the sum; removing it deletes it.
   await ana.getByLabel('Ativo: Força (FOR) +2').uncheck();
-  await expect(ana.getByLabel('Força bônus')).toHaveText('-1');
+  await expect(gm.getByLabel('Força bônus')).toHaveText('-1');
   await ana.getByRole('button', { name: 'Remover buff: Força (FOR) -1' }).click();
-  await expect(ana.getByLabel('Força total')).toHaveText('3');
+  await expect(gm.getByLabel('Força total')).toHaveText('3');
 
   // Rounds: 2 → tick → 1 → tick removes the buff.
   await ana.getByLabel('Ativo: Força (FOR) +2').check();
@@ -142,4 +149,22 @@ test('active buffs feed the attribute bonus', async ({ browser }) => {
 
   await saved(ana);
   await expect(gm.getByLabel('Força total')).toHaveText('3');
+});
+
+test('social buffs raise the Grau, not the points', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+
+  await ana.getByLabel('Charme pontos').fill('5');
+  await expect(ana.getByLabel('Charme grau')).toHaveText('I');
+
+  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await ana.getByLabel('Atributo').selectOption('charme');
+  await ana.getByLabel('Valor', { exact: true }).fill('1');
+  await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
+
+  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await expect(ana.getByLabel('Charme grau')).toHaveText('II+1');
+  await expect(ana.getByLabel('Charme pontos')).toHaveValue('5');
 });
