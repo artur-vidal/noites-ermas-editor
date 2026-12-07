@@ -1,55 +1,61 @@
 # Noites Ermas — Editor de Fichas · Development Plan
 
-Web app for the **Noites Ermas** campaign (*Grimório do Coração*). It has:
+Web app for the **Noites Ermas** campaign (_Grimório do Coração_). It has:
+
 - live-updating character sheets that players edit themselves
 - a GM dashboard
 - a music and cutscene player that the GM controls and that plays on every player's device
 
-Status: **draft v1 (2026-12-07)**. Decisions not confirmed yet are marked ⚠️ and listed in §9.
+Status: **v2 (2026-12-07)**. Phase 0 is in progress. Decisions not confirmed yet are marked ⚠️ and listed in §9.
 
 ---
 
 ## 1. Decisions so far
 
-| Topic | Decision |
-|---|---|
-| Users | 1 GM + a small group of friends, one campaign |
-| Accounts | Username + password. Each friend gets an account; there is no public sign-up. |
-| Visibility | Players can see and edit **only their own** sheet, and can edit **everything** on it. The GM sees and edits all sheets. |
-| Saving | Changes save automatically and sync live. There is no save button. |
-| Media | The GM uploads music and video files and controls playback; players' devices follow. |
-| Cost | **$0**. Only free tiers. |
-| Deadline | None. Built in phases from the ground up. |
-| Git | Conventional Commits; remote `github.com/artur-vidal/noites-ermas-editor` |
-| `private/` | Holds the rulebook, the cheat sheet and temp files. **Never committed** (it's in `.gitignore`). |
-| UI language | Portuguese (pt-BR). Code and docs in English. |
-| Visual design | Follow `docs/design/vagalumes-layout` (dark theme, green `#63D426` accent, Barlow Condensed + Inter) |
+| Topic         | Decision                                                                                                                |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Users         | 1 GM + a small group of friends, one campaign                                                                           |
+| Accounts      | Username + password. Each friend gets an account; there is no public sign-up.                                           |
+| Visibility    | Players can see and edit **only their own** sheet, and can edit **everything** on it. The GM sees and edits all sheets. |
+| Saving        | Changes save automatically and sync live. There is no save button.                                                      |
+| Media         | The GM uploads music and video files and controls playback; players' devices follow.                                    |
+| Cost          | **$0**. Only free tiers.                                                                                                |
+| Deadline      | None. Built in phases from the ground up.                                                                               |
+| Git           | Conventional Commits; remote `github.com/artur-vidal/noites-ermas-editor`                                               |
+| `private/`    | Holds the rulebook, the cheat sheet and temp files. **Never committed** (it's in `.gitignore`).                         |
+| UI language   | Portuguese (pt-BR). Code and docs in English.                                                                           |
+| Visual design | Follow `docs/design/vagalumes-layout` (dark theme, green `#63D426` accent, Barlow Condensed + Inter)                    |
+| Repo          | **Public.** No secrets, no rulebook text and no compendium data in git. CI runs gitleaks on every push.                 |
+| Deployment    | Deployable from day one: Cloudflare Pages builds every push (`main` → production, other branches → preview URLs)        |
+| Devices       | Mostly PCs. Desktop first; phones only need to not break.                                                               |
+| Classes       | All five from the book: Emergente, Carta-Coringa, Sombra, Supressor, Tocha                                              |
 
 ## 2. What the rulebook adds to the layout
 
-I read the *Livro Base* (Parte III–IV) and the quick guide. The sheet can **calculate** these values instead of having players type them:
+I read the _Livro Base_ (Parte III–IV) and the quick guide. The sheet can **calculate** these values instead of having players type them:
 
-| Value | Rule | Note |
-|---|---|---|
-| PV máx. | `25 + (5 + VIT) × CNv` | VIT includes Persona/equipment bonuses; if max drops below current, current drops too |
-| Energia máx. | `VIT + floor(CNv / 2)` | Energy can go negative (Negative-Casting); show the VIT/AGI penalty |
-| Iniciativa | `AGI` (roll `1d12 + AGI`) | **not in the layout** |
-| Movimento | `AGI + 3` | not in the layout |
-| Acerto / Esquiva | `TECd6` / `AGId6` | displayed only, unless we add a dice roller |
-| Cargas de Sorte | `SOR` per day | **not in the layout**; the GM's "novo dia" action refills them |
-| Pontos de Aspecto | 4 per session + 4 *Aspectos Livres* | **not in the layout** ⚠️ (maybe what "Marcadores" means?) |
-| Social Tier | points → Tier 0 (0–4), I (5–14), II (15–29), III (30–54), IV (55–79), V (80+) | **Grau** and **Título** get filled in automatically from **Pts** |
-| Título | Fixed title per skill × tier (Preguiçoso → Ciente → …) | Table taken from the book |
-| Nível | EXP thresholds from the level table; a Talento every even level; social/combat points per level | Talent slots above the current level are greyed out |
-| Persona slots | Depends on class: Carta-Coringa up to **8**, Tocha unlimited, Emergente/Supressor 1, Sombra 1 + its own spell deck | The layout has a fixed 7 slots; I'll make the count depend on class |
-| Persona Types | Up to 3 (Emergente: 4): Físico, Fogo, Gelo, Vento, Raio, Nuclear, Psicocinese, Luz, Trevas, Onipotente, Buff, Debuff, Cura, Status, Intel | |
-| Resistências | Dropdown: — / Fraco / Resiste / Anula / Reflete / Absorve | Shown with colours/icons |
-| PR (Pontos de Recurso) | Money. Start with 5. Work income per block depends on social Tier. | The layout's "RP" is this; the Ocupação blocks can calculate weekly income |
-| Status afflictions | Fixed list (Encantado, Pânico, Medo, Fúria, Choque, Envenenado, Derrubado…) | Used by "Buffs e condições" |
+| Value                  | Rule                                                                                                                                      | Note                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| PV máx.                | `25 + (5 + VIT) × CNv`                                                                                                                    | VIT includes Persona/equipment bonuses; if max drops below current, current drops too |
+| Energia máx.           | `VIT + floor(CNv / 2)`                                                                                                                    | Energy can go negative (Negative-Casting); show the VIT/AGI penalty                   |
+| Iniciativa             | `AGI` (roll `1d12 + AGI`)                                                                                                                 | **not in the layout**                                                                 |
+| Movimento              | `AGI + 3`                                                                                                                                 | not in the layout                                                                     |
+| Acerto / Esquiva       | `TECd6` / `AGId6`                                                                                                                         | displayed only, unless we add a dice roller                                           |
+| Cargas de Sorte        | `SOR` per day                                                                                                                             | **not in the layout**; the GM's "novo dia" action refills them                        |
+| Pontos de Aspecto      | 4 per session + 4 _Aspectos Livres_                                                                                                       | **not in the layout**; will be added                                                  |
+| Social Tier            | points → Tier 0 (0–4), I (5–14), II (15–29), III (30–54), IV (55–79), V (80+)                                                             | **Grau** and **Título** get filled in automatically from **Pts**                      |
+| Título                 | Fixed title per skill × tier (Preguiçoso → Ciente → …)                                                                                    | Table taken from the book                                                             |
+| Nível                  | EXP thresholds from the level table; a Talento every even level; social/combat points per level                                           | Talent slots above the current level are greyed out                                   |
+| Persona slots          | Depends on class: Carta-Coringa up to **8**, Tocha unlimited, Emergente/Supressor 1, Sombra 1 + its own spell deck                        | The layout has a fixed 7 slots; I'll make the count depend on class                   |
+| Persona Types          | Up to 3 (Emergente: 4): Físico, Fogo, Gelo, Vento, Raio, Nuclear, Psicocinese, Luz, Trevas, Onipotente, Buff, Debuff, Cura, Status, Intel |                                                                                       |
+| Resistências           | Dropdown: — / Fraco / Resiste / Anula / Reflete / Absorve                                                                                 | Shown with colours/icons                                                              |
+| PR (Pontos de Recurso) | Money. Start with 5. Work income per block depends on social Tier.                                                                        | The layout's "RP" is this; the Ocupação blocks can calculate weekly income            |
+| Marcadores             | Portas da Morte counters: 3 when PV reaches 0; lose one on a failed `1d12 > VIT` test or when attacked                                    | Shown as 3 marks next to PV only while PV ≤ 0. The GM dashboard highlights it         |
+| Status afflictions     | Fixed list (Encantado, Pânico, Medo, Fúria, Choque, Envenenado, Derrubado…)                                                               | Used by "Buffs e condições"                                                           |
 
 **Calculated values are never locked.** Every calculated field has a manual override (shown with a small "editado" mark), so homebrew rules and GM rulings never get blocked.
 
-**Book content in the repo:** formulas and short tables (tier titles, the level table) go in the code. The **full spell list and Persona bestiary** (Partes IX & XI) will **not** go into git. If we build a compendium, a seed script reads them from `private/` straight into the database. ⚠️ Is the GitHub repo public?
+**Book content in the repo:** formulas and short tables (tier titles, the level table) go in the code. The **full spell list and Persona bestiary** (Partes IX & XI) will **not** go into git. The repo is **public**, so if we build a compendium, a seed script will read the data from `private/` straight into the database, and the data never touches git. Formulas only state rules (they don't copy the book's text), so they can stay in the code.
 
 ## 3. Architecture (free tier)
 
@@ -73,13 +79,14 @@ I read the *Livro Base* (Parte III–IV) and the quick guide. The sheet can **ca
 - **Testing:** Vitest for the rules engine (pure functions, where bugs would matter most) and Playwright for a two-browser test that checks real-time sync. GitHub Actions runs typecheck, lint and tests on each push.
 
 ### Free-tier limits and how we handle them
-| Limit (Supabase free) | Risk | Mitigation |
-|---|---|---|
-| Project pauses after 7 days with no activity | App is "down" after a break | A GitHub Action pings it every few days (free) |
-| 1 GB file storage, 50 MB max per file | Videos | Compress cutscenes (720p H.264, a "how to compress" note for you). If it outgrows this, switch media to Cloudflare R2 (10 GB free, no bandwidth charges) |
-| 5 GB/month bandwidth (egress) | Each video is downloaded once per player | Players' browsers cache media; the GM can "preload" a cutscene before playing it |
-| 500 MB database | None (sheets are tiny) | — |
-| No automatic backups on the free plan | Data loss | Weekly GitHub Action `pg_dump`, kept as a private workflow artifact, plus JSON export per sheet |
+
+| Limit (Supabase free)                        | Risk                                     | Mitigation                                                                                                                                               |
+| -------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Project pauses after 7 days with no activity | App is "down" after a break              | A GitHub Action pings it every few days (free)                                                                                                           |
+| 1 GB file storage, 50 MB max per file        | Videos                                   | Compress cutscenes (720p H.264, a "how to compress" note for you). If it outgrows this, switch media to Cloudflare R2 (10 GB free, no bandwidth charges) |
+| 5 GB/month bandwidth (egress)                | Each video is downloaded once per player | Players' browsers cache media; the GM can "preload" a cutscene before playing it                                                                         |
+| 500 MB database                              | None (sheets are tiny)                   | —                                                                                                                                                        |
+| No automatic backups on the free plan        | Data loss                                | Weekly GitHub Action `pg_dump`, kept as a private workflow artifact, plus JSON export per sheet                                                          |
 
 ## 4. Data model (first draft)
 
@@ -94,7 +101,7 @@ session_state   current in-game day/period, session number            (optional,
 ```
 
 - **The sheet is one `jsonb` document** with three parts (`ficha`, `informacoes`, `personas[]`) and a Zod schema shared by every screen. This keeps the layout's dozens of fields easy to change while the rules settle down.
-- **Saving is field-level, not whole-document.** Every edit calls `patch_character(id, path, value)`, a Postgres function that changes only that one field (`jsonb_set`), increments `version` and writes a `character_log` row. Two people editing *different* fields never overwrite each other. On the *same* field, the last edit wins.
+- **Saving is field-level, not whole-document.** Every edit calls `patch_character(id, path, value)`, a Postgres function that changes only that one field (`jsonb_set`), increments `version` and writes a `character_log` row. Two people editing _different_ fields never overwrite each other. On the _same_ field, the last edit wins.
 - **Row Level Security:** a player can only select or update their own `characters` row. The GM can access every row. `media_assets` and `playback_state` are read-only for players.
 
 ## 5. Real-time behaviour
@@ -109,70 +116,81 @@ session_state   current in-game day/period, session number            (optional,
 
 - **Shared timeline:** the GM writes `{asset, status:'playing', started_at: <server time>, position}` to `playback_state`. Every client computes where it should be (`now − started_at + position`) and seeks there. Players who join late or refresh start at the right moment, and drift is corrected when it goes over about 0.5 s.
 - **Autoplay rule:** browsers block sound until the user clicks once. Players see a full-screen **"Entrar na sessão"** button the first time a page loads.
-- **Music:** two channels, *Música* and *Ambiente* (e.g. rain under the music). Controls: play/pause/stop, next track, loop, fade in/out, crossfade. Players can set their own volume or mute, which doesn't affect anyone else.
+- **Music:** two channels, _Música_ and _Ambiente_ (e.g. rain under the music). Controls: play/pause/stop, next track, loop, fade in/out, crossfade. Players can set their own volume or mute, which doesn't affect anyone else.
 - **Scenes** (presets): one click sets music + ambience, for example "Combate" or "Velvet Room".
 - **Cutscenes:** a full-screen video overlay on every player's screen. Only the GM can pause, seek or close it; players can't skip. Music fades down automatically while a video plays.
 - **GM control panel:** a separate page, so it can sit on a second monitor. It has the media library with upload, playlists, scenes, a cutscene queue, and a list of who is connected and ready.
 
 ## 7. Screens
 
-| Screen | Who | Content |
-|---|---|---|
-| Login | everyone | username + password |
-| Ficha | player (own) / GM (any) | Layout page 1, plus Iniciativa, Movimento, Cargas de Sorte, Pts. de Aspecto; attributes shown as base + Persona bonus = total |
-| Informações | same | Layout page 2. Inventory becomes unlimited rows; PR (money) is added |
-| Persona | same | Layout page 3. Slot count depends on class; a "set active" button; spell **Usos** get −/+ buttons |
-| GM · Grupo | GM | Live card per player: portrait, PV/Energia/PM bars, active Persona, conditions, resistances. Click to open the full sheet |
-| GM · Ações | GM | Give EXP/PR to all or some players, short/long rest, "novo dia" (luck charges), reset spell uses, apply a condition |
-| GM · Mídia | GM | Control panel from §6 |
-| GM · Jogadores | GM | Create a player, reset password, assign a character, deactivate |
-| GM · Histórico | GM | Change log per sheet, with "restaurar valor" |
+| Screen         | Who                     | Content                                                                                                                       |
+| -------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Login          | everyone                | username + password                                                                                                           |
+| Ficha          | player (own) / GM (any) | Layout page 1, plus Iniciativa, Movimento, Cargas de Sorte, Pts. de Aspecto; attributes shown as base + Persona bonus = total |
+| Informações    | same                    | Layout page 2. Inventory becomes unlimited rows; PR (money) is added                                                          |
+| Persona        | same                    | Layout page 3. Slot count depends on class; a "set active" button; spell **Usos** get −/+ buttons                             |
+| GM · Grupo     | GM                      | Live card per player: portrait, PV/Energia/PM bars, active Persona, conditions, resistances. Click to open the full sheet     |
+| GM · Ações     | GM                      | Give EXP/PR to all or some players, short/long rest, "novo dia" (luck charges), reset spell uses, apply a condition           |
+| GM · Mídia     | GM                      | Control panel from §6                                                                                                         |
+| GM · Jogadores | GM                      | Create a player, reset password, assign a character, deactivate                                                               |
+| GM · Histórico | GM                      | Change log per sheet, with "restaurar valor"                                                                                  |
 
-The layout is designed for 1440 px. Every screen will also work on phones, with columns stacking and tabs becoming a bottom bar.
+The layout is designed for 1440 px and players mostly use PCs, so the screens are built desktop-first. On phones the columns just stack, with no dedicated mobile design.
 
 ## 8. Phases
 
 Each phase ends with something your group can actually use. Every step is a Conventional Commit on a feature branch, merged into `main`.
 
 **Phase 0 — Foundation**
+
 - Vite + React + TS app, ESLint/Prettier, Vitest, GitHub Actions CI
-- Supabase project, migrations folder (`supabase/migrations`), local dev with the Supabase CLI
-- Cloudflare Pages deployment; design tokens and base components (card, input, tabs, slot) taken from the layout
-- *Done when:* an empty styled app is online at a public URL.
+- ✅ Vite + React + TS app, ESLint/Prettier, Vitest (first formulas tested), GitHub Actions CI + gitleaks secret scan
+- ✅ App builds and runs **without** Supabase configured, showing "servidor não configurado"
+- ✅ Cloudflare-ready: `public/_redirects` (SPA routing), `public/_headers`, `.nvmrc`, `.env.example`
+- ✅ Keep-alive workflow (inactive until secrets exist); `docs/SETUP.md` with step-by-step account setup
+- ⏳ **You:** create the Supabase + Cloudflare accounts following `docs/SETUP.md`
+- Supabase CLI migrations folder (`supabase/migrations`) + GitHub Action to deploy migrations (starts in Phase 1)
+- _Done when:_ the styled app is online at `https://<name>.pages.dev`.
 
 **Phase 1 — Accounts**
+
 - `profiles` + roles, login screen, username→email mapping, sign-up disabled
 - GM "Jogadores" screen + Edge Function to create and reset accounts
 - RLS policies plus tests showing that player A cannot read player B's sheet
-- *Done when:* you create your friends' accounts and they can log in.
+- _Done when:_ you create your friends' accounts and they can log in.
 
 **Phase 2 — Real-time sheet (manual values)**
+
 - Sheet Zod schema + `patch_character` + `character_log`
 - Ficha, Informações (4 sub-tabs) and Persona screens, matching the layout, every field editable
 - Autosave, live sync, sync indicator, offline queue
 - Portrait and Persona art upload (cropped and resized in the browser before upload)
-- *Done when:* a player edits on their phone and the GM sees it on the PC within about 1 s.
+- _Done when:_ a player edits on their phone and the GM sees it on the PC within about 1 s.
 
 **Phase 3 — Rules automation**
+
 - `src/rules/` pure functions with Vitest tests: PV/Energia, Tier/Título, level from EXP, talent slots, Persona bonus totals, Persona slots by class, work income
 - Override mechanism for every calculated field
 - Fixed lists: classes, Arcanas, Types, resistance values, status conditions
 - Warnings (never hard blocks) for things like "18 pontos distribuídos?" or "Persona com mais de 3 Tipos"
-- *Done when:* changing VIT updates PV máx. everywhere live.
+- _Done when:_ changing VIT updates PV máx. everywhere live.
 
 **Phase 4 — GM dashboard**
+
 - Party overview, open/edit any sheet, presence
 - Group actions (EXP, PR, rests, novo dia, reset uses, conditions)
 - History view with restore; GM-only notes per player
-- *Done when:* you can run a session from the dashboard.
+- _Done when:_ you can run a session from the dashboard.
 
 **Phase 5 — Music and cutscenes**
+
 - Media library + upload, `playback_state`, sync engine, "Entrar na sessão" gate
 - Music + Ambiente channels, fades, scenes, local volume
 - Full-screen synced cutscene with GM-only controls, preload, music ducking
-- *Done when:* everyone hears the same track and sees the same video at the same time.
+- _Done when:_ everyone hears the same track and sees the same video at the same time.
 
 **Phase 6 — Polish and extras** (pick by priority)
+
 - JSON export/import, printable/PDF sheet, weekly backup Action
 - Compendium of spells/Personas seeded from `private/` (not committed)
 - Dice roller (TECd6 hit, AGId6 dodge, risk dice d4/d6, Luck Charges) with a shared log
@@ -183,15 +201,12 @@ Each phase ends with something your group can actually use. Every step is a Conv
 
 Answer whenever you can. None of these block Phase 0–1. The full list is in `docs/QUESTIONS.md`.
 
-1. ⚠️ **Is the GitHub repo public?** This decides whether any book tables can be committed.
-2. ⚠️ What are **"Marcadores"** on the Ficha? Pts. de Aspecto, Death's Door counters, or something else?
-3. ⚠️ Should the sheet add the fields the book has but the layout lacks (Iniciativa, Movimento, Cargas de Sorte, Pts. de Aspecto / Aspectos Livres, PR)? *Default: yes.*
-4. ⚠️ Which classes are allowed in Noites Ermas (Emergente, Carta-Coringa, Sombra, Supressor, Tocha, plus Oceano das Almas content)?
-5. ⚠️ Do players mainly use **phone or PC** during sessions? This changes how much effort goes into mobile first.
-6. ⚠️ Should players be able to **change their own Nível/EXP**, or only the GM? (You said "everything", so the default is yes, with history visible to the GM.)
-7. ⚠️ Is a dice roller (Phase 6) wanted at all, or do you roll physical dice / use Discord?
-8. ⚠️ Music: are two channels (Música + Ambiente) enough, or do you also want one-shot sound effects?
-9. ⚠️ Do you already have a Supabase / Cloudflare account, or should the plan include signing up step by step?
+1. ⚠️ Should players be able to **change their own Nível/EXP**, or only the GM? (You said "everything", so the default is yes, with history visible to the GM.)
+2. ⚠️ Is a dice roller (Phase 6) wanted at all, or do you roll physical dice / use Discord?
+3. ⚠️ Music: are two channels (Música + Ambiente) enough, or do you also want one-shot sound effects?
+4. ⚠️ Is _Oceano das Almas_ (supplement) content allowed, or only the Livro Base?
+
+Answered on 2026-12-07: the repo is public; Marcadores are the Portas da Morte counters; all book classes are allowed; players use PCs; there were no accounts yet, so `docs/SETUP.md` was written.
 
 ## 10. Repository layout (target)
 
