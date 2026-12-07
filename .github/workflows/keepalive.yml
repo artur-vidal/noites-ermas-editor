@@ -1,7 +1,7 @@
 name: Keep Supabase awake
 
 # Free Supabase projects pause after 7 days without activity.
-# This pings the REST API every 3 days. It does nothing until the secrets exist (see docs/SETUP.md).
+# This pings the project every 3 days (TODO phase 1: query a tiny table so the database itself sees activity). It does nothing until the secrets exist (see docs/SETUP.md).
 on:
   schedule:
     - cron: '0 12 */3 * *'
@@ -24,5 +24,5 @@ jobs:
           fi
           curl --fail --silent --show-error -o /dev/null \
             -H "apikey: $SUPABASE_ANON_KEY" \
-            "$SUPABASE_URL/rest/v1/"
+            "$SUPABASE_URL/auth/v1/health"
           echo "Supabase is awake."

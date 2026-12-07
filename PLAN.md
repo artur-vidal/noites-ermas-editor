@@ -26,7 +26,7 @@ Status: **v2 (2026-12-07)**. Phase 0 is in progress. Decisions not confirmed yet
 | UI language   | Portuguese (pt-BR). Code and docs in English.                                                                           |
 | Visual design | Follow `docs/design/vagalumes-layout` (dark theme, green `#63D426` accent, Barlow Condensed + Inter)                    |
 | Repo          | **Public.** No secrets, no rulebook text and no compendium data in git. CI runs gitleaks on every push.                 |
-| Deployment    | Deployable from day one: Cloudflare Pages builds every push (`main` → production, other branches → preview URLs)        |
+| Deployment    | Deployable from day one: Cloudflare Workers builds every push (`main` → production, other branches → preview URLs)      |
 | Devices       | Mostly PCs. Desktop first; phones only need to not break.                                                               |
 | Classes       | All five from the book: Emergente, Carta-Coringa, Sombra, Supressor, Tocha                                              |
 
@@ -67,13 +67,13 @@ I read the _Livro Base_ (Parte III–IV) and the quick guide. The sheet can **ca
  │  • GM dashboard      │◄──────►│ Realtime (DB changes +        │
  │  • media player      │        │   broadcast + presence)       │
  └──────────────────────┘        │ Storage (portraits, audio,    │
-   hosted on Cloudflare Pages    │   video)                      │
+   hosted on Cloudflare Workers    │   video)                      │
    (free, unlimited bandwidth)   │ Edge Function: create/reset   │
                                  │   player accounts (GM only)   │
                                  └───────────────────────────────┘
 ```
 
-- **Frontend:** React 18, Vite, TypeScript, React Router, Zustand for local state, Zod for sheet schema validation, plain CSS with design tokens copied from the layout. Hosted on Cloudflare Pages, deployed automatically on every push to `main`.
+- **Frontend:** React 18, Vite, TypeScript, React Router, Zustand for local state, Zod for sheet schema validation, plain CSS with design tokens copied from the layout. Hosted on Cloudflare Workers (static assets), deployed automatically on every push to `main`.
 - **Backend:** Supabase. This gives us the database, login, realtime and file storage in one free service, so we don't write or host a server.
 - **Username login:** Supabase Auth needs an email, so `artur` is stored internally as `artur@noites-ermas.local`. Players only ever type their username. Public sign-up is turned off, and only the GM creates accounts (through an admin screen that calls an Edge Function).
 - **Testing:** Vitest for the rules engine (pure functions, where bugs would matter most) and Playwright for a two-browser test that checks real-time sync. GitHub Actions runs typecheck, lint and tests on each push.
@@ -146,11 +146,11 @@ Each phase ends with something your group can actually use. Every step is a Conv
 - Vite + React + TS app, ESLint/Prettier, Vitest, GitHub Actions CI
 - ✅ Vite + React + TS app, ESLint/Prettier, Vitest (first formulas tested), GitHub Actions CI + gitleaks secret scan
 - ✅ App builds and runs **without** Supabase configured, showing "servidor não configurado"
-- ✅ Cloudflare-ready: `public/_redirects` (SPA routing), `public/_headers`, `.nvmrc`, `.env.example`
+- ✅ Cloudflare-ready: `wrangler.jsonc` (SPA routing), `public/_headers`, `.nvmrc`, `.env.example`
 - ✅ Keep-alive workflow (inactive until secrets exist); `docs/SETUP.md` with step-by-step account setup
 - ⏳ **You:** create the Supabase + Cloudflare accounts following `docs/SETUP.md`
 - Supabase CLI migrations folder (`supabase/migrations`) + GitHub Action to deploy migrations (starts in Phase 1)
-- _Done when:_ the styled app is online at `https://<name>.pages.dev`.
+- _Done when:_ the styled app is online at `https://noites-ermas.<subdomain>.workers.dev`.
 
 **Phase 1 — Accounts**
 
