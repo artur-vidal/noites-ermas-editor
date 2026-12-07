@@ -1,0 +1,11 @@
+.players-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 16px;
+  align-items: end;
+}
+@media (max-width: 900px) {
+  .players-form {
+    grid-template-columns: 1fr;
+  }
+}

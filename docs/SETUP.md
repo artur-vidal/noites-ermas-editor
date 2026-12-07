@@ -63,9 +63,35 @@ On GitHub, open the repo → **Settings → Secrets and variables → Actions �
 
 The `Keep Supabase awake` workflow then pings the project every 3 days so it doesn't pause.
 
-_(Phase 1 adds `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PROJECT_REF` so database migrations deploy automatically. These are GitHub **secrets**, never files.)_
+## 5. Database changes and the admin function (automatic deploy)
 
-## 5. What is public and what is secret
+Database structure lives in `supabase/migrations/*.sql` and the GM account function in `supabase/functions/admin-users`. The `Supabase` workflow runs the access-rule tests on every change and, on `main`, applies them to the real project. Add these repository secrets (same place as §4):
+
+| Secret                  | Where to get it                                                            |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `SUPABASE_ACCESS_TOKEN` | supabase.com → avatar → **Account preferences → Access Tokens → Generate** |
+| `SUPABASE_DB_PASSWORD`  | The database password from §1 (reset it under Database Settings if lost)   |
+| `SUPABASE_PROJECT_REF`  | `wmlbrznqikqekexajzlk` (the id in the project URL)                         |
+
+Without them, tests still run and the deploy step is skipped.
+
+**Local database (optional, needs Docker Desktop running):** `npm run db:start` starts a full local Supabase, `npm run db:test` runs the access tests, `npm run db:stop` stops it. To point the app at it, temporarily put the local URL and publishable key printed by `db:start` in `.env.local`.
+
+## 6. Your GM account (once, after the first deploy)
+
+1. Supabase → **Authentication → Users → Add user → Create new user**
+   - E-mail: `<your-username>@noites-ermas.local` (e.g. `artur@noites-ermas.local`)
+   - Password: your password
+   - Check **Auto Confirm User**
+2. Supabase → **SQL Editor**, run (with your username):
+   ```sql
+   update public.profiles set role = 'gm' where username = 'artur';
+   ```
+3. Log in on the site with the username only (`artur`). The **Jogadores** page appears in the menu; create your friends' accounts there.
+
+Optional: **Authentication → Providers → Email → Minimum password length = 8**, to match the app.
+
+## 7. What is public and what is secret
 
 | Value                             | Where it may live                                                                                                                                            |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
