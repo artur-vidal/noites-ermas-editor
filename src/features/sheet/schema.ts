@@ -27,12 +27,13 @@ export const SOCIAL_SKILLS = [
 export type SocialSkill = (typeof SOCIAL_SKILLS)[number]['key'];
 
 /**
- * What a buff can modify. Add new targets here (e.g. PV máx., Red. de dano, Iniciativa) and
+ * What a buff can modify. Combat buffs add to the attribute; social buffs add Grau (tier).
+ * Add new targets here (e.g. PV máx., Red. de dano, Iniciativa) and
  * handle them in `derive()`; stored buffs and the UI pick them up automatically.
  */
 export const BUFF_TARGETS = [
   ...COMBAT_ATTRS.map((a) => ({ key: a.key, label: `${a.label} (${a.key})`, group: 'Combate' })),
-  ...SOCIAL_SKILLS.map((s) => ({ key: s.key, label: s.label, group: 'Social' })),
+  ...SOCIAL_SKILLS.map((s) => ({ key: s.key, label: `${s.label} (Grau)`, group: 'Social' })),
 ] as const;
 export type BuffTarget = (typeof BUFF_TARGETS)[number]['key'];
 

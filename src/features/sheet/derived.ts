@@ -8,15 +8,27 @@ import {
 } from './schema';
 
 const n = (v: number | null | undefined) => (typeof v === 'number' ? v : 0);
+const MAX_TIER = 5;
 
 export interface Derived {
   activePersonaIndex: number | null;
   /** Sum of active buffs per target key (only targets that have any). */
   buffTotals: Record<string, number>;
   attr: Record<CombatAttr, { base: number; buffs: number; persona: number; total: number }>;
+  /**
+   * Social skills: Persona bonuses add POINTS; buffs add GRAU (tier) directly, capped at V.
+   * `total` = points + Persona; `baseTier` comes from `total`; `tier` = baseTier + buffs.
+   */
   social: Record<
     SocialSkill,
-    { points: number; buffs: number; persona: number; total: number; tier: number }
+    {
+      points: number;
+      persona: number;
+      total: number;
+      baseTier: number;
+      buffs: number;
+      tier: number;
+    }
   >;
   pvMaxAuto: number;
   energiaMaxAuto: number;
@@ -49,10 +61,12 @@ export function derive(sheet: Sheet): Derived {
   const social = Object.fromEntries(
     SOCIAL_SKILLS.map(({ key }) => {
       const points = n(sheet.ficha.social[key].pontos);
-      const buffs = buffTotals[key] ?? 0;
       const p = n(persona?.bonusSocial[key]);
-      const total = points + buffs + p;
-      return [key, { points, buffs, persona: p, total, tier: socialTier(total) }];
+      const total = points + p;
+      const baseTier = socialTier(total);
+      const buffs = buffTotals[key] ?? 0;
+      const tier = Math.min(MAX_TIER, Math.max(0, baseTier + buffs));
+      return [key, { points, persona: p, total, baseTier, buffs, tier }];
     }),
   ) as Derived['social'];
 
@@ -77,3 +91,14 @@ export function derive(sheet: Sheet): Derived {
 }
 
 export const TIER_LABELS = ['0', 'I', 'II', 'III', 'IV', 'V'] as const;
+
+/** "1d12 + 2" / "1d12 − 1" / "1d12". */
+export function withModifier(dice: string, mod: number): string {
+  if (mod === 0) return dice;
+  return `${dice} ${mod > 0 ? '+' : '−'} ${Math.abs(mod)}`;
+}
+
+/** Dice pools can't go below zero dice. */
+export function pool(count: number, die = 'd6'): string {
+  return `${Math.max(0, count)}${die}`;
+}
