@@ -4,7 +4,7 @@ Project: real-time character sheets + GM dashboard + shared music/cutscene playe
 for the **Noites Ermas** campaign, system **Grimório do Coração**.
 
 How to answer: write directly under each question (or reply in chat as `C4: ...`).
-"Don't care / you decide" is a valid answer — I'll use the default in *[brackets]* where given.
+"Don't care / you decide" is a valid answer — I'll use the default in _[brackets]_ where given.
 
 I already read `vagalumes-layout.zip` (Ficha, Informações, Persona). Questions in sections D–G
 refer to fields from those mockups.
@@ -14,7 +14,7 @@ refer to fields from those mockups.
 ## A. People and scope
 
 - **A1.** How many players are in the group (now and at most)? Will there ever be more than one table/campaign using this?
-- **A2.** Is this only for *Noites Ermas*, or should it support multiple campaigns (each with its own GM, players and sheets)? *[one campaign, but a data model that doesn't block more later]*
+- **A2.** Is this only for _Noites Ermas_, or should it support multiple campaigns (each with its own GM, players and sheets)? _[one campaign, but a data model that doesn't block more later]_
 - **A3.** Can someone other than you ever be a GM (co-GM, guest GM)?
 - **A4.** Does each player have exactly one character, or can they have several (backup characters, dead characters, alts)?
 - **A5.** Do you need NPCs/enemies with sheets too? Same sheet format as players, or a simplified "stat block"?
@@ -25,35 +25,35 @@ refer to fields from those mockups.
 
 ## B. Platform, hosting and cost
 
-- **B1.** Web app in the browser (works on PC + phone, nothing to install) — OK? Or do you specifically want a desktop app / mobile app? *[web app, responsive]*
-- **B2.** Who hosts it? Options: (a) free cloud services (e.g., Vercel/Netlify + Supabase/Firebase), (b) a cheap paid server, (c) running on your own PC while you play. *[(a) free tier]*
+- **B1.** Web app in the browser (works on PC + phone, nothing to install) — OK? Or do you specifically want a desktop app / mobile app? _[web app, responsive]_
+- **B2.** Who hosts it? Options: (a) free cloud services (e.g., Vercel/Netlify + Supabase/Firebase), (b) a cheap paid server, (c) running on your own PC while you play. _[(a) free tier]_
 - **B3.** What's your budget per month? Zero is a valid answer.
 - **B4.** Do you want a custom domain (e.g., `vagalumes.com.br`), or is a free subdomain fine?
 - **B5.** What's your programming experience? Do you want to maintain/extend this code yourself, or should it be "it just works" for you?
-- **B6.** Any preferred languages/frameworks (TypeScript, React, Svelte, Python…)? *[TypeScript + React/Next or SvelteKit, decided in plan]*
+- **B6.** Any preferred languages/frameworks (TypeScript, React, Svelte, Python…)? _[TypeScript + React/Next or SvelteKit, decided in plan]_
 - **B7.** Is this folder (`E:\vagalumes`) going to be a git repo? Do you want it on GitHub (private/public)?
 - **B8.** Must it work offline at all (e.g., bad internet at the table), or is "requires internet" acceptable?
 
 ## C. Accounts, login and permissions
 
-- **C1.** How should people log in? Options: Google login, Discord login, email + password, magic link by email, or just a shared campaign link + choose your name (no real accounts). *[Discord or Google login]*
+- **C1.** How should people log in? Options: Google login, Discord login, email + password, magic link by email, or just a shared campaign link + choose your name (no real accounts). _[Discord or Google login]_
 - **C2.** How do players join? You send an invite link? You create their accounts? They sign up and you approve?
 - **C3.** Can a player **see** other players' sheets? Fully, partially (name, portrait, HP only), or not at all?
-- **C4.** Can a player **edit** other players' sheets? *[no]*
+- **C4.** Can a player **edit** other players' sheets? _[no]_
 - **C5.** Can you (GM) edit any player's sheet at any time? Should the player be notified when you do?
 - **C6.** Are there fields players should **not** be able to edit themselves (e.g., Nível, EXP, max HP, Rank of Confidentes, Fama), so only the GM changes them?
 - **C7.** Are there fields players should **not see** at all (GM-only notes, hidden conditions, secret Persona data)?
-- **C8.** Can players have private notes that even you can't read, or is everything visible to the GM? *[GM sees everything]*
+- **C8.** Can players have private notes that even you can't read, or is everything visible to the GM? _[GM sees everything]_
 - **C9.** Should you be able to "lock" sheets (e.g., during combat, or after character creation) so players can't change certain things?
 - **C10.** Spectators/viewers (e.g., a stream overlay, a friend watching) — needed?
 
 ## D. The layout (vagalumes-layout.zip)
 
 - **D1.** Is the layout final, or a starting draft I can adjust? How strictly should I follow it (colors, fonts, spacing)?
-- **D2.** The mockups have a "Salvar ficha" button. Since everything is real-time, should I remove it, or turn it into something else (e.g., "saved ✓" indicator, "create snapshot")? *[replace with a sync status indicator]*
+- **D2.** The mockups have a "Salvar ficha" button. Since everything is real-time, should I remove it, or turn it into something else (e.g., "saved ✓" indicator, "create snapshot")? _[replace with a sync status indicator]_
 - **D3.** The mockups are designed at 1440px wide. How important is the phone layout? Will players mainly use phone or PC?
-- **D4.** Light theme needed, or dark only? *[dark only, as mockup]*
-- **D5.** Should the UI be in Portuguese only, or also English? *[Portuguese only]*
+- **D4.** Light theme needed, or dark only? _[dark only, as mockup]_
+- **D5.** Should the UI be in Portuguese only, or also English? _[Portuguese only]_
 - **D6.** The "Retrato" (portrait): upload an image file, paste an image URL, or both? Any size limit you care about? Should portraits also be cropped (circle/square)?
 - **D7.** Is there a design for the **GM dashboard**, the **character list/home**, and the **login screen**, or should I design those in the same style?
 - **D8.** Do you want visual identity for the campaign (logo, the "Vagalumes" name, firefly theme, background art)? Do you have assets?
@@ -63,7 +63,7 @@ refer to fields from those mockups.
 
 The more rules I know, the more the sheet can calculate automatically. If the rulebook is a PDF/doc, sharing it would answer most of this section.
 
-- **E1.** Can you share the *Grimório do Coração* rules (PDF, doc, notes, link)? If not, I'll need the formulas below.
+- **E1.** Can you share the _Grimório do Coração_ rules (PDF, doc, notes, link)? If not, I'll need the formulas below.
 - **E2.** **Classe**: is it free text, or a fixed list? What are the classes? Does class change anything mechanically on the sheet?
 - **E3.** **Arcano** (on the character, not the Persona): fixed list (the 22 Major Arcana)? Mechanical effect?
 - **E4.** **Nível**: range (1–20? the Talentos go up to 20)? Is it derived from EXP automatically, or set manually?
@@ -85,6 +85,7 @@ The more rules I know, the more the sheet can calculate automatically. If the ru
 ## F. Informações tab
 
 **Progresso**
+
 - **F1.** **EXP / RP / RP por Bloco**: what is RP? How is RP per Bloco determined? Should anything be calculated (e.g., level-up when EXP hits a threshold)?
 - **F2.** **Ocupação / Trabalho + Perícia + Blocos trabalhados (Dom–Sáb)**: how does this work? Are blocks checkboxes per day? How many blocks per day? Do they reset weekly (in-game week)? Does it generate RP/money automatically?
 - **F3.** Is there an **in-game calendar/date** (day, period of the day — like Persona's "after school / evening")? Should the GM control a shared in-game date that everyone sees?
@@ -92,19 +93,22 @@ The more rules I know, the more the sheet can calculate automatically. If the ru
 - **F5.** Are 2 Extra talent slots always enough, or should they be expandable?
 
 **Inventário**
-- **F6.** Items: 9 fixed rows in the mockup. Should it be unlimited (add/remove rows)? *[unlimited]*
+
+- **F6.** Items: 9 fixed rows in the mockup. Should it be unlimited (add/remove rows)? _[unlimited]_
 - **F7.** Do items need weight, value, category, or just name/description + quantity?
 - **F8.** Money/currency — does the system use it? Where should it go?
 - **F9.** Can the GM give items directly to a player from the dashboard (drag/send item)?
 - **F10.** Party/shared inventory (stash) needed?
 
 **Vínculos**
+
 - **F11.** **Confidentes** (one per Arcano, 0–XXI, with Rank): is Rank 0–10? Does each confidant have extra info (description, abilities unlocked per rank, portrait)?
 - **F12.** Are confidants **shared NPCs** (same NPC across players, managed by the GM) or just text each player writes?
 - **F13.** Who sets the Rank — player or GM?
 - **F14.** **Relacionamento / Fama / Aliados / Rivais**: free text, or structured (list of NPCs with a score)?
 
 **Biografia**
+
 - **F15.** All bio fields (Dados pessoais, Origem, Personalidade, Aparência, Gostos, Condição de vida) are free text — correct? Any that should be dropdowns (e.g., Signo)?
 - **F16.** Should the bio support rich text (bold, italics, lists) or plain text only?
 - **F17.** Should players be able to add images to their bio (gallery, reference art)?
@@ -140,8 +144,8 @@ The more rules I know, the more the sheet can calculate automatically. If the ru
 
 ## I. Real-time behaviour
 
-- **I1.** Every keystroke saves automatically and appears on other screens within ~1 second — is that the expectation? *[yes, debounced autosave per field]*
-- **I2.** If you (GM) and the player edit the **same field** at the same time, who wins? (Last edit wins is simplest; fine?) *[last write wins per field]*
+- **I1.** Every keystroke saves automatically and appears on other screens within ~1 second — is that the expectation? _[yes, debounced autosave per field]_
+- **I2.** If you (GM) and the player edit the **same field** at the same time, who wins? (Last edit wins is simplest; fine?) _[last write wins per field]_
 - **I3.** Should others see **who** is editing/viewing (presence dots, "Ana is editing Biografia")?
 - **I4.** Do you want an **edit history** per sheet ("who changed HP from 30 to 22, when") and the ability to undo/restore?
 - **I5.** Should you get a live notification when a player changes something important (HP, level, active Persona)?
@@ -151,7 +155,7 @@ The more rules I know, the more the sheet can calculate automatically. If the ru
 ## J. GM dashboard
 
 - **J1.** What do you want to see at a glance for each player? (e.g., portrait, name, HP/Energia/SP bars, active Persona, conditions, resistances, social stats)
-- **J2.** Should the dashboard update live as players change things? *[yes]*
+- **J2.** Should the dashboard update live as players change things? _[yes]_
 - **J3.** Can you edit values directly from the dashboard (e.g., damage everyone in an area, heal the party, give EXP to all)?
 - **J4.** Bulk actions you'd use: give EXP/RP to everyone, reset spell uses, rest (restore HP/SP), advance in-game day, apply a condition to several players?
 - **J5.** Do you want a **combat tracker** (initiative order, turns, rounds, enemies with HP, highlighting whose turn it is) visible to players?
@@ -165,13 +169,13 @@ The more rules I know, the more the sheet can calculate automatically. If the ru
 
 ## K. Shared music player
 
-- **K1.** Where does the music come from? (a) audio files you upload (mp3/ogg), (b) YouTube links, (c) Spotify, (d) mix. **Note:** Spotify can't be synced for everyone without each player having Premium and their own login; YouTube embeds work but with ads/limitations; uploaded files are the most reliable. *[uploaded files]*
+- **K1.** Where does the music come from? (a) audio files you upload (mp3/ogg), (b) YouTube links, (c) Spotify, (d) mix. **Note:** Spotify can't be synced for everyone without each player having Premium and their own login; YouTube embeds work but with ads/limitations; uploaded files are the most reliable. _[uploaded files]_
 - **K2.** Roughly how many tracks / how many MB? (Affects free storage limits.)
 - **K3.** Controls you need: play, pause, stop, next, seek, loop, volume, playlists, shuffle?
 - **K4.** Do you want **multiple layers** at once (e.g., background music + rain ambience + one-shot sound effects like a door slam)?
 - **K5.** Crossfade/fade-in/fade-out between tracks?
 - **K6.** Should every player hear exactly the same moment of the track (synced), or is "starts within a second or two" fine?
-- **K7.** Can players control their **own volume** / mute music locally? *[yes]*
+- **K7.** Can players control their **own volume** / mute music locally? _[yes]_
 - **K8.** Should players see the track name, or is it hidden?
 - **K9.** Do you want **scenes/presets** (e.g., "Combate", "Cidade à noite", "Velvet Room") that switch music + ambience with one click?
 - **K10.** Players who join late or refresh the page should start hearing the current track at the right position — agreed?
@@ -210,15 +214,15 @@ The more rules I know, the more the sheet can calculate automatically. If the ru
 ## N. Data, safety and maintenance
 
 - **N1.** Do you have existing sheets (paper, Google Sheets, Docs) that need to be imported? In what format?
-- **N2.** How important is backup? Automatic daily backup OK? *[yes]*
+- **N2.** How important is backup? Automatic daily backup OK? _[yes]_
 - **N3.** Should deleted characters/Personas go to a trash bin where they can be restored?
 - **N4.** Any privacy concern with storing your friends' data (names, emails) in a cloud service?
-- **N5.** After launch, who updates the rules/lists (classes, talents, spells) when you homebrew something new — you through an admin screen, or me editing code? *[admin screen for lists that change often]*
+- **N5.** After launch, who updates the rules/lists (classes, talents, spells) when you homebrew something new — you through an admin screen, or me editing code? _[admin screen for lists that change often]_
 - **N6.** Is the ruleset still changing? (If yes, more things should be free text/editable lists instead of hard-coded rules.)
 
 ## O. Process
 
-- **O1.** Do you want me to build it in phases (e.g., Phase 1 sheets + real-time, Phase 2 GM dashboard, Phase 3 music/cutscenes), testing with your group between phases? *[yes]*
+- **O1.** Do you want me to build it in phases (e.g., Phase 1 sheets + real-time, Phase 2 GM dashboard, Phase 3 music/cutscenes), testing with your group between phases? _[yes]_
 - **O2.** Will your players test early versions, or only you until it's ready?
 - **O3.** How should the plan be delivered: a document in this folder (`PLAN.md`), or a shared doc you can comment on?
 - **O4.** Anything else I didn't ask that you already know you want — or definitely don't want?
