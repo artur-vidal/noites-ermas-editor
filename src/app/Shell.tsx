@@ -1,13 +1,40 @@
-import { Outlet } from 'react-router';
+import { NavLink, Outlet } from 'react-router';
+import { useAuth } from './auth/context';
 import './shell.css';
 
 export function Shell() {
+  const { profile, signOut } = useAuth();
+  const isGm = profile?.role === 'gm';
+
   return (
     <div className="shell">
       <aside className="shell-side">
         <div className="brand">
           <span className="brand-name">Vagalumes</span>
           <span className="brand-sub">Grimório do Coração</span>
+        </div>
+
+        <nav className="nav-list" aria-label="Principal">
+          <NavLink to="/" end className="nav">
+            Início
+          </NavLink>
+          {isGm && (
+            <>
+              <span className="nav-section">Mestre</span>
+              <NavLink to="/mestre/jogadores" className="nav">
+                Jogadores
+              </NavLink>
+            </>
+          )}
+        </nav>
+
+        <div className="shell-user">
+          <NavLink to="/conta" className="nav">
+            Minha conta
+          </NavLink>
+          <button className="btn-ghost" onClick={() => void signOut()}>
+            Sair
+          </button>
         </div>
       </aside>
       <main className="shell-main">

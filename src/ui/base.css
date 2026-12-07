@@ -122,3 +122,87 @@ a:hover {
 .status-off {
   color: var(--text-muted);
 }
+
+.page-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 40px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.narrow {
+  max-width: 440px;
+}
+
+.btn-ghost {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-input);
+  background: transparent;
+  color: var(--text-soft);
+  border-radius: var(--radius);
+  font: 600 14px var(--font-body);
+  cursor: pointer;
+}
+.btn-ghost:hover {
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+.btn-ghost.danger:hover {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--text);
+}
+.btn-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.form-error,
+.form-notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+.form-error {
+  background: rgb(143 29 44 / 0.25);
+  border: 1px solid var(--danger);
+}
+.form-notice {
+  background: rgb(99 212 38 / 0.1);
+  border: 1px solid rgb(99 212 38 / 0.4);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 0 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.table-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.plain-list {
+  margin: 0;
+  padding-left: 18px;
+}
