@@ -6,7 +6,7 @@ Web app for the **Noites Ermas** campaign (_Grimório do Coração_). It has:
 - a GM dashboard
 - a music and cutscene player that the GM controls and that plays on every player's device
 
-Status: **v2 (2026-12-07)**. Phase 0 is in progress. Decisions not confirmed yet are marked ⚠️ and listed in §9.
+Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 1 is next. Decisions not confirmed yet are marked ⚠️ and listed in §9.
 
 ---
 
@@ -141,14 +141,14 @@ The layout is designed for 1440 px and players mostly use PCs, so the screens ar
 
 Each phase ends with something your group can actually use. Every step is a Conventional Commit on a feature branch, merged into `main`.
 
-**Phase 0 — Foundation**
+**Phase 0 — Foundation** ✅ (2026-12-07)
 
 - Vite + React + TS app, ESLint/Prettier, Vitest, GitHub Actions CI
 - ✅ Vite + React + TS app, ESLint/Prettier, Vitest (first formulas tested), GitHub Actions CI + gitleaks secret scan
 - ✅ App builds and runs **without** Supabase configured, showing "servidor não configurado"
 - ✅ Cloudflare-ready: `wrangler.jsonc` (SPA routing), `public/_headers`, `.nvmrc`, `.env.example`
 - ✅ Keep-alive workflow (inactive until secrets exist); `docs/SETUP.md` with step-by-step account setup
-- ⏳ **You:** create the Supabase + Cloudflare accounts following `docs/SETUP.md`
+- ✅ Supabase project + Cloudflare Worker created; live at <https://noites-ermas.tutav.workers.dev/>
 - Supabase CLI migrations folder (`supabase/migrations`) + GitHub Action to deploy migrations (starts in Phase 1)
 - _Done when:_ the styled app is online at `https://noites-ermas.<subdomain>.workers.dev`.
 
