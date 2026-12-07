@@ -6,7 +6,7 @@ Web app for the **Noites Ermas** campaign (_Grimório do Coração_). It has:
 - a GM dashboard
 - a music and cutscene player that the GM controls and that plays on every player's device
 
-Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 1 is done; Phase 2 is next. Decisions not confirmed yet are marked ⚠️ and listed in §9.
+Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is built and waiting for deploy. Decisions not confirmed yet are marked ⚠️ and listed in §9.
 
 ---
 
@@ -161,13 +161,17 @@ Each phase ends with something your group can actually use. Every step is a Conv
 - ✅ Deployed (migrations + function) and GM account created; login confirmed working
 - _Done when:_ you create your friends' accounts and they can log in.
 
-**Phase 2 — Real-time sheet (manual values)**
+**Phase 2 — Real-time sheet**
 
-- Sheet Zod schema + `patch_character` + `character_log`
-- Ficha, Informações (4 sub-tabs) and Persona screens, matching the layout, every field editable
-- Autosave, live sync, sync indicator, offline queue
-- Portrait and Persona art upload (cropped and resized in the browser before upload)
-- _Done when:_ a player edits on their phone and the GM sees it on the PC within about 1 s.
+- ✅ Sheet schema (`src/features/sheet/schema.ts`, normalized on read) + `patch_character` (field-level, atomic) + `character_log` (GM-only history; consecutive edits of one field merged)
+- ✅ Ficha, Informações (4 sub-tabs) and Persona screens following the layout; lists (Personas, spells, items, extra talents) grow with "+ Adicionar"
+- ✅ Autosave (≈400 ms after typing), live sync via Realtime, sync indicator, retry queue when offline, flush on leaving the page
+- ✅ Portrait and Persona art upload (resized to WebP in the browser, private `sheet-images` bucket)
+- ✅ Pulled forward from Phase 3: attribute totals (base + bônus + Persona ativa), PV/Energia máx. automatic with manual override, Grau from points, Acerto/Esquiva/Iniciativa/Movimento, Portas da Morte highlight
+- ✅ Classes from Livro Base + Oceano das Almas (Persona limit shown as a hint), Types incl. Água/Terra/Navi
+- ✅ Tests: 47 unit, 30 database, 2 two-browser e2e (`npm run e2e`, also in CI)
+- ⏳ Deploy migration `20261208010000_sheet_sync.sql` to production
+- _Done when:_ a player edits and the GM sees it within about 1 s.
 
 **Phase 3 — Rules automation**
 

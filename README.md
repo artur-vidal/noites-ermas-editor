@@ -22,6 +22,9 @@ npm run dev
 | `npm run typecheck` | TypeScript                      |
 | `npm run build`     | Production build into `dist/`   |
 | `npm run format`    | Format everything with Prettier |
+| `npm run db:start`  | Start local Supabase (Docker)   |
+| `npm run db:test`   | Database access-rule tests      |
+| `npm run e2e`       | Two-browser tests (local stack) |
 
 ## Conventions
 
