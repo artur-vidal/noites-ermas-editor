@@ -32,22 +32,19 @@ select is((select count(*)::int from public.characters), 1, 'player sees only on
 select is((select name from public.characters), 'Personagem da Ana', 'and it is her own');
 select is((select count(*)::int from public.profiles), 1, 'player sees only her own profile');
 
-update public.characters set data = '{"x":1}' where id = '00000000-0000-0000-0000-00000000bbbb';
-reset role;
-select is((select data from public.characters where id = '00000000-0000-0000-0000-00000000bbbb'),
-  '{}'::jsonb, 'player cannot modify another player''s character');
-set local role authenticated;
-
-update public.characters set data = '{"x":1}' where id = '00000000-0000-0000-0000-00000000aaaa';
-select is((select data from public.characters where id = '00000000-0000-0000-0000-00000000aaaa'),
-  '{"x":1}'::jsonb, 'player can edit her own character');
-select is((select version from public.characters where id = '00000000-0000-0000-0000-00000000aaaa'),
-  2, 'editing bumps the version');
-
 select throws_ok(
-  $$update public.characters set owner_id = '00000000-0000-0000-0000-0000000000c1'
-    where id = '00000000-0000-0000-0000-00000000aaaa'$$,
-  'P0001', null, 'player cannot give her character to someone else');
+  $$select public.patch_character('00000000-0000-0000-0000-00000000bbbb', '[{"path":["x"],"value":1}]')$$,
+  '42501', null, 'player cannot modify another player''s character');
+
+select is(public.patch_character('00000000-0000-0000-0000-00000000aaaa', '[{"path":["x"],"value":1}]'),
+  2, 'player can edit her own character (version bumps to 2)');
+select is((select data from public.characters where id = '00000000-0000-0000-0000-00000000aaaa'),
+  '{"x":1}'::jsonb, 'and the change is stored');
+
+update public.characters set owner_id = '00000000-0000-0000-0000-0000000000c1'
+  where id = '00000000-0000-0000-0000-00000000aaaa';
+select is((select owner_id from public.characters where id = '00000000-0000-0000-0000-00000000aaaa'),
+  '00000000-0000-0000-0000-0000000000b1'::uuid, 'player cannot give her character to someone else');
 
 update public.profiles set role = 'gm' where id = '00000000-0000-0000-0000-0000000000b1';
 select is((select role::text from public.profiles where id = '00000000-0000-0000-0000-0000000000b1'),
