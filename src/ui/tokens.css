@@ -1,0 +1,28 @@
+/* Design tokens taken from docs/design/vagalumes-layout. Dark theme only (for now). */
+:root {
+  --bg: #071117;
+  --bg-sunken: #0b171e;
+  --surface: #12202a;
+  --border: #1e313b;
+  --border-input: #253b47;
+  --border-hover: #3b5664;
+  --text: #d8e6e3;
+  --text-soft: #b9cccd;
+  --text-muted: #9db3b6;
+  --text-faint: #8aa3a8;
+  --accent: #63d426;
+  --accent-hover: #7be342;
+  --accent-light: #8bea5a;
+  --danger: #8f1d2c;
+  --nav-active: #253b47;
+
+  --font-display: 'Barlow Condensed', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+
+  --radius-sm: 7px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --control-h: 44px;
+
+  color-scheme: dark;
+}
