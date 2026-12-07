@@ -20,7 +20,8 @@ Everything here is on free plans. No credit card is needed.
    **Do not copy the `secret` / `service_role` key anywhere in this project.**
 
 4. **Authentication → Sign In / Providers**:
-   - Turn **off** "Allow new users to sign up". Only the GM creates accounts.
+   - Keep the **Email** provider **enabled**. Username login uses e-mail + password under the hood; turning it off gives "email logins are disabled".
+   - Turn **off** "Allow new users to sign up" (general setting, not the Email provider switch). Only the GM creates accounts.
    - Under **Email**, turn **off** "Confirm email". Usernames are mapped to fake `@noites-ermas.local` addresses that can't receive mail.
 
 ## 2. Local development
