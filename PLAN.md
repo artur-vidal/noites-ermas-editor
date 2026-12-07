@@ -168,9 +168,10 @@ Each phase ends with something your group can actually use. Every step is a Conv
 - ✅ Autosave (≈400 ms after typing), live sync via Realtime, sync indicator, retry queue when offline, flush on leaving the page
 - ✅ Portrait and Persona art upload (resized to WebP in the browser, private `sheet-images` bucket)
 - ✅ Pulled forward from Phase 3: attribute totals (base + bônus + Persona ativa), PV/Energia máx. automatic with manual override, Grau from points, Acerto/Esquiva/Iniciativa/Movimento, Portas da Morte highlight
-- ✅ Active buffs (`ficha.buffs`): quick add (attribute + value + origin), on/off toggle, optional rounds with "−1 rod.", stable ids; the attribute "bônus" box is now the read-only sum of active buffs. Targets come from `BUFF_TARGETS` (combat + social today) so new targets (PV máx., Red. de dano, …) and GM-applied buffs can be added later
+- ✅ Active buffs (`ficha.buffs`): quick add (attribute + value + origin), on/off toggle, optional rounds with "−1 rod.", stable ids. Combat buffs add to the attribute (the "bônus" box is the read-only sum and links to Combate); social buffs add **Grau** (capped 0–V), not points. Targets come from `BUFF_TARGETS`, so new targets (PV máx., Red. de dano, …) and GM-applied buffs can be added later
+- ✅ New **Combate** tab (Ficha · Combate · Informações · Persona): buffs, conditions, totals, active Persona. Future home of initiative, rounds and rolls
 - ✅ Classes from Livro Base + Oceano das Almas (Persona limit shown as a hint), Types incl. Água/Terra/Navi
-- ✅ Tests: 52 unit, 30 database, 3 two-browser e2e (`npm run e2e`, also in CI)
+- ✅ Tests: 55 unit, 30 database, 4 two-browser e2e (`npm run e2e`, also in CI)
 - ⏳ Deploy migration `20261208010000_sheet_sync.sql` to production
 - _Done when:_ a player edits and the GM sees it within about 1 s.
 
