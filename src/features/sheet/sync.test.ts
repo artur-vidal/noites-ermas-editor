@@ -45,7 +45,7 @@ describe('SheetSync', () => {
     const snap = sync.getSnapshot();
     expect(snap.status).toBe('saved');
     expect(snap.sheet.ficha.identidade.personagem).toBe('Akira');
-    expect(snap.sheet.ficha.combate.FOR).toEqual({ base: null, bonus: null });
+    expect(snap.sheet.ficha.combate.FOR).toEqual({ base: null });
   });
 
   it('shows edits immediately and sends them after the delay, batched', async () => {

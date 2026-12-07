@@ -11,8 +11,13 @@ const n = (v: number | null | undefined) => (typeof v === 'number' ? v : 0);
 
 export interface Derived {
   activePersonaIndex: number | null;
-  attr: Record<CombatAttr, { base: number; bonus: number; persona: number; total: number }>;
-  social: Record<SocialSkill, { points: number; persona: number; total: number; tier: number }>;
+  /** Sum of active buffs per target key (only targets that have any). */
+  buffTotals: Record<string, number>;
+  attr: Record<CombatAttr, { base: number; buffs: number; persona: number; total: number }>;
+  social: Record<
+    SocialSkill,
+    { points: number; buffs: number; persona: number; total: number; tier: number }
+  >;
   pvMaxAuto: number;
   energiaMaxAuto: number;
   pvMax: number;
@@ -26,21 +31,28 @@ export function derive(sheet: Sheet): Derived {
   const idx = sheet.ficha.personaAtiva;
   const persona = idx !== null && idx >= 0 ? sheet.personas[idx] : undefined;
 
+  const buffTotals: Record<string, number> = {};
+  for (const b of sheet.ficha.buffs) {
+    if (!b.ativo || typeof b.valor !== 'number') continue;
+    buffTotals[b.alvo] = (buffTotals[b.alvo] ?? 0) + b.valor;
+  }
+
   const attr = Object.fromEntries(
     COMBAT_ATTRS.map(({ key }) => {
       const base = n(sheet.ficha.combate[key].base);
-      const bonus = n(sheet.ficha.combate[key].bonus);
+      const buffs = buffTotals[key] ?? 0;
       const p = n(persona?.bonusCombate[key]);
-      return [key, { base, bonus, persona: p, total: base + bonus + p }];
+      return [key, { base, buffs, persona: p, total: base + buffs + p }];
     }),
   ) as Derived['attr'];
 
   const social = Object.fromEntries(
     SOCIAL_SKILLS.map(({ key }) => {
       const points = n(sheet.ficha.social[key].pontos);
+      const buffs = buffTotals[key] ?? 0;
       const p = n(persona?.bonusSocial[key]);
-      const total = points + p;
-      return [key, { points, persona: p, total, tier: socialTier(total) }];
+      const total = points + buffs + p;
+      return [key, { points, buffs, persona: p, total, tier: socialTier(total) }];
     }),
   ) as Derived['social'];
 
@@ -52,6 +64,7 @@ export function derive(sheet: Sheet): Derived {
 
   return {
     activePersonaIndex: persona ? idx : null,
+    buffTotals,
     attr,
     social,
     pvMaxAuto,

@@ -1,7 +1,8 @@
 import { Link, useParams } from 'react-router';
 import { useField, useSheetSnapshot } from './context';
 import { derive, TIER_LABELS } from './derived';
-import { CheckboxField, ComboField, NumberField, TextArea, TextField } from './fields';
+import { CheckboxField, ComboField, NumberField, TextField } from './fields';
+import { BuffsCard } from './BuffsCard';
 import { PageHeader } from './PageHeader';
 import { ARCANAS, CLASSES, COMBAT_ATTRS, RESISTANCE_KEYS, SOCIAL_SKILLS } from './schema';
 
@@ -55,7 +56,7 @@ export function FichaTab() {
           <section className="card">
             <div>
               <h2 className="card-title">Combate</h2>
-              <p className="hint">Base + bônus (equipamento, efeitos) + Persona ativa = total.</p>
+              <p className="hint">Base + bônus (buffs ativos) + Persona ativa = total.</p>
             </div>
             <div className="attr-grid">
               {COMBAT_ATTRS.map(({ key, label }) => {
@@ -75,12 +76,13 @@ export function FichaTab() {
                         placeholder="base"
                         inputClassName="input-sm"
                       />
-                      <NumberField
-                        path={['ficha', 'combate', key, 'bonus']}
-                        srLabel={`${label} bônus`}
-                        placeholder="bônus"
-                        inputClassName="input-sm"
-                      />
+                      <div
+                        className={`attr-bonus ${a.buffs > 0 ? 'pos' : a.buffs < 0 ? 'neg' : ''}`}
+                        aria-label={`${label} bônus`}
+                        title="Soma dos buffs ativos (edite em Buffs e condições)"
+                      >
+                        {a.buffs === 0 ? 'bônus' : a.buffs > 0 ? `+${a.buffs}` : a.buffs}
+                      </div>
                     </div>
                     {a.persona !== 0 && (
                       <div className="attr-persona">
@@ -232,10 +234,7 @@ export function FichaTab() {
             </div>
           </section>
 
-          <section className="card">
-            <h2 className="card-title">Buffs e condições</h2>
-            <TextArea path={['ficha', 'condicoes']} srLabel="Buffs e condições" rows={4} />
-          </section>
+          <BuffsCard />
 
           <section className="card">
             <h2 className="card-title">Aspectos livres</h2>
@@ -284,7 +283,7 @@ function SocialCard() {
     <section className="card">
       <div>
         <h2 className="card-title">Habilidades sociais</h2>
-        <p className="hint">O Grau é calculado pelos pontos (incluindo bônus da Persona ativa).</p>
+        <p className="hint">O Grau é calculado pelos pontos (incluindo buffs e a Persona ativa).</p>
       </div>
       <table className="table social-table">
         <thead>
@@ -307,7 +306,15 @@ function SocialCard() {
                     srLabel={`${label} pontos`}
                     inputClassName="input-sm"
                   />
-                  {s.persona !== 0 && <span className="mini-bonus">+{s.persona}</span>}
+                  {s.persona + s.buffs !== 0 && (
+                    <span
+                      className="mini-bonus"
+                      title={`Persona ${s.persona >= 0 ? '+' : ''}${s.persona}, buffs ${s.buffs >= 0 ? '+' : ''}${s.buffs}`}
+                    >
+                      {s.persona + s.buffs > 0 ? '+' : ''}
+                      {s.persona + s.buffs}
+                    </span>
+                  )}
                 </td>
                 <td className="cell-tier">{TIER_LABELS[s.tier]}</td>
                 <td>

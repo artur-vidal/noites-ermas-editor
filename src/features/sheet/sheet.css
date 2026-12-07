@@ -659,3 +659,128 @@ textarea.input {
 .spell-repr .label {
   margin: 0;
 }
+
+/* ----- buffs ----- */
+.attr-bonus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  border-radius: var(--radius);
+  border: 1px dashed var(--border-input);
+  color: var(--text-faint);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.attr-bonus.pos {
+  border-style: solid;
+  border-color: rgb(99 212 38 / 0.5);
+  color: var(--accent);
+}
+.attr-bonus.neg {
+  border-style: solid;
+  border-color: #b3473f;
+  color: #f08a96;
+}
+.buff-add {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-sunken);
+}
+.buff-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+.buff-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.buff {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px;
+  border: 1px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.buff.is-off {
+  opacity: 0.5;
+}
+.buff-toggle {
+  display: flex;
+  padding-top: 4px;
+  cursor: pointer;
+}
+.buff-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.buff-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.buff-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.buff-value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.buff-value.neg {
+  color: #f08a96;
+}
+.buff-target {
+  font-weight: 600;
+  color: var(--text-soft);
+}
+.buff-main .input {
+  height: 38px;
+}
+.buff-fields {
+  display: flex;
+  gap: 12px;
+}
+.buff-mini {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.buff-mini .num-wrap {
+  width: 64px;
+}
+.buff-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.buff-actions .btn-ghost {
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}

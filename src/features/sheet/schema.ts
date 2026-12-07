@@ -26,6 +26,20 @@ export const SOCIAL_SKILLS = [
 ] as const;
 export type SocialSkill = (typeof SOCIAL_SKILLS)[number]['key'];
 
+/**
+ * What a buff can modify. Add new targets here (e.g. PV máx., Red. de dano, Iniciativa) and
+ * handle them in `derive()`; stored buffs and the UI pick them up automatically.
+ */
+export const BUFF_TARGETS = [
+  ...COMBAT_ATTRS.map((a) => ({ key: a.key, label: `${a.label} (${a.key})`, group: 'Combate' })),
+  ...SOCIAL_SKILLS.map((s) => ({ key: s.key, label: s.label, group: 'Social' })),
+] as const;
+export type BuffTarget = (typeof BUFF_TARGETS)[number]['key'];
+
+export function buffTargetLabel(key: string): string {
+  return BUFF_TARGETS.find((t) => t.key === key)?.label ?? key;
+}
+
 export const ARCANAS = [
   '0 · O Louco',
   'I · O Mago',
@@ -225,6 +239,20 @@ export interface Persona {
   notas: string;
 }
 
+/**
+ * A temporary modifier. `id` is stable so later features (GM-applied buffs, automatic
+ * expiry per round) can refer to a specific buff.
+ */
+export interface Buff {
+  id: string;
+  nome: string;
+  alvo: string; // a BuffTarget key; unknown keys are kept but ignored by derive()
+  valor: Num;
+  ativo: boolean;
+  /** Rounds remaining; null = until removed. */
+  duracao: Num;
+}
+
 export interface Item {
   nome: string;
   qtd: Num;
@@ -240,7 +268,8 @@ export interface Sheet {
       nivel: Num;
       retrato: string | null;
     };
-    combate: Record<CombatAttr, { base: Num; bonus: Num }>;
+    combate: Record<CombatAttr, { base: Num }>;
+    buffs: Buff[];
     equipamento: {
       arma: Weapon;
       armadura: { nome: string; reducao: string; efeito: string };
@@ -337,6 +366,10 @@ export function emptyPersona(): Persona {
   };
 }
 
+export function newBuff(alvo: string, valor: Num, nome = ''): Buff {
+  return { id: crypto.randomUUID(), nome, alvo, valor, ativo: true, duracao: null };
+}
+
 export function emptyItem(): Item {
   return { nome: '', qtd: null };
 }
@@ -345,7 +378,8 @@ export function emptySheet(): Sheet {
   return {
     ficha: {
       identidade: { personagem: '', jogador: '', classe: '', arcana: '', nivel: 1, retrato: null },
-      combate: record(combatKeys, () => ({ base: null, bonus: null })),
+      combate: record(combatKeys, () => ({ base: null })),
+      buffs: [],
       equipamento: {
         arma: weapon(),
         armadura: { nome: '', reducao: '', efeito: '' },
@@ -450,6 +484,15 @@ export function normalizeSheet(stored: unknown): Sheet {
   sheet.informacoes.vinculos.confidentes = ARCANAS.map((_, i) =>
     mergeDefaults({ nome: '', rank: null as Num }, conf[i]),
   );
+
+  sheet.ficha.buffs = sheet.ficha.buffs
+    .map((b) =>
+      mergeDefaults<Buff>(
+        { id: '', nome: '', alvo: '', valor: null, ativo: true, duracao: null },
+        b,
+      ),
+    )
+    .map((b) => ({ ...b, ativo: Boolean(b.ativo) }));
 
   sheet.informacoes.inventario.itens = sheet.informacoes.inventario.itens.map((it) =>
     mergeDefaults(emptyItem(), it),

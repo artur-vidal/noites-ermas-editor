@@ -12,7 +12,7 @@ describe('normalizeSheet', () => {
       ficha: { combate: { VIT: { base: 3 } } },
       personas: [{ nome: 'Pyro Jack', magias: [{ nome: 'Agi' }] }],
     });
-    expect(sheet.ficha.combate.VIT).toEqual({ base: 3, bonus: null });
+    expect(sheet.ficha.combate.VIT).toEqual({ base: 3 });
     expect(sheet.personas[0]?.nome).toBe('Pyro Jack');
     expect(sheet.personas[0]?.magias[0]?.nome).toBe('Agi');
     expect(sheet.personas[0]?.magias[0]?.usosMax).toBeNull();
@@ -53,5 +53,22 @@ describe('path helpers', () => {
     const next = setAt(doc, ['list', '1', 'n'], 5);
     expect(getAt(next, ['list', '1', 'n'])).toBe(5);
     expect(Array.isArray(next.list)).toBe(true);
+  });
+});
+
+describe('buffs', () => {
+  it('normalizes stored buffs and keeps their ids', () => {
+    const sheet = normalizeSheet({
+      ficha: {
+        buffs: [
+          { id: 'b1', alvo: 'FOR', valor: 2 },
+          { id: 'b2', alvo: 'AGI', ativo: 0 },
+        ],
+      },
+    });
+    expect(sheet.ficha.buffs).toEqual([
+      { id: 'b1', nome: '', alvo: 'FOR', valor: 2, ativo: true, duracao: null },
+      { id: 'b2', nome: '', alvo: 'AGI', valor: null, ativo: false, duracao: null },
+    ]);
   });
 });
