@@ -8,3 +8,7 @@ dist/
 Thumbs.db
 *.log
 vagalumes-layout.zip
+
+# Cloudflare Wrangler
+.wrangler/
+.dev.vars*

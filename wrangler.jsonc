@@ -1,0 +1,15 @@
+{
+  // Cloudflare Workers static-assets deployment (no server code yet).
+  // Cloudflare runs `npm run build`, then `npx wrangler deploy` uploads ./dist.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "noites-ermas",
+  "compatibility_date": "2026-12-03",
+  "assets": {
+    "directory": "./dist",
+    // Serve index.html for unknown paths so client-side routes (/ficha, /gm, …) work on refresh.
+    "not_found_handling": "single-page-application",
+  },
+  "observability": {
+    "enabled": true,
+  },
+}

@@ -27,38 +27,39 @@ Everything here is on free plans. No credit card is needed.
 
 ```bash
 npm install
-cp .env.example .env.local   # then paste the URL + publishable/anon key
+cp .env.example .env.local   # then paste the URL + publishable key
 npm run dev                  # http://localhost:5173
 ```
 
 `.env.local` is git-ignored. Other commands: `npm test`, `npm run lint`, `npm run typecheck`, `npm run build`.
 
-## 3. Cloudflare Pages (hosting, auto-deploy on every push)
+## 3. Cloudflare Workers (hosting, auto-deploy on every push)
+
+The site is deployed as a **Worker with static assets**. Config lives in `wrangler.jsonc` and is already in the repo.
 
 1. Go to <https://dash.cloudflare.com/sign-up> and create an account.
-2. **Workers & Pages → Create → Pages → Connect to Git**, authorize GitHub, and pick `artur-vidal/noites-ermas-editor`.
+2. **Workers & Pages → Create → Import a repository**, authorize GitHub, and pick `artur-vidal/noites-ermas-editor`.
 3. Build settings:
-   - Framework preset: **None** (or Vite)
    - Build command: `npm run build`
-   - Build output directory: `dist`
+   - Deploy command: `npx wrangler deploy`
    - Production branch: `main`
-4. **Environment variables** (for both Production and Preview):
+4. **Settings → Build → Variables and secrets** (these are _build_ variables; the app reads them while it's being built, not at runtime). Add both as **Text**:
    - `VITE_SUPABASE_URL` = your Project URL
-   - `VITE_SUPABASE_ANON_KEY` = your publishable/anon key
-5. Click **Save and Deploy**. The site will be at `https://<name>.pages.dev`.
+   - `VITE_SUPABASE_PUBLISHABLE_KEY` = your publishable key (`sb_publishable_…`)
+5. Deploy, or click **Retry build**. The site will be at `https://noites-ermas.<your-subdomain>.workers.dev`.
    - Every push to `main` updates production.
-   - Every other branch gets its own preview URL, so features can be tested before merging.
+   - Optional: under **Settings → Build → Branch control**, enable builds for non-production branches to get preview URLs per branch.
 
-The node version comes from `.nvmrc`. SPA routing (`public/_redirects`) and security headers (`public/_headers`) are already in the repo.
+The node version comes from `.nvmrc`. SPA routing (`not_found_handling` in `wrangler.jsonc`) and security headers (`public/_headers`) are already set up.
 
 ## 4. GitHub repository secrets (keep-alive job)
 
 On GitHub, open the repo → **Settings → Secrets and variables → Actions → New repository secret**:
 
-| Secret              | Value                |
-| ------------------- | -------------------- |
-| `SUPABASE_URL`      | Project URL          |
-| `SUPABASE_ANON_KEY` | publishable/anon key |
+| Secret              | Value           |
+| ------------------- | --------------- |
+| `SUPABASE_URL`      | Project URL     |
+| `SUPABASE_ANON_KEY` | publishable key |
 
 The `Keep Supabase awake` workflow then pings the project every 3 days so it doesn't pause.
 
@@ -66,12 +67,12 @@ _(Phase 1 adds `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD` and `SUPABASE_PRO
 
 ## 5. What is public and what is secret
 
-| Value                             | Where it may live                                                                                                                                     |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Project URL, publishable/anon key | `.env.local`, Cloudflare env vars, GitHub secrets. It also ends up in the browser bundle, which is fine because Row Level Security protects the data. |
-| `service_role` / secret key       | **Only** Supabase Edge Function env vars, which Supabase sets automatically. Never in git, `.env*`, Cloudflare or chat.                               |
-| Database password, access tokens  | Password manager + GitHub secrets only                                                                                                                |
-| Player passwords                  | Only Supabase Auth (stored hashed). Nobody can read them, not even the GM.                                                                            |
-| Rulebook PDFs, compendium data    | `private/` (git-ignored)                                                                                                                              |
+| Value                             | Where it may live                                                                                                                                            |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Project URL, publishable/anon key | `.env.local`, Cloudflare build variables, GitHub secrets. It also ends up in the browser bundle, which is fine because Row Level Security protects the data. |
+| `service_role` / secret key       | **Only** Supabase Edge Function env vars, which Supabase sets automatically. Never in git, `.env*`, Cloudflare or chat.                                      |
+| Database password, access tokens  | Password manager + GitHub secrets only                                                                                                                       |
+| Player passwords                  | Only Supabase Auth (stored hashed). Nobody can read them, not even the GM.                                                                                   |
+| Rulebook PDFs, compendium data    | `private/` (git-ignored)                                                                                                                                     |
 
 CI runs **gitleaks** on every push and fails the build if something that looks like a secret is committed. If that ever happens, **rotate the key in Supabase first**, then clean the history.
