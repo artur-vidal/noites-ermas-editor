@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Vagalumes · Ficha</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#071117;color:#D8E6E3;font-family:'Inter',system-ui,sans-serif}
+*{box-sizing:border-box}
+a{color:#63D426}a:hover{color:#8BEA5A}
+.card{background:#12202A;border:1px solid #1E313B;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.ct{margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;line-height:28px;letter-spacing:.05em;text-transform:uppercase;color:#D8E6E3;display:flex;align-items:center;gap:10px}
+.ct::before{content:"";width:7px;height:7px;border-radius:50%;background:#63D426;box-shadow:0 0 8px #63D426;flex:none}
+.sub{margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:17px;line-height:22px;letter-spacing:.06em;text-transform:uppercase;color:#63D426}
+.hint{margin:4px 0 0;font-size:13px;line-height:18px;color:#9DB3B6}
+.lbl{display:block;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9DB3B6;margin:0 0 6px;padding:0}
+.in{width:100%;height:44px;padding:0 12px;background:#071117;border:1px solid #253B47;border-radius:8px;color:#D8E6E3;font:500 15px 'Inter',sans-serif}
+.in:hover{border-color:#3B5664}
+.in:focus{outline:2px solid #63D426;outline-offset:1px;border-color:transparent}
+textarea.in{height:auto;padding:10px 12px;resize:vertical;line-height:1.5}
+.num{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.ro{min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:8px;background:#0B171E;color:#8AA3A8;font-size:15px}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:8px;color:#B9CCCD;text-decoration:none;font-weight:500;font-size:15px}
+.nav:hover{background:#12202A;color:#D8E6E3}
+.nav.on{background:#253B47;color:#D8E6E3}
+.nav svg{color:#9DB3B6}.nav.on svg{color:#63D426}
+.btn{min-height:44px;padding:0 18px;border:0;background:#63D426;color:#071117;border-radius:8px;font:700 15px 'Inter',sans-serif;cursor:pointer}
+.btn:hover{background:#7BE342}
+.lnk{font-size:14px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.tab{min-height:44px;padding:0 18px;border:0;background:transparent;color:#9DB3B6;border-radius:7px;font:600 15px 'Inter',sans-serif;cursor:pointer}
+.tab:hover{color:#D8E6E3}
+.tab.on{background:#253B47;color:#D8E6E3}
+.drop{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#071117;border:1.5px dashed #3B5664;border-radius:10px;color:#9DB3B6;font:500 14px 'Inter',sans-serif;cursor:pointer}
+.drop:hover{border-color:#63D426;color:#D8E6E3}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.row .lbl{margin:0}
+.slot{width:100%;min-height:56px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border:1px solid #1E313B;background:#071117;color:#D8E6E3;border-radius:8px;cursor:pointer;text-align:left;font-family:'Inter',sans-serif}
+.slot:hover{border-color:#3B5664}
+.slot.on{background:#8F1D2C;border-color:#8F1D2C}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; background: #071117; min-height: 1950px">
+<aside style="flex: 1 1 240px; background: #0B171E; border-right: 1px solid #1E313B; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 6px">
+<svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="25" r="11" fill="#63D426" opacity="0.18"></circle><circle cx="20" cy="25" r="5" fill="#63D426"></circle><path d="M20 20c-4-6-11-7-13-3s5 6 13 3zM20 20c4-6 11-7 13-3s-5 6-13 3z" fill="none" stroke="#D8E6E3" stroke-width="1.5"></path><path d="M16 8l4 6 4-6" fill="none" stroke="#D8E6E3" stroke-width="1.5" stroke-linecap="round"></path></svg>
+<div>
+<div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 26px; line-height: 26px; letter-spacing: 0.08em; text-transform: uppercase">Vagalumes</div>
+<div style="font-size: 12px; line-height: 16px; color: #9DB3B6">Grimório do Coração</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #12202A; border: 1px solid #1E313B; border-radius: 12px">
+<button type="button" class="drop" aria-label="Enviar retrato do personagem" style="height: 168px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#63D426" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg><span>Retrato</span></button>
+<div>
+<div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 22px; line-height: 26px; letter-spacing: 0.03em; text-transform: uppercase; color: #8AA3A8">Novo personagem</div>
+<div style="font-size: 13px; line-height: 18px; color: #9DB3B6">Classe — · Nv. —</div>
+</div>
+</div>
+<nav aria-label="Telas da ficha" style="display: flex; flex-direction: column; gap: 4px">
+<a href="Main.dc.html" class="nav on" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"></path></svg>Ficha</a>
+<a href="Informacoes.dc.html" class="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7"></path></svg>Informações</a>
+<a href="Persona.dc.html" class="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6c3-2 13-2 16 0 0 7-3 13-8 14-5-1-8-7-8-14zM8.5 11h2M13.5 11h2M10 15.5c1.2.8 2.8.8 4 0"></path></svg>Persona</a>
+</nav>
+<div style="margin-top: auto; display: flex; flex-direction: column">
+<button type="button" class="btn">Salvar ficha</button>
+</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 64px">
+<div style="max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div>
+<h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px; line-height: 44px; letter-spacing: 0.03em; text-transform: uppercase">Ficha</h1>
+<p class="hint" style="font-size: 15px; line-height: 22px">Tudo o que você usa à mesa durante uma sessão.</p>
+</div>
+
+</div>
+
+<section class="card" aria-labelledby="t-id">
+<div><h2 id="t-id" class="ct">Identidade</h2></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end">
+<div style="flex: 3 1 300px"><label class="lbl" for="personagem">Personagem</label><input class="in" id="personagem" type="text" style="height: 52px; font-size: 20px; font-weight: 600"></div>
+<div style="flex: 2 1 200px"><label class="lbl" for="jogador">Jogador</label><input class="in" id="jogador" type="text" style="height: 52px"></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 2 1 200px"><label class="lbl" for="classe">Classe</label><input class="in" id="classe" type="text"></div>
+<div style="flex: 2 1 200px"><label class="lbl" for="arcano">Arcano</label><input class="in" id="arcano" type="text"></div>
+<div style="flex: 0 1 100px"><label class="lbl" for="nivel">Nível</label><input class="in num" id="nivel" type="number"></div>
+</div>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 7 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<section class="card" aria-labelledby="t-cmb">
+<div><h2 id="t-cmb" class="ct">Combate</h2><p class="hint">Atributos e o equipamento que os acompanha.</p></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px">
+<div style="background: #071117; border: 1px solid #253B47; border-radius: 10px; padding: 12px 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<label for="cmb-for" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; color: #B9CCCD">Força <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">FOR</span></label>
+<input class="in num" id="cmb-for" type="number" style="height: 52px; font-size: 28px; border-color: transparent; background: transparent">
+</div>
+<div style="background: #071117; border: 1px solid #253B47; border-radius: 10px; padding: 12px 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<label for="cmb-tec" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; color: #B9CCCD">Técnica <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">TEC</span></label>
+<input class="in num" id="cmb-tec" type="number" style="height: 52px; font-size: 28px; border-color: transparent; background: transparent">
+</div>
+<div style="background: #071117; border: 1px solid #253B47; border-radius: 10px; padding: 12px 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<label for="cmb-vit" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; color: #B9CCCD">Vitalidade <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">VIT</span></label>
+<input class="in num" id="cmb-vit" type="number" style="height: 52px; font-size: 28px; border-color: transparent; background: transparent">
+</div>
+<div style="background: #071117; border: 1px solid #253B47; border-radius: 10px; padding: 12px 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<label for="cmb-mag" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; color: #B9CCCD">Magia <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">MAG</span></label>
+<input class="in num" id="cmb-mag" type="number" style="height: 52px; font-size: 28px; border-color: transparent; background: transparent">
+</div>
+<div style="background: #071117; border: 1px solid #253B47; border-radius: 10px; padding: 12px 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<label for="cmb-agi" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; color: #B9CCCD">Agilidade <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">AGI</span></label>
+<input class="in num" id="cmb-agi" type="number" style="height: 52px; font-size: 28px; border-color: transparent; background: transparent">
+</div>
+<div style="background: #071117; border: 1px solid #253B47; border-radius: 10px; padding: 12px 12px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px">
+<label for="cmb-sor" style="display: flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; color: #B9CCCD">Sorte <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">SOR</span></label>
+<input class="in num" id="cmb-sor" type="number" style="height: 52px; font-size: 28px; border-color: transparent; background: transparent">
+</div>
+</div>
+<hr style="border: 0; border-top: 1px solid #1E313B; margin: 0">
+<h3 class="sub">Equipamento</h3>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 3 1 220px"><label class="lbl" for="arma">Arma</label><input class="in" id="arma" type="text"></div>
+<div style="flex: 0 1 96px"><label class="lbl" for="arma-dano">Dano</label><input class="in num" id="arma-dano" type="text"></div><div style="flex: 0 1 96px"><label class="lbl" for="arma-alc">Alcance</label><input class="in num" id="arma-alc" type="text"></div>
+</div>
+<div><label class="lbl" for="arma-ef">Efeito</label><input class="in" id="arma-ef" type="text"></div>
+</div>
+<hr style="border: 0; border-top: 1px solid #1E313B; margin: 0">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 3 1 220px"><label class="lbl" for="armadura">Armadura</label><input class="in" id="armadura" type="text"></div>
+<div style="flex: 0 1 120px"><label class="lbl" for="armadura-red">Red. de dano</label><input class="in num" id="armadura-red" type="text"></div>
+</div>
+<div><label class="lbl" for="armadura-ef">Efeito</label><input class="in" id="armadura-ef" type="text"></div>
+</div>
+<hr style="border: 0; border-top: 1px solid #1E313B; margin: 0">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 3 1 220px"><label class="lbl" for="acess">Acessório</label><input class="in" id="acess" type="text"></div>
+
+</div>
+<div><label class="lbl" for="acess-ef">Efeito</label><input class="in" id="acess-ef" type="text"></div>
+</div>
+</section>
+</div>
+
+<div style="flex: 5 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<section class="card" aria-labelledby="t-vit">
+<div><h2 id="t-vit" class="ct">Vida e energia</h2></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span class="lbl" id="lbl-pv" style="margin: 0">Pontos de vida</span>
+<div role="group" aria-labelledby="lbl-pv" style="display: flex; align-items: center; gap: 8px">
+<input class="in num" type="number" aria-label="Pontos de vida atuais" style="height: 56px; font-size: 28px">
+<span aria-hidden="true" style="font-family: 'Barlow Condensed', sans-serif; font-size: 26px; color: #9DB3B6">/</span>
+<input class="in num" type="number" aria-label="Pontos de vida máximos" style="height: 56px; width: 96px; flex: none">
+</div>
+<div aria-hidden="true" style="height: 6px; border-radius: 3px; background: rgba(143, 29, 44, 0.55)"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span class="lbl" id="lbl-en" style="margin: 0">Energia</span>
+<div role="group" aria-labelledby="lbl-en" style="display: flex; align-items: center; gap: 8px">
+<input class="in num" type="number" aria-label="Energia atual" style="height: 56px; font-size: 28px">
+<span aria-hidden="true" style="font-family: 'Barlow Condensed', sans-serif; font-size: 26px; color: #9DB3B6">/</span>
+<input class="in num" type="number" aria-label="Energia máxima" style="height: 56px; width: 96px; flex: none">
+</div>
+<div aria-hidden="true" style="height: 6px; border-radius: 3px; background: rgba(99, 212, 38, 0.3)"></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end">
+<div style="flex: 1 1 110px"><label class="lbl" for="red-dano">Red. de dano</label><input class="in num" id="red-dano" type="number"></div>
+<fieldset style="flex: 0 0 auto; border: 0; margin: 0; padding: 0">
+<legend class="lbl">Marcadores</legend>
+<div style="display: flex; gap: 8px">
+<label style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: #071117; border: 1px solid #253B47; border-radius: 8px"><input type="checkbox" aria-label="Marcador 1" style="width: 18px; height: 18px; accent-color: #63D426; margin: 0"></label>
+<label style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: #071117; border: 1px solid #253B47; border-radius: 8px"><input type="checkbox" aria-label="Marcador 2" style="width: 18px; height: 18px; accent-color: #63D426; margin: 0"></label>
+<label style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; background: #071117; border: 1px solid #253B47; border-radius: 8px"><input type="checkbox" aria-label="Marcador 3" style="width: 18px; height: 18px; accent-color: #63D426; margin: 0"></label>
+</div>
+</fieldset>
+</div>
+<div><label class="lbl" for="buffs">Buffs e condições</label><textarea class="in" id="buffs" rows="4" style="min-height: 100px"></textarea></div>
+</section>
+
+<section class="card" aria-labelledby="t-soc">
+<div><h2 id="t-soc" class="ct">Habilidades sociais</h2></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div aria-hidden="true" style="display: grid; grid-template-columns: minmax(0, 1fr) 60px 60px minmax(0, 1.2fr); gap: 8px">
+<span></span><span class="lbl" style="margin: 0; text-align: center">Pts.</span><span class="lbl" style="margin: 0; text-align: center">Grau</span><span class="lbl" style="margin: 0">Título</span>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 60px 60px minmax(0, 1.2fr); gap: 8px; align-items: center">
+<label for="soc-con" style="font-size: 15px; font-weight: 500">Conhecimento</label>
+<input class="in num" id="soc-con" type="number" aria-label="Conhecimento — pontos">
+<input class="in num" type="number" aria-label="Conhecimento — grau">
+<input class="in" type="text" aria-label="Conhecimento — título">
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 60px 60px minmax(0, 1.2fr); gap: 8px; align-items: center">
+<label for="soc-dis" style="font-size: 15px; font-weight: 500">Disciplina</label>
+<input class="in num" id="soc-dis" type="number" aria-label="Disciplina — pontos">
+<input class="in num" type="number" aria-label="Disciplina — grau">
+<input class="in" type="text" aria-label="Disciplina — título">
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 60px 60px minmax(0, 1.2fr); gap: 8px; align-items: center">
+<label for="soc-emp" style="font-size: 15px; font-weight: 500">Empatia</label>
+<input class="in num" id="soc-emp" type="number" aria-label="Empatia — pontos">
+<input class="in num" type="number" aria-label="Empatia — grau">
+<input class="in" type="text" aria-label="Empatia — título">
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 60px 60px minmax(0, 1.2fr); gap: 8px; align-items: center">
+<label for="soc-cha" style="font-size: 15px; font-weight: 500">Charme</label>
+<input class="in num" id="soc-cha" type="number" aria-label="Charme — pontos">
+<input class="in num" type="number" aria-label="Charme — grau">
+<input class="in" type="text" aria-label="Charme — título">
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 60px 60px minmax(0, 1.2fr); gap: 8px; align-items: center">
+<label for="soc-exp" style="font-size: 15px; font-weight: 500">Expressão</label>
+<input class="in num" id="soc-exp" type="number" aria-label="Expressão — pontos">
+<input class="in num" type="number" aria-label="Expressão — grau">
+<input class="in" type="text" aria-label="Expressão — título">
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 60px 60px minmax(0, 1.2fr); gap: 8px; align-items: center">
+<label for="soc-cor" style="font-size: 15px; font-weight: 500">Coragem</label>
+<input class="in num" id="soc-cor" type="number" aria-label="Coragem — pontos">
+<input class="in num" type="number" aria-label="Coragem — grau">
+<input class="in" type="text" aria-label="Coragem — título">
+</div>
+</div>
+</section>
+</div>
+</div>
+
+<section class="card" aria-labelledby="t-per">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px"><div><h2 id="t-per" class="ct">Persona ativa</h2><p class="hint">Resumo da Persona em uso. Os dados vêm da tela Persona.</p></div><a href="Persona.dc.html" class="lnk">Editar Persona →</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px">
+<div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 2 1 160px"><span class="lbl">Nome</span><div class="ro">—</div></div>
+<div style="flex: 2 1 140px"><span class="lbl">Arcano</span><div class="ro">—</div></div>
+<div style="flex: 0 1 70px"><span class="lbl">Nv.</span><div class="ro">—</div></div>
+<div style="flex: 0 1 70px"><span class="lbl">SP</span><div class="ro">—</div></div>
+</div>
+<div><span class="lbl">Tipos</span><div class="ro">—</div></div>
+<div><span class="lbl">Habilidade natural</span><div class="ro" style="min-height: 88px; align-items: flex-start; padding-top: 12px">—</div></div>
+</div>
+<div style="flex: 1 1 440px; min-width: 0">
+<span class="lbl">Resistências</span>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 8px">
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59A23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"></path></svg>Fogo</span>
+<span style="color: #8AA3A8; font-weight: 600">—</span>
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0603E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4M9 20 20 9M4 15 15 4"></path></svg>Físico</span>
+<span style="color: #8AA3A8; font-weight: 600">—</span>
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3BA9F0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17"></path></svg>Gelo</span>
+<span style="color: #8AA3A8; font-weight: 600">—</span>
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2E23A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg>Elétrico</span>
+<span style="color: #8AA3A8; font-weight: 600">—</span>
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8BE04A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"></path></svg>Vento</span>
+<span style="color: #8AA3A8; font-weight: 600">—</span>
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E86BDB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1 6 6 8 8 0 1 1-8-8"></path></svg>Psíquico</span>
+<span style="color: #8AA3A8; font-weight: 600">—</span>
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3FD5E0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM10.6 9.6 8 5a8 8 0 0 1 8 0l-2.6 4.6M14.2 13.4l5.3.1a8 8 0 0 1-4 6.9l-2.6-4.6M9.8 13.4l-5.3.1a8 8 0 0 0 4 6.9l2.6-4.6"></path></svg>Nuclear</span>
+<span style="color: #8AA3A8; font-weight: 600">—</span>
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3E58A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>Luz</span>
+<span style="color: #8AA3A8; font-weight: 600">—</span>
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0505A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.2 4 3 5v3h8v-3c1.8-1 3-2.5 3-5a7 7 0 0 0-7-7zM9 11h.01M15 11h.01M10 18v3M14 18v3"></path></svg>Trevas</span>
+<span style="color: #8AA3A8; font-weight: 600">—</span>
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B57AF7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0zM3 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM17 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0z"></path></svg>Status</span>
+<span style="color: #8AA3A8; font-weight: 600">—</span>
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#63D426" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"></path></svg>Intel</span>
+<span style="color: #8AA3A8; font-weight: 600">—</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1950}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Vagalumes · Persona</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#071117;color:#D8E6E3;font-family:'Inter',system-ui,sans-serif}
+*{box-sizing:border-box}
+a{color:#63D426}a:hover{color:#8BEA5A}
+.card{background:#12202A;border:1px solid #1E313B;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.ct{margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;line-height:28px;letter-spacing:.05em;text-transform:uppercase;color:#D8E6E3;display:flex;align-items:center;gap:10px}
+.ct::before{content:"";width:7px;height:7px;border-radius:50%;background:#63D426;box-shadow:0 0 8px #63D426;flex:none}
+.sub{margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:17px;line-height:22px;letter-spacing:.06em;text-transform:uppercase;color:#63D426}
+.hint{margin:4px 0 0;font-size:13px;line-height:18px;color:#9DB3B6}
+.lbl{display:block;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9DB3B6;margin:0 0 6px;padding:0}
+.in{width:100%;height:44px;padding:0 12px;background:#071117;border:1px solid #253B47;border-radius:8px;color:#D8E6E3;font:500 15px 'Inter',sans-serif}
+.in:hover{border-color:#3B5664}
+.in:focus{outline:2px solid #63D426;outline-offset:1px;border-color:transparent}
+textarea.in{height:auto;padding:10px 12px;resize:vertical;line-height:1.5}
+.num{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.ro{min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:8px;background:#0B171E;color:#8AA3A8;font-size:15px}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:8px;color:#B9CCCD;text-decoration:none;font-weight:500;font-size:15px}
+.nav:hover{background:#12202A;color:#D8E6E3}
+.nav.on{background:#253B47;color:#D8E6E3}
+.nav svg{color:#9DB3B6}.nav.on svg{color:#63D426}
+.btn{min-height:44px;padding:0 18px;border:0;background:#63D426;color:#071117;border-radius:8px;font:700 15px 'Inter',sans-serif;cursor:pointer}
+.btn:hover{background:#7BE342}
+.lnk{font-size:14px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.tab{min-height:44px;padding:0 18px;border:0;background:transparent;color:#9DB3B6;border-radius:7px;font:600 15px 'Inter',sans-serif;cursor:pointer}
+.tab:hover{color:#D8E6E3}
+.tab.on{background:#253B47;color:#D8E6E3}
+.drop{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#071117;border:1.5px dashed #3B5664;border-radius:10px;color:#9DB3B6;font:500 14px 'Inter',sans-serif;cursor:pointer}
+.drop:hover{border-color:#63D426;color:#D8E6E3}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.row .lbl{margin:0}
+.slot{width:100%;min-height:56px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border:1px solid #1E313B;background:#071117;color:#D8E6E3;border-radius:8px;cursor:pointer;text-align:left;font-family:'Inter',sans-serif}
+.slot:hover{border-color:#3B5664}
+.slot.on{background:#8F1D2C;border-color:#8F1D2C}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; background: #071117; min-height: 3550px">
+<aside style="flex: 1 1 240px; background: #0B171E; border-right: 1px solid #1E313B; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 6px">
+<svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="25" r="11" fill="#63D426" opacity="0.18"></circle><circle cx="20" cy="25" r="5" fill="#63D426"></circle><path d="M20 20c-4-6-11-7-13-3s5 6 13 3zM20 20c4-6 11-7 13-3s-5 6-13 3z" fill="none" stroke="#D8E6E3" stroke-width="1.5"></path><path d="M16 8l4 6 4-6" fill="none" stroke="#D8E6E3" stroke-width="1.5" stroke-linecap="round"></path></svg>
+<div>
+<div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 26px; line-height: 26px; letter-spacing: 0.08em; text-transform: uppercase">Vagalumes</div>
+<div style="font-size: 12px; line-height: 16px; color: #9DB3B6">Grimório do Coração</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #12202A; border: 1px solid #1E313B; border-radius: 12px">
+<button type="button" class="drop" aria-label="Enviar retrato do personagem" style="height: 168px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#63D426" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg><span>Retrato</span></button>
+<div>
+<div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 22px; line-height: 26px; letter-spacing: 0.03em; text-transform: uppercase; color: #8AA3A8">Novo personagem</div>
+<div style="font-size: 13px; line-height: 18px; color: #9DB3B6">Classe — · Nv. —</div>
+</div>
+</div>
+<nav aria-label="Telas da ficha" style="display: flex; flex-direction: column; gap: 4px">
+<a href="Main.dc.html" class="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"></path></svg>Ficha</a>
+<a href="Informacoes.dc.html" class="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7"></path></svg>Informações</a>
+<a href="Persona.dc.html" class="nav on" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6c3-2 13-2 16 0 0 7-3 13-8 14-5-1-8-7-8-14zM8.5 11h2M13.5 11h2M10 15.5c1.2.8 2.8.8 4 0"></path></svg>Persona</a>
+</nav>
+<div style="margin-top: auto; display: flex; flex-direction: column">
+<button type="button" class="btn">Salvar ficha</button>
+</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 64px">
+<div style="max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div>
+<h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px; line-height: 44px; letter-spacing: 0.03em; text-transform: uppercase">Persona</h1>
+<p class="hint" style="font-size: 15px; line-height: 22px">Escolha uma Persona à esquerda para ver e editar seus dados.</p>
+</div>
+
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section class="card" aria-labelledby="t-rost" style="flex: 1 1 220px; gap: 12px; padding: 16px">
+<h2 id="t-rost" class="ct">Suas Personas</h2>
+<div role="group" aria-labelledby="t-rost" style="display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{on1}}" hint-placeholder-val="{{ true }}"><button type="button" class="slot on" aria-pressed="true" onClick="{{go1}}"><span style="font-weight: 600; font-size: 14px">Persona 1</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{off1}}" hint-placeholder-val="{{ false }}"><button type="button" class="slot" aria-pressed="false" onClick="{{go1}}"><span style="font-weight: 600; font-size: 14px">Persona 1</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{on2}}" hint-placeholder-val="{{ false }}"><button type="button" class="slot on" aria-pressed="true" onClick="{{go2}}"><span style="font-weight: 600; font-size: 14px">Persona 2</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{off2}}" hint-placeholder-val="{{ true }}"><button type="button" class="slot" aria-pressed="false" onClick="{{go2}}"><span style="font-weight: 600; font-size: 14px">Persona 2</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{on3}}" hint-placeholder-val="{{ false }}"><button type="button" class="slot on" aria-pressed="true" onClick="{{go3}}"><span style="font-weight: 600; font-size: 14px">Persona 3</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{off3}}" hint-placeholder-val="{{ true }}"><button type="button" class="slot" aria-pressed="false" onClick="{{go3}}"><span style="font-weight: 600; font-size: 14px">Persona 3</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{on4}}" hint-placeholder-val="{{ false }}"><button type="button" class="slot on" aria-pressed="true" onClick="{{go4}}"><span style="font-weight: 600; font-size: 14px">Persona 4</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{off4}}" hint-placeholder-val="{{ true }}"><button type="button" class="slot" aria-pressed="false" onClick="{{go4}}"><span style="font-weight: 600; font-size: 14px">Persona 4</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{on5}}" hint-placeholder-val="{{ false }}"><button type="button" class="slot on" aria-pressed="true" onClick="{{go5}}"><span style="font-weight: 600; font-size: 14px">Persona 5</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{off5}}" hint-placeholder-val="{{ true }}"><button type="button" class="slot" aria-pressed="false" onClick="{{go5}}"><span style="font-weight: 600; font-size: 14px">Persona 5</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{on6}}" hint-placeholder-val="{{ false }}"><button type="button" class="slot on" aria-pressed="true" onClick="{{go6}}"><span style="font-weight: 600; font-size: 14px">Persona 6</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{off6}}" hint-placeholder-val="{{ true }}"><button type="button" class="slot" aria-pressed="false" onClick="{{go6}}"><span style="font-weight: 600; font-size: 14px">Persona 6</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{on7}}" hint-placeholder-val="{{ false }}"><button type="button" class="slot on" aria-pressed="true" onClick="{{go7}}"><span style="font-weight: 600; font-size: 14px">Persona 7</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+<sc-if value="{{off7}}" hint-placeholder-val="{{ true }}"><button type="button" class="slot" aria-pressed="false" onClick="{{go7}}"><span style="font-weight: 600; font-size: 14px">Persona 7</span><span style="font-size: 12px; opacity: 0.85">Arcano — · Nv. —</span></button></sc-if>
+</div>
+</section>
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<section class="card" aria-labelledby="t-pid">
+<div><h2 id="t-pid" class="ct">Identidade</h2></div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px">
+<button type="button" class="drop" style="flex: 0 1 200px; min-height: 230px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#63D426" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg><span>Arte da Persona</span></button>
+<div style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 3 1 200px"><label class="lbl" for="p-nome">Nome</label><input class="in" id="p-nome" type="text" style="font-size: 18px; font-weight: 600"></div>
+<div style="flex: 0 1 80px"><label class="lbl" for="p-nv">Nível</label><input class="in num" id="p-nv" type="number"></div>
+<div style="flex: 0 1 80px"><label class="lbl" for="p-sp">SP</label><input class="in num" id="p-sp" type="number"></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 1 1 160px"><label class="lbl" for="p-arc">Arcano</label><input class="in" id="p-arc" type="text"></div>
+<div style="flex: 2 1 200px"><label class="lbl" for="p-conv">Convicção</label><input class="in" id="p-conv" type="text"></div>
+</div>
+<div>
+<span class="lbl" id="lbl-ptipos">Tipos</span>
+<div role="group" aria-labelledby="lbl-ptipos" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr)); gap: 8px">
+<input class="in" type="text" aria-label="Tipo 1">
+<input class="in" type="text" aria-label="Tipo 2">
+<input class="in" type="text" aria-label="Tipo 3">
+<input class="in" type="text" aria-label="Tipo 4">
+</div>
+</div>
+</div>
+</div>
+<div><label class="lbl" for="p-hab">Habilidade natural</label><textarea class="in" id="p-hab" rows="3" style="min-height: 90px"></textarea></div>
+</section>
+
+<section class="card" aria-labelledby="t-pres">
+<div><h2 id="t-pres" class="ct">Resistências</h2></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 10px">
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="pres-fogo" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F59A23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3 4 5 4 9a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z"></path></svg>Fogo</label>
+<input class="in num" id="pres-fogo" type="text" style="height: 40px; background: #12202A">
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="pres-fis" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0603E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 20 4M9 20 20 9M4 15 15 4"></path></svg>Físico</label>
+<input class="in num" id="pres-fis" type="text" style="height: 40px; background: #12202A">
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="pres-gelo" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3BA9F0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17"></path></svg>Gelo</label>
+<input class="in num" id="pres-gelo" type="text" style="height: 40px; background: #12202A">
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="pres-ele" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F2E23A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg>Elétrico</label>
+<input class="in num" id="pres-ele" type="text" style="height: 40px; background: #12202A">
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="pres-ven" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8BE04A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"></path></svg>Vento</label>
+<input class="in num" id="pres-ven" type="text" style="height: 40px; background: #12202A">
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="pres-psi" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E86BDB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a2 2 0 1 1 2-2 4 4 0 1 1-4-4 6 6 0 1 1 6 6 8 8 0 1 1-8-8"></path></svg>Psíquico</label>
+<input class="in num" id="pres-psi" type="text" style="height: 40px; background: #12202A">
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="pres-nuc" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3FD5E0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM10.6 9.6 8 5a8 8 0 0 1 8 0l-2.6 4.6M14.2 13.4l5.3.1a8 8 0 0 1-4 6.9l-2.6-4.6M9.8 13.4l-5.3.1a8 8 0 0 0 4 6.9l2.6-4.6"></path></svg>Nuclear</label>
+<input class="in num" id="pres-nuc" type="text" style="height: 40px; background: #12202A">
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="pres-luz" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F3E58A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"></path></svg>Luz</label>
+<input class="in num" id="pres-luz" type="text" style="height: 40px; background: #12202A">
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="pres-trevas" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F0505A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a7 7 0 0 0-7 7c0 2.5 1.2 4 3 5v3h8v-3c1.8-1 3-2.5 3-5a7 7 0 0 0-7-7zM9 11h.01M15 11h.01M10 18v3M14 18v3"></path></svg>Trevas</label>
+<input class="in num" id="pres-trevas" type="text" style="height: 40px; background: #12202A">
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="pres-status" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B57AF7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0zM3 7a2 2 0 1 0 4 0 2 2 0 0 0-4 0zM17 19a2 2 0 1 0 4 0 2 2 0 0 0-4 0z"></path></svg>Status</label>
+<input class="in num" id="pres-status" type="text" style="height: 40px; background: #12202A">
+</div>
+<div style="background: #071117; border: 1px solid #1E313B; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+<label for="pres-intel" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#63D426" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"></path></svg>Intel</label>
+<input class="in num" id="pres-intel" type="text" style="height: 40px; background: #12202A">
+</div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="t-bon">
+<div><h2 id="t-bon" class="ct">Bônus</h2><p class="hint">Somados aos atributos do personagem enquanto esta Persona está ativa.</p></div>
+<h3 class="sub">Combate</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-for" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Força <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">FOR</span></label>
+<input class="in num" id="bon-for" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-tec" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Técnica <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">TEC</span></label>
+<input class="in num" id="bon-tec" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-vit" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Vitalidade <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">VIT</span></label>
+<input class="in num" id="bon-vit" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-mag" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Magia <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">MAG</span></label>
+<input class="in num" id="bon-mag" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-agi" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Agilidade <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">AGI</span></label>
+<input class="in num" id="bon-agi" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-sor" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Sorte <span style="font-family: 'Barlow Condensed', sans-serif; font-size: 15px; letter-spacing: 0.06em; color: #63D426">SOR</span></label>
+<input class="in num" id="bon-sor" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+</div>
+<h3 class="sub">Social</h3>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-con" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Conhecimento</label>
+<input class="in num" id="bon-con" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-dis" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Disciplina</label>
+<input class="in num" id="bon-dis" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-emp" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Empatia</label>
+<input class="in num" id="bon-emp" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-cha" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Charme</label>
+<input class="in num" id="bon-cha" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-exp" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Expressão</label>
+<input class="in num" id="bon-exp" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; background: #071117; border: 1px solid #1E313B; border-radius: 8px">
+<label for="bon-cor" style="font-size: 14px; font-weight: 500; display: flex; align-items: baseline; gap: 6px">Coragem</label>
+<input class="in num" id="bon-cor" type="number" style="width: 72px; flex: none; background: #12202A">
+</div>
+</div>
+</section>
+
+<section aria-labelledby="t-mag" style="display: flex; flex-direction: column; gap: 16px">
+<div><h2 id="t-mag" class="ct">Magias</h2></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px">
+<article aria-labelledby="mg1-t" style="background: #12202A; border: 1px solid #1E313B; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="height: 4px; background: #8F1D2C" aria-hidden="true"></div>
+<div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 10px; align-items: flex-end">
+<div style="flex: 1; min-width: 0"><label class="lbl" id="mg1-t" for="mg1-nome">Magia 1</label><input class="in" id="mg1-nome" type="text" style="font-weight: 600"></div>
+<div style="width: 72px; flex: none"><label class="lbl" for="mg1-grau">Grau</label><input class="in num" id="mg1-grau" type="text"></div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); gap: 10px">
+<div><label class="lbl" for="mg1-tipo">Tipo</label><input class="in" id="mg1-tipo" type="text"></div>
+<div><label class="lbl" for="mg1-cat">Cat.</label><input class="in num" id="mg1-cat" type="text"></div>
+<div><label class="lbl" for="mg1-alvo">Alvo</label><input class="in" id="mg1-alvo" type="text"></div>
+</div>
+<div><label class="lbl" for="mg1-ef">Efeito</label><textarea class="in" id="mg1-ef" rows="3" style="min-height: 88px"></textarea></div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div>
+<span class="lbl" id="mg1-usos">Usos</span>
+<div role="group" aria-labelledby="mg1-usos" style="display: flex; align-items: center; gap: 6px">
+<input class="in num" type="number" aria-label="Usos restantes" style="width: 64px">
+<span aria-hidden="true" style="font-family: 'Barlow Condensed', sans-serif; font-size: 22px; color: #9DB3B6">/</span>
+<input class="in num" type="number" aria-label="Usos máximos" style="width: 64px">
+</div>
+</div>
+<div style="width: 80px"><label class="lbl" for="mg1-repr">Repr.</label><input class="in num" id="mg1-repr" type="text"></div>
+</div>
+</div>
+</article>
+<article aria-labelledby="mg2-t" style="background: #12202A; border: 1px solid #1E313B; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="height: 4px; background: #8F1D2C" aria-hidden="true"></div>
+<div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 10px; align-items: flex-end">
+<div style="flex: 1; min-width: 0"><label class="lbl" id="mg2-t" for="mg2-nome">Magia 2</label><input class="in" id="mg2-nome" type="text" style="font-weight: 600"></div>
+<div style="width: 72px; flex: none"><label class="lbl" for="mg2-grau">Grau</label><input class="in num" id="mg2-grau" type="text"></div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); gap: 10px">
+<div><label class="lbl" for="mg2-tipo">Tipo</label><input class="in" id="mg2-tipo" type="text"></div>
+<div><label class="lbl" for="mg2-cat">Cat.</label><input class="in num" id="mg2-cat" type="text"></div>
+<div><label class="lbl" for="mg2-alvo">Alvo</label><input class="in" id="mg2-alvo" type="text"></div>
+</div>
+<div><label class="lbl" for="mg2-ef">Efeito</label><textarea class="in" id="mg2-ef" rows="3" style="min-height: 88px"></textarea></div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div>
+<span class="lbl" id="mg2-usos">Usos</span>
+<div role="group" aria-labelledby="mg2-usos" style="display: flex; align-items: center; gap: 6px">
+<input class="in num" type="number" aria-label="Usos restantes" style="width: 64px">
+<span aria-hidden="true" style="font-family: 'Barlow Condensed', sans-serif; font-size: 22px; color: #9DB3B6">/</span>
+<input class="in num" type="number" aria-label="Usos máximos" style="width: 64px">
+</div>
+</div>
+<div style="width: 80px"><label class="lbl" for="mg2-repr">Repr.</label><input class="in num" id="mg2-repr" type="text"></div>
+</div>
+</div>
+</article>
+<article aria-labelledby="mg3-t" style="background: #12202A; border: 1px solid #1E313B; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="height: 4px; background: #8F1D2C" aria-hidden="true"></div>
+<div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 10px; align-items: flex-end">
+<div style="flex: 1; min-width: 0"><label class="lbl" id="mg3-t" for="mg3-nome">Magia 3</label><input class="in" id="mg3-nome" type="text" style="font-weight: 600"></div>
+<div style="width: 72px; flex: none"><label class="lbl" for="mg3-grau">Grau</label><input class="in num" id="mg3-grau" type="text"></div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); gap: 10px">
+<div><label class="lbl" for="mg3-tipo">Tipo</label><input class="in" id="mg3-tipo" type="text"></div>
+<div><label class="lbl" for="mg3-cat">Cat.</label><input class="in num" id="mg3-cat" type="text"></div>
+<div><label class="lbl" for="mg3-alvo">Alvo</label><input class="in" id="mg3-alvo" type="text"></div>
+</div>
+<div><label class="lbl" for="mg3-ef">Efeito</label><textarea class="in" id="mg3-ef" rows="3" style="min-height: 88px"></textarea></div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div>
+<span class="lbl" id="mg3-usos">Usos</span>
+<div role="group" aria-labelledby="mg3-usos" style="display: flex; align-items: center; gap: 6px">
+<input class="in num" type="number" aria-label="Usos restantes" style="width: 64px">
+<span aria-hidden="true" style="font-family: 'Barlow Condensed', sans-serif; font-size: 22px; color: #9DB3B6">/</span>
+<input class="in num" type="number" aria-label="Usos máximos" style="width: 64px">
+</div>
+</div>
+<div style="width: 80px"><label class="lbl" for="mg3-repr">Repr.</label><input class="in num" id="mg3-repr" type="text"></div>
+</div>
+</div>
+</article>
+<article aria-labelledby="mg4-t" style="background: #12202A; border: 1px solid #1E313B; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="height: 4px; background: #8F1D2C" aria-hidden="true"></div>
+<div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 10px; align-items: flex-end">
+<div style="flex: 1; min-width: 0"><label class="lbl" id="mg4-t" for="mg4-nome">Magia 4</label><input class="in" id="mg4-nome" type="text" style="font-weight: 600"></div>
+<div style="width: 72px; flex: none"><label class="lbl" for="mg4-grau">Grau</label><input class="in num" id="mg4-grau" type="text"></div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); gap: 10px">
+<div><label class="lbl" for="mg4-tipo">Tipo</label><input class="in" id="mg4-tipo" type="text"></div>
+<div><label class="lbl" for="mg4-cat">Cat.</label><input class="in num" id="mg4-cat" type="text"></div>
+<div><label class="lbl" for="mg4-alvo">Alvo</label><input class="in" id="mg4-alvo" type="text"></div>
+</div>
+<div><label class="lbl" for="mg4-ef">Efeito</label><textarea class="in" id="mg4-ef" rows="3" style="min-height: 88px"></textarea></div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div>
+<span class="lbl" id="mg4-usos">Usos</span>
+<div role="group" aria-labelledby="mg4-usos" style="display: flex; align-items: center; gap: 6px">
+<input class="in num" type="number" aria-label="Usos restantes" style="width: 64px">
+<span aria-hidden="true" style="font-family: 'Barlow Condensed', sans-serif; font-size: 22px; color: #9DB3B6">/</span>
+<input class="in num" type="number" aria-label="Usos máximos" style="width: 64px">
+</div>
+</div>
+<div style="width: 80px"><label class="lbl" for="mg4-repr">Repr.</label><input class="in num" id="mg4-repr" type="text"></div>
+</div>
+</div>
+</article>
+<article aria-labelledby="mg5-t" style="background: #12202A; border: 1px solid #1E313B; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="height: 4px; background: #8F1D2C" aria-hidden="true"></div>
+<div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 10px; align-items: flex-end">
+<div style="flex: 1; min-width: 0"><label class="lbl" id="mg5-t" for="mg5-nome">Magia 5</label><input class="in" id="mg5-nome" type="text" style="font-weight: 600"></div>
+<div style="width: 72px; flex: none"><label class="lbl" for="mg5-grau">Grau</label><input class="in num" id="mg5-grau" type="text"></div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); gap: 10px">
+<div><label class="lbl" for="mg5-tipo">Tipo</label><input class="in" id="mg5-tipo" type="text"></div>
+<div><label class="lbl" for="mg5-cat">Cat.</label><input class="in num" id="mg5-cat" type="text"></div>
+<div><label class="lbl" for="mg5-alvo">Alvo</label><input class="in" id="mg5-alvo" type="text"></div>
+</div>
+<div><label class="lbl" for="mg5-ef">Efeito</label><textarea class="in" id="mg5-ef" rows="3" style="min-height: 88px"></textarea></div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div>
+<span class="lbl" id="mg5-usos">Usos</span>
+<div role="group" aria-labelledby="mg5-usos" style="display: flex; align-items: center; gap: 6px">
+<input class="in num" type="number" aria-label="Usos restantes" style="width: 64px">
+<span aria-hidden="true" style="font-family: 'Barlow Condensed', sans-serif; font-size: 22px; color: #9DB3B6">/</span>
+<input class="in num" type="number" aria-label="Usos máximos" style="width: 64px">
+</div>
+</div>
+<div style="width: 80px"><label class="lbl" for="mg5-repr">Repr.</label><input class="in num" id="mg5-repr" type="text"></div>
+</div>
+</div>
+</article>
+<article aria-labelledby="mg6-t" style="background: #12202A; border: 1px solid #1E313B; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="height: 4px; background: #8F1D2C" aria-hidden="true"></div>
+<div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 10px; align-items: flex-end">
+<div style="flex: 1; min-width: 0"><label class="lbl" id="mg6-t" for="mg6-nome">Magia 6</label><input class="in" id="mg6-nome" type="text" style="font-weight: 600"></div>
+<div style="width: 72px; flex: none"><label class="lbl" for="mg6-grau">Grau</label><input class="in num" id="mg6-grau" type="text"></div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); gap: 10px">
+<div><label class="lbl" for="mg6-tipo">Tipo</label><input class="in" id="mg6-tipo" type="text"></div>
+<div><label class="lbl" for="mg6-cat">Cat.</label><input class="in num" id="mg6-cat" type="text"></div>
+<div><label class="lbl" for="mg6-alvo">Alvo</label><input class="in" id="mg6-alvo" type="text"></div>
+</div>
+<div><label class="lbl" for="mg6-ef">Efeito</label><textarea class="in" id="mg6-ef" rows="3" style="min-height: 88px"></textarea></div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div>
+<span class="lbl" id="mg6-usos">Usos</span>
+<div role="group" aria-labelledby="mg6-usos" style="display: flex; align-items: center; gap: 6px">
+<input class="in num" type="number" aria-label="Usos restantes" style="width: 64px">
+<span aria-hidden="true" style="font-family: 'Barlow Condensed', sans-serif; font-size: 22px; color: #9DB3B6">/</span>
+<input class="in num" type="number" aria-label="Usos máximos" style="width: 64px">
+</div>
+</div>
+<div style="width: 80px"><label class="lbl" for="mg6-repr">Repr.</label><input class="in num" id="mg6-repr" type="text"></div>
+</div>
+</div>
+</article>
+<article aria-labelledby="mg7-t" style="background: #12202A; border: 1px solid #1E313B; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="height: 4px; background: #8F1D2C" aria-hidden="true"></div>
+<div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 10px; align-items: flex-end">
+<div style="flex: 1; min-width: 0"><label class="lbl" id="mg7-t" for="mg7-nome">Magia 7</label><input class="in" id="mg7-nome" type="text" style="font-weight: 600"></div>
+<div style="width: 72px; flex: none"><label class="lbl" for="mg7-grau">Grau</label><input class="in num" id="mg7-grau" type="text"></div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); gap: 10px">
+<div><label class="lbl" for="mg7-tipo">Tipo</label><input class="in" id="mg7-tipo" type="text"></div>
+<div><label class="lbl" for="mg7-cat">Cat.</label><input class="in num" id="mg7-cat" type="text"></div>
+<div><label class="lbl" for="mg7-alvo">Alvo</label><input class="in" id="mg7-alvo" type="text"></div>
+</div>
+<div><label class="lbl" for="mg7-ef">Efeito</label><textarea class="in" id="mg7-ef" rows="3" style="min-height: 88px"></textarea></div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div>
+<span class="lbl" id="mg7-usos">Usos</span>
+<div role="group" aria-labelledby="mg7-usos" style="display: flex; align-items: center; gap: 6px">
+<input class="in num" type="number" aria-label="Usos restantes" style="width: 64px">
+<span aria-hidden="true" style="font-family: 'Barlow Condensed', sans-serif; font-size: 22px; color: #9DB3B6">/</span>
+<input class="in num" type="number" aria-label="Usos máximos" style="width: 64px">
+</div>
+</div>
+<div style="width: 80px"><label class="lbl" for="mg7-repr">Repr.</label><input class="in num" id="mg7-repr" type="text"></div>
+</div>
+</div>
+</article>
+<article aria-labelledby="mg8-t" style="background: #12202A; border: 1px solid #1E313B; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; min-width: 0">
+<div style="height: 4px; background: #8F1D2C" aria-hidden="true"></div>
+<div style="padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 10px; align-items: flex-end">
+<div style="flex: 1; min-width: 0"><label class="lbl" id="mg8-t" for="mg8-nome">Magia 8</label><input class="in" id="mg8-nome" type="text" style="font-weight: 600"></div>
+<div style="width: 72px; flex: none"><label class="lbl" for="mg8-grau">Grau</label><input class="in num" id="mg8-grau" type="text"></div>
+</div>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 72px minmax(0, 1fr); gap: 10px">
+<div><label class="lbl" for="mg8-tipo">Tipo</label><input class="in" id="mg8-tipo" type="text"></div>
+<div><label class="lbl" for="mg8-cat">Cat.</label><input class="in num" id="mg8-cat" type="text"></div>
+<div><label class="lbl" for="mg8-alvo">Alvo</label><input class="in" id="mg8-alvo" type="text"></div>
+</div>
+<div><label class="lbl" for="mg8-ef">Efeito</label><textarea class="in" id="mg8-ef" rows="3" style="min-height: 88px"></textarea></div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div>
+<span class="lbl" id="mg8-usos">Usos</span>
+<div role="group" aria-labelledby="mg8-usos" style="display: flex; align-items: center; gap: 6px">
+<input class="in num" type="number" aria-label="Usos restantes" style="width: 64px">
+<span aria-hidden="true" style="font-family: 'Barlow Condensed', sans-serif; font-size: 22px; color: #9DB3B6">/</span>
+<input class="in num" type="number" aria-label="Usos máximos" style="width: 64px">
+</div>
+</div>
+<div style="width: 80px"><label class="lbl" for="mg8-repr">Repr.</label><input class="in num" id="mg8-repr" type="text"></div>
+</div>
+</div>
+</article>
+</div>
+</section>
+
+<section class="card" aria-labelledby="t-pnotas">
+<div><h2 id="t-pnotas" class="ct">Notas da Persona</h2></div>
+<textarea class="in" aria-labelledby="t-pnotas" rows="6" style="min-height: 160px"></textarea>
+</section>
+</div>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3550}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { ativa: 1 };
+  }
+  renderVals() {
+    const v = {};
+    for (let i = 1; i <= 7; i++) {
+      v['on' + i] = this.state.ativa === i;
+      v['off' + i] = this.state.ativa !== i;
+      v['go' + i] = () => this.setState({ ativa: i });
+    }
+    return v;
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Vagalumes · Informações</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#071117;color:#D8E6E3;font-family:'Inter',system-ui,sans-serif}
+*{box-sizing:border-box}
+a{color:#63D426}a:hover{color:#8BEA5A}
+.card{background:#12202A;border:1px solid #1E313B;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.ct{margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;line-height:28px;letter-spacing:.05em;text-transform:uppercase;color:#D8E6E3;display:flex;align-items:center;gap:10px}
+.ct::before{content:"";width:7px;height:7px;border-radius:50%;background:#63D426;box-shadow:0 0 8px #63D426;flex:none}
+.sub{margin:0;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:17px;line-height:22px;letter-spacing:.06em;text-transform:uppercase;color:#63D426}
+.hint{margin:4px 0 0;font-size:13px;line-height:18px;color:#9DB3B6}
+.lbl{display:block;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9DB3B6;margin:0 0 6px;padding:0}
+.in{width:100%;height:44px;padding:0 12px;background:#071117;border:1px solid #253B47;border-radius:8px;color:#D8E6E3;font:500 15px 'Inter',sans-serif}
+.in:hover{border-color:#3B5664}
+.in:focus{outline:2px solid #63D426;outline-offset:1px;border-color:transparent}
+textarea.in{height:auto;padding:10px 12px;resize:vertical;line-height:1.5}
+.num{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.ro{min-height:44px;display:flex;align-items:center;padding:0 12px;border-radius:8px;background:#0B171E;color:#8AA3A8;font-size:15px}
+.nav{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 14px;border-radius:8px;color:#B9CCCD;text-decoration:none;font-weight:500;font-size:15px}
+.nav:hover{background:#12202A;color:#D8E6E3}
+.nav.on{background:#253B47;color:#D8E6E3}
+.nav svg{color:#9DB3B6}.nav.on svg{color:#63D426}
+.btn{min-height:44px;padding:0 18px;border:0;background:#63D426;color:#071117;border-radius:8px;font:700 15px 'Inter',sans-serif;cursor:pointer}
+.btn:hover{background:#7BE342}
+.lnk{font-size:14px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.tab{min-height:44px;padding:0 18px;border:0;background:transparent;color:#9DB3B6;border-radius:7px;font:600 15px 'Inter',sans-serif;cursor:pointer}
+.tab:hover{color:#D8E6E3}
+.tab.on{background:#253B47;color:#D8E6E3}
+.drop{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#071117;border:1.5px dashed #3B5664;border-radius:10px;color:#9DB3B6;font:500 14px 'Inter',sans-serif;cursor:pointer}
+.drop:hover{border-color:#63D426;color:#D8E6E3}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.row .lbl{margin:0}
+.slot{width:100%;min-height:56px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border:1px solid #1E313B;background:#071117;color:#D8E6E3;border-radius:8px;cursor:pointer;text-align:left;font-family:'Inter',sans-serif}
+.slot:hover{border-color:#3B5664}
+.slot.on{background:#8F1D2C;border-color:#8F1D2C}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; background: #071117; min-height: 1000px">
+<aside style="flex: 1 1 240px; background: #0B171E; border-right: 1px solid #1E313B; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 6px">
+<svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="25" r="11" fill="#63D426" opacity="0.18"></circle><circle cx="20" cy="25" r="5" fill="#63D426"></circle><path d="M20 20c-4-6-11-7-13-3s5 6 13 3zM20 20c4-6 11-7 13-3s-5 6-13 3z" fill="none" stroke="#D8E6E3" stroke-width="1.5"></path><path d="M16 8l4 6 4-6" fill="none" stroke="#D8E6E3" stroke-width="1.5" stroke-linecap="round"></path></svg>
+<div>
+<div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 26px; line-height: 26px; letter-spacing: 0.08em; text-transform: uppercase">Vagalumes</div>
+<div style="font-size: 12px; line-height: 16px; color: #9DB3B6">Grimório do Coração</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; background: #12202A; border: 1px solid #1E313B; border-radius: 12px">
+<button type="button" class="drop" aria-label="Enviar retrato do personagem" style="height: 168px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#63D426" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path></svg><span>Retrato</span></button>
+<div>
+<div style="font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 22px; line-height: 26px; letter-spacing: 0.03em; text-transform: uppercase; color: #8AA3A8">Novo personagem</div>
+<div style="font-size: 13px; line-height: 18px; color: #9DB3B6">Classe — · Nv. —</div>
+</div>
+</div>
+<nav aria-label="Telas da ficha" style="display: flex; flex-direction: column; gap: 4px">
+<a href="Main.dc.html" class="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"></path></svg>Ficha</a>
+<a href="Informacoes.dc.html" class="nav on" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7"></path></svg>Informações</a>
+<a href="Persona.dc.html" class="nav"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6c3-2 13-2 16 0 0 7-3 13-8 14-5-1-8-7-8-14zM8.5 11h2M13.5 11h2M10 15.5c1.2.8 2.8.8 4 0"></path></svg>Persona</a>
+</nav>
+<div style="margin-top: auto; display: flex; flex-direction: column">
+<button type="button" class="btn">Salvar ficha</button>
+</div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 64px">
+<div style="max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div>
+<h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px; line-height: 44px; letter-spacing: 0.03em; text-transform: uppercase">Informações</h1>
+<p class="hint" style="font-size: 15px; line-height: 22px">Progresso, inventário, vínculos e a história do personagem.</p>
+</div>
+
+</div>
+<div role="group" aria-label="Seções" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: #12202A; border: 1px solid #1E313B; border-radius: 10px; align-self: flex-start">
+<sc-if value="{{on_progresso}}" hint-placeholder-val="{{ true }}"><button type="button" class="tab on" aria-pressed="true" onClick="{{go_progresso}}">Progresso</button></sc-if>
+<sc-if value="{{off_progresso}}" hint-placeholder-val="{{ false }}"><button type="button" class="tab" aria-pressed="false" onClick="{{go_progresso}}">Progresso</button></sc-if>
+<sc-if value="{{on_inventario}}" hint-placeholder-val="{{ false }}"><button type="button" class="tab on" aria-pressed="true" onClick="{{go_inventario}}">Inventário</button></sc-if>
+<sc-if value="{{off_inventario}}" hint-placeholder-val="{{ true }}"><button type="button" class="tab" aria-pressed="false" onClick="{{go_inventario}}">Inventário</button></sc-if>
+<sc-if value="{{on_vinculos}}" hint-placeholder-val="{{ false }}"><button type="button" class="tab on" aria-pressed="true" onClick="{{go_vinculos}}">Vínculos</button></sc-if>
+<sc-if value="{{off_vinculos}}" hint-placeholder-val="{{ true }}"><button type="button" class="tab" aria-pressed="false" onClick="{{go_vinculos}}">Vínculos</button></sc-if>
+<sc-if value="{{on_biografia}}" hint-placeholder-val="{{ false }}"><button type="button" class="tab on" aria-pressed="true" onClick="{{go_biografia}}">Biografia</button></sc-if>
+<sc-if value="{{off_biografia}}" hint-placeholder-val="{{ true }}"><button type="button" class="tab" aria-pressed="false" onClick="{{go_biografia}}">Biografia</button></sc-if>
+</div>
+<sc-if value="{{on_progresso}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+<section class="card" aria-labelledby="t-xp" style="flex: 1 1 300px">
+<div><h2 id="t-xp" class="ct">Experiência</h2></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(80px, 100%), 1fr)); gap: 12px">
+<div><label class="lbl" for="exp">EXP</label><input class="in num" id="exp" type="number"></div>
+<div><label class="lbl" for="rp">RP</label><input class="in num" id="rp" type="number"></div>
+<div><label class="lbl" for="rp-bloco">RP / Bloco</label><input class="in num" id="rp-bloco" type="number"></div>
+</div>
+</section>
+<section class="card" aria-labelledby="t-ocup" style="flex: 2 1 520px">
+<div><h2 id="t-ocup" class="ct">Ocupação</h2><p class="hint">Trabalho do personagem e blocos trabalhados na semana.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 3 1 240px"><label class="lbl" for="ocup">Ocupação / Trabalho</label><input class="in" id="ocup" type="text"></div>
+<div style="flex: 2 1 180px"><label class="lbl" for="pericia">Perícia</label><input class="in" id="pericia" type="text"></div>
+</div>
+<fieldset style="border: 0; margin: 0; padding: 0">
+<legend class="lbl">Blocos trabalhados</legend>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(56px, 100%), 1fr)); gap: 8px">
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="dia-dom" style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: #B9CCCD">Dom</label><input class="in num" id="dia-dom" type="number"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="dia-seg" style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: #B9CCCD">Seg</label><input class="in num" id="dia-seg" type="number"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="dia-ter" style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: #B9CCCD">Ter</label><input class="in num" id="dia-ter" type="number"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="dia-qua" style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: #B9CCCD">Qua</label><input class="in num" id="dia-qua" type="number"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="dia-qui" style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: #B9CCCD">Qui</label><input class="in num" id="dia-qui" type="number"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="dia-sex" style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: #B9CCCD">Sex</label><input class="in num" id="dia-sex" type="number"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="dia-sab" style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: #B9CCCD">Sáb</label><input class="in num" id="dia-sab" type="number"></div>
+</div>
+</fieldset>
+</section>
+</div>
+<section class="card" aria-labelledby="t-tal">
+<div><h2 id="t-tal" class="ct">Talentos</h2><p class="hint">Um talento a cada dois níveis, mais os extras.</p></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 16px">
+<div><label class="lbl" for="tal-2">Nível 2</label><input class="in" id="tal-2" type="text"></div>
+<div><label class="lbl" for="tal-4">Nível 4</label><input class="in" id="tal-4" type="text"></div>
+<div><label class="lbl" for="tal-6">Nível 6</label><input class="in" id="tal-6" type="text"></div>
+<div><label class="lbl" for="tal-8">Nível 8</label><input class="in" id="tal-8" type="text"></div>
+<div><label class="lbl" for="tal-10">Nível 10</label><input class="in" id="tal-10" type="text"></div>
+<div><label class="lbl" for="tal-12">Nível 12</label><input class="in" id="tal-12" type="text"></div>
+<div><label class="lbl" for="tal-14">Nível 14</label><input class="in" id="tal-14" type="text"></div>
+<div><label class="lbl" for="tal-16">Nível 16</label><input class="in" id="tal-16" type="text"></div>
+<div><label class="lbl" for="tal-18">Nível 18</label><input class="in" id="tal-18" type="text"></div>
+<div><label class="lbl" for="tal-20">Nível 20</label><input class="in" id="tal-20" type="text"></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px">
+<div><label class="lbl" for="tal-extra1">Extra</label><input class="in" id="tal-extra1" type="text"></div>
+<div><label class="lbl" for="tal-extra2">Extra</label><input class="in" id="tal-extra2" type="text"></div>
+</div>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{on_inventario}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<section class="card" aria-labelledby="t-side">
+<div><h2 id="t-side" class="ct">Equipamento reserva</h2><p class="hint">O equipamento principal fica na Ficha.</p></div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 3 1 240px"><label class="lbl" for="side">Arma secundária</label><input class="in" id="side" type="text"></div>
+<div style="flex: 0 1 96px"><label class="lbl" for="side-dano">Dano</label><input class="in num" id="side-dano" type="text"></div>
+<div style="flex: 0 1 96px"><label class="lbl" for="side-alc">Alcance</label><input class="in num" id="side-alc" type="text"></div>
+<div style="flex: 3 1 240px"><label class="lbl" for="side-ef">Efeito</label><input class="in" id="side-ef" type="text"></div>
+</div>
+<div><label class="lbl" for="misc">Equipamento diverso</label><input class="in" id="misc" type="text"></div>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+<section class="card" aria-labelledby="t-itens" style="flex: 7 1 520px">
+<div><h2 id="t-itens" class="ct">Itens</h2></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div aria-hidden="true" style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px">
+<span></span><span class="lbl" style="margin: 0">Nome / Descrição</span><span class="lbl" style="margin: 0; text-align: center">Qtd.</span>
+</div>
+<div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="font-size: 13px; font-weight: 600; color: #6F8A90; text-align: right">1</span>
+<input class="in" type="text" aria-label="Item 1 — nome e descrição">
+<input class="in num" type="number" aria-label="Item 1 — quantidade">
+</div>
+<div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="font-size: 13px; font-weight: 600; color: #6F8A90; text-align: right">2</span>
+<input class="in" type="text" aria-label="Item 2 — nome e descrição">
+<input class="in num" type="number" aria-label="Item 2 — quantidade">
+</div>
+<div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="font-size: 13px; font-weight: 600; color: #6F8A90; text-align: right">3</span>
+<input class="in" type="text" aria-label="Item 3 — nome e descrição">
+<input class="in num" type="number" aria-label="Item 3 — quantidade">
+</div>
+<div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="font-size: 13px; font-weight: 600; color: #6F8A90; text-align: right">4</span>
+<input class="in" type="text" aria-label="Item 4 — nome e descrição">
+<input class="in num" type="number" aria-label="Item 4 — quantidade">
+</div>
+<div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="font-size: 13px; font-weight: 600; color: #6F8A90; text-align: right">5</span>
+<input class="in" type="text" aria-label="Item 5 — nome e descrição">
+<input class="in num" type="number" aria-label="Item 5 — quantidade">
+</div>
+<div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="font-size: 13px; font-weight: 600; color: #6F8A90; text-align: right">6</span>
+<input class="in" type="text" aria-label="Item 6 — nome e descrição">
+<input class="in num" type="number" aria-label="Item 6 — quantidade">
+</div>
+<div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="font-size: 13px; font-weight: 600; color: #6F8A90; text-align: right">7</span>
+<input class="in" type="text" aria-label="Item 7 — nome e descrição">
+<input class="in num" type="number" aria-label="Item 7 — quantidade">
+</div>
+<div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="font-size: 13px; font-weight: 600; color: #6F8A90; text-align: right">8</span>
+<input class="in" type="text" aria-label="Item 8 — nome e descrição">
+<input class="in num" type="number" aria-label="Item 8 — quantidade">
+</div>
+<div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 72px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="font-size: 13px; font-weight: 600; color: #6F8A90; text-align: right">9</span>
+<input class="in" type="text" aria-label="Item 9 — nome e descrição">
+<input class="in num" type="number" aria-label="Item 9 — quantidade">
+</div>
+</div>
+</section>
+<section class="card" aria-labelledby="t-notas" style="flex: 5 1 320px">
+<div><h2 id="t-notas" class="ct">Notas</h2></div>
+<textarea class="in" aria-labelledby="t-notas" rows="12" style="flex: 1; min-height: 260px"></textarea>
+</section>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{on_vinculos}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<section class="card" aria-labelledby="t-conf">
+<div><h2 id="t-conf" class="ct">Confidentes</h2><p class="hint">Um confidente por arcano.</p></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 8px 32px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div aria-hidden="true" style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px">
+<span></span><span class="lbl" style="margin: 0">Arcano</span><span class="lbl" style="margin: 0">Confidente</span><span class="lbl" style="margin: 0; text-align: center">Rank</span>
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">0</span>
+<label for="conf-0" style="font-size: 14px; font-weight: 500">O Louco</label>
+<input class="in" id="conf-0" type="text">
+<input class="in num" type="number" aria-label="O Louco — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">I</span>
+<label for="conf-1" style="font-size: 14px; font-weight: 500">O Mago</label>
+<input class="in" id="conf-1" type="text">
+<input class="in num" type="number" aria-label="O Mago — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">II</span>
+<label for="conf-2" style="font-size: 14px; font-weight: 500">A Sacerdotisa</label>
+<input class="in" id="conf-2" type="text">
+<input class="in num" type="number" aria-label="A Sacerdotisa — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">III</span>
+<label for="conf-3" style="font-size: 14px; font-weight: 500">A Imperatriz</label>
+<input class="in" id="conf-3" type="text">
+<input class="in num" type="number" aria-label="A Imperatriz — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">IV</span>
+<label for="conf-4" style="font-size: 14px; font-weight: 500">O Imperador</label>
+<input class="in" id="conf-4" type="text">
+<input class="in num" type="number" aria-label="O Imperador — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">V</span>
+<label for="conf-5" style="font-size: 14px; font-weight: 500">O Hierofante</label>
+<input class="in" id="conf-5" type="text">
+<input class="in num" type="number" aria-label="O Hierofante — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">VI</span>
+<label for="conf-6" style="font-size: 14px; font-weight: 500">Os Enamorados</label>
+<input class="in" id="conf-6" type="text">
+<input class="in num" type="number" aria-label="Os Enamorados — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">VII</span>
+<label for="conf-7" style="font-size: 14px; font-weight: 500">O Carro</label>
+<input class="in" id="conf-7" type="text">
+<input class="in num" type="number" aria-label="O Carro — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">VIII</span>
+<label for="conf-8" style="font-size: 14px; font-weight: 500">A Justiça</label>
+<input class="in" id="conf-8" type="text">
+<input class="in num" type="number" aria-label="A Justiça — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">IX</span>
+<label for="conf-9" style="font-size: 14px; font-weight: 500">O Eremita</label>
+<input class="in" id="conf-9" type="text">
+<input class="in num" type="number" aria-label="O Eremita — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">X</span>
+<label for="conf-10" style="font-size: 14px; font-weight: 500">A Roda da Fortuna</label>
+<input class="in" id="conf-10" type="text">
+<input class="in num" type="number" aria-label="A Roda da Fortuna — rank">
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div aria-hidden="true" style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px">
+<span></span><span class="lbl" style="margin: 0">Arcano</span><span class="lbl" style="margin: 0">Confidente</span><span class="lbl" style="margin: 0; text-align: center">Rank</span>
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">XI</span>
+<label for="conf-11" style="font-size: 14px; font-weight: 500">A Força</label>
+<input class="in" id="conf-11" type="text">
+<input class="in num" type="number" aria-label="A Força — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">XII</span>
+<label for="conf-12" style="font-size: 14px; font-weight: 500">O Enforcado</label>
+<input class="in" id="conf-12" type="text">
+<input class="in num" type="number" aria-label="O Enforcado — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">XIII</span>
+<label for="conf-13" style="font-size: 14px; font-weight: 500">A Morte</label>
+<input class="in" id="conf-13" type="text">
+<input class="in num" type="number" aria-label="A Morte — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">XIV</span>
+<label for="conf-14" style="font-size: 14px; font-weight: 500">A Temperança</label>
+<input class="in" id="conf-14" type="text">
+<input class="in num" type="number" aria-label="A Temperança — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">XV</span>
+<label for="conf-15" style="font-size: 14px; font-weight: 500">O Diabo</label>
+<input class="in" id="conf-15" type="text">
+<input class="in num" type="number" aria-label="O Diabo — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">XVI</span>
+<label for="conf-16" style="font-size: 14px; font-weight: 500">A Torre</label>
+<input class="in" id="conf-16" type="text">
+<input class="in num" type="number" aria-label="A Torre — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">XVII</span>
+<label for="conf-17" style="font-size: 14px; font-weight: 500">A Estrela</label>
+<input class="in" id="conf-17" type="text">
+<input class="in num" type="number" aria-label="A Estrela — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">XVIII</span>
+<label for="conf-18" style="font-size: 14px; font-weight: 500">A Lua</label>
+<input class="in" id="conf-18" type="text">
+<input class="in num" type="number" aria-label="A Lua — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">XIX</span>
+<label for="conf-19" style="font-size: 14px; font-weight: 500">O Sol</label>
+<input class="in" id="conf-19" type="text">
+<input class="in num" type="number" aria-label="O Sol — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">XX</span>
+<label for="conf-20" style="font-size: 14px; font-weight: 500">O Julgamento</label>
+<input class="in" id="conf-20" type="text">
+<input class="in num" type="number" aria-label="O Julgamento — rank">
+</div>
+<div style="display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.2fr) 60px; gap: 10px; align-items: center">
+<span aria-hidden="true" style="height: 32px; border-radius: 6px; background: #071117; border: 1px solid #253B47; display: flex; align-items: center; justify-content: center; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; color: #63D426">XXI</span>
+<label for="conf-21" style="font-size: 14px; font-weight: 500">O Mundo</label>
+<input class="in" id="conf-21" type="text">
+<input class="in num" type="number" aria-label="O Mundo — rank">
+</div>
+</div>
+</div>
+</section>
+<section class="card" aria-labelledby="t-rel">
+<div><h2 id="t-rel" class="ct">Relações</h2></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px 32px">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div><label class="lbl" for="relac">Relacionamento</label><input class="in" id="relac" type="text"></div>
+<div><label class="lbl" for="fama">Fama</label><input class="in" id="fama" type="text"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div><label class="lbl" for="aliados">Aliados</label><textarea class="in" id="aliados" rows="2" style="min-height: 72px"></textarea></div>
+<div><label class="lbl" for="rivais">Rivais</label><textarea class="in" id="rivais" rows="2" style="min-height: 72px"></textarea></div>
+</div>
+</div>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{on_biografia}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 24px">
+<section class="card" aria-labelledby="t-dados">
+<div><h2 id="t-dados" class="ct">Dados pessoais</h2></div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 3 1 260px"><label class="lbl" for="alias">Apelido(s)</label><input class="in" id="alias" type="text"></div>
+<div style="flex: 2 1 160px"><label class="lbl" for="aniv">Aniversário</label><input class="in" id="aniv" type="text"></div>
+<div style="flex: 0 1 90px"><label class="lbl" for="idade">Idade</label><input class="in num" id="idade" type="number"></div>
+<div style="flex: 2 1 160px"><label class="lbl" for="signo">Signo</label><input class="in" id="signo" type="text"></div>
+<div style="flex: 3 1 240px"><label class="lbl" for="idiomas">Idiomas</label><input class="in" id="idiomas" type="text"></div>
+</div>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+<section class="card" aria-labelledby="t-pass" style="flex: 1 1 460px">
+<div><h2 id="t-pass" class="ct">Origem e passado</h2></div>
+<div class="row"><label class="lbl" for="cidade">Cidade natal</label><input class="in" id="cidade" type="text"></div>
+<div class="row"><label class="lbl" for="pais">Pais / Responsáveis</label><input class="in" id="pais" type="text"></div>
+<div class="row"><label class="lbl" for="educ">Educação formal</label><input class="in" id="educ" type="text"></div>
+<div class="row"><label class="lbl" for="expp">Experiências</label><input class="in" id="expp" type="text"></div>
+<div><label class="lbl" for="eventos">Eventos marcantes</label><textarea class="in" id="eventos" rows="5" style="min-height: 130px"></textarea></div>
+</section>
+<section class="card" aria-labelledby="t-pess" style="flex: 1 1 460px">
+<div><h2 id="t-pess" class="ct">Personalidade</h2></div>
+<div class="row"><label class="lbl" for="medos">Medos</label><input class="in" id="medos" type="text"></div>
+<div class="row"><label class="lbl" for="ambicao">Ambição</label><input class="in" id="ambicao" type="text"></div>
+<div class="row"><label class="lbl" for="sonho">Sonho</label><input class="in" id="sonho" type="text"></div>
+<div class="row"><label class="lbl" for="filos">Filosofia</label><input class="in" id="filos" type="text"></div>
+</section>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: stretch">
+<section class="card" aria-labelledby="t-fis" style="flex: 1 1 460px">
+<div><h2 id="t-fis" class="ct">Aparência</h2></div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 1 1 100px"><label class="lbl" for="altura">Altura</label><input class="in" id="altura" type="text"></div>
+<div style="flex: 1 1 100px"><label class="lbl" for="peso">Peso</label><input class="in" id="peso" type="text"></div>
+<div style="flex: 2 1 160px"><label class="lbl" for="porte">Porte físico</label><input class="in" id="porte" type="text"></div>
+</div>
+<div class="row"><label class="lbl" for="cabelo">Cabelo</label><input class="in" id="cabelo" type="text"></div>
+<div class="row"><label class="lbl" for="olhos">Olhos</label><input class="in" id="olhos" type="text"></div>
+<div class="row"><label class="lbl" for="roupas">Roupas</label><input class="in" id="roupas" type="text"></div>
+<div class="row"><label class="lbl" for="tatto">Piercings / Tatuagens</label><input class="in" id="tatto" type="text"></div>
+<div class="row"><label class="lbl" for="cicat">Cicatrizes</label><input class="in" id="cicat" type="text"></div>
+</section>
+<div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<section class="card" aria-labelledby="t-pref">
+<div><h2 id="t-pref" class="ct">Gostos</h2></div>
+<div class="row"><label class="lbl" for="hobbies">Hobbies</label><input class="in" id="hobbies" type="text"></div>
+<div class="row"><label class="lbl" for="comida">Comida</label><input class="in" id="comida" type="text"></div>
+<div class="row"><label class="lbl" for="musica">Música</label><input class="in" id="musica" type="text"></div>
+<div class="row"><label class="lbl" for="tv">Televisão</label><input class="in" id="tv" type="text"></div>
+<div class="row"><label class="lbl" for="lit">Literatura</label><input class="in" id="lit" type="text"></div>
+</section>
+<section class="card" aria-labelledby="t-eco">
+<div><h2 id="t-eco" class="ct">Condição de vida</h2></div>
+<div class="row"><label class="lbl" for="financ">Situação financeira</label><input class="in" id="financ" type="text"></div>
+<div class="row"><label class="lbl" for="moradia">Moradia</label><input class="in" id="moradia" type="text"></div>
+</section>
+</div>
+</div>
+</div>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"aba":{"editor":"enum","options":["progresso","inventario","vinculos","biografia"],"default":"progresso"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { aba: null };
+  }
+  renderVals() {
+    const atual = this.state.aba || this.props.aba || 'progresso';
+    const v = {};
+    ["progresso", "inventario", "vinculos", "biografia"].forEach((k) => {
+      v['on_' + k] = atual === k;
+      v['off_' + k] = atual !== k;
+      v['go_' + k] = () => this.setState({ aba: k });
+    });
+    return v;
+  }
+}
+</script>
+</body>
+</html>
