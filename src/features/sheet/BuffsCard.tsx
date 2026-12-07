@@ -48,7 +48,7 @@ export function BuffsCard() {
         <h2 id="buffs-title" className="card-title">
           Buffs e condições
         </h2>
-        <p className="hint">Buffs ativos somam no “bônus” dos atributos.</p>
+        <p className="hint">Buffs de combate somam no atributo; buffs sociais somam no Grau.</p>
       </div>
 
       <form className="buff-add" onSubmit={add} aria-label="Adicionar buff">

@@ -1,13 +1,14 @@
 import { Link, useParams } from 'react-router';
 import { useField, useSheetSnapshot } from './context';
+import { DerivedRow } from './DerivedRow';
 import { derive, TIER_LABELS } from './derived';
 import { CheckboxField, ComboField, NumberField, TextField } from './fields';
-import { BuffsCard } from './BuffsCard';
 import { PageHeader } from './PageHeader';
-import { ARCANAS, CLASSES, COMBAT_ATTRS, RESISTANCE_KEYS, SOCIAL_SKILLS } from './schema';
+import { ARCANAS, CLASSES, COMBAT_ATTRS, SOCIAL_SKILLS } from './schema';
 
 export function FichaTab() {
   const { sheet } = useSheetSnapshot();
+  const { id } = useParams();
   const d = derive(sheet);
 
   return (
@@ -76,13 +77,14 @@ export function FichaTab() {
                         placeholder="base"
                         inputClassName="input-sm"
                       />
-                      <div
+                      <Link
+                        to={`/ficha/${id}/combate`}
                         className={`attr-bonus ${a.buffs > 0 ? 'pos' : a.buffs < 0 ? 'neg' : ''}`}
                         aria-label={`${label} bônus`}
-                        title="Soma dos buffs ativos (edite em Buffs e condições)"
+                        title="Soma dos buffs ativos. Clique para editar na aba Combate."
                       >
                         {a.buffs === 0 ? 'bônus' : a.buffs > 0 ? `+${a.buffs}` : a.buffs}
-                      </div>
+                      </Link>
                     </div>
                     {a.persona !== 0 && (
                       <div className="attr-persona">
@@ -94,20 +96,7 @@ export function FichaTab() {
                 );
               })}
             </div>
-            <div className="derived-row">
-              <span>
-                Acerto <strong>{d.attr.TEC.total}d6</strong>
-              </span>
-              <span>
-                Esquiva <strong>{d.attr.AGI.total}d6</strong>
-              </span>
-              <span>
-                Iniciativa <strong>1d12 + {d.iniciativa}</strong>
-              </span>
-              <span>
-                Movimento <strong>{d.movimento}</strong>
-              </span>
-            </div>
+            <DerivedRow d={d} />
 
             <hr className="sep" />
             <h3 className="sub">Equipamento</h3>
@@ -234,8 +223,6 @@ export function FichaTab() {
             </div>
           </section>
 
-          <BuffsCard />
-
           <section className="card">
             <h2 className="card-title">Aspectos livres</h2>
             <div className="stack">
@@ -249,8 +236,6 @@ export function FichaTab() {
               ))}
             </div>
           </section>
-
-          <ActivePersonaCard />
         </div>
       </div>
     </>
@@ -283,7 +268,9 @@ function SocialCard() {
     <section className="card">
       <div>
         <h2 className="card-title">Habilidades sociais</h2>
-        <p className="hint">O Grau é calculado pelos pontos (incluindo buffs e a Persona ativa).</p>
+        <p className="hint">
+          O Grau vem dos pontos (com a Persona ativa); buffs sociais somam Grau.
+        </p>
       </div>
       <table className="table social-table">
         <thead>
@@ -306,17 +293,25 @@ function SocialCard() {
                     srLabel={`${label} pontos`}
                     inputClassName="input-sm"
                   />
-                  {s.persona + s.buffs !== 0 && (
-                    <span
-                      className="mini-bonus"
-                      title={`Persona ${s.persona >= 0 ? '+' : ''}${s.persona}, buffs ${s.buffs >= 0 ? '+' : ''}${s.buffs}`}
-                    >
-                      {s.persona + s.buffs > 0 ? '+' : ''}
-                      {s.persona + s.buffs}
+                  {s.persona !== 0 && (
+                    <span className="mini-bonus" title="Pontos da Persona ativa">
+                      {s.persona > 0 ? '+' : ''}
+                      {s.persona}
                     </span>
                   )}
                 </td>
-                <td className="cell-tier">{TIER_LABELS[s.tier]}</td>
+                <td className="cell-tier" aria-label={`${label} grau`}>
+                  {TIER_LABELS[s.tier]}
+                  {s.buffs !== 0 && (
+                    <span
+                      className={`tier-buff ${s.buffs < 0 ? 'neg' : ''}`}
+                      title={`Grau ${TIER_LABELS[s.baseTier]} pelos pontos, ${s.buffs > 0 ? '+' : ''}${s.buffs} de buffs`}
+                    >
+                      {s.buffs > 0 ? '+' : ''}
+                      {s.buffs}
+                    </span>
+                  )}
+                </td>
                 <td>
                   <TextField
                     path={['ficha', 'social', key, 'titulo']}
@@ -328,52 +323,6 @@ function SocialCard() {
           })}
         </tbody>
       </table>
-    </section>
-  );
-}
-
-function ActivePersonaCard() {
-  const { sheet } = useSheetSnapshot();
-  const { id } = useParams();
-  const d = derive(sheet);
-  const p = d.activePersonaIndex !== null ? sheet.personas[d.activePersonaIndex] : undefined;
-
-  return (
-    <section className="card">
-      <div>
-        <h2 className="card-title">Persona ativa</h2>
-        <p className="hint">
-          Resumo da Persona em uso. <Link to={`/ficha/${id}/persona`}>Editar Persona →</Link>
-        </p>
-      </div>
-      {!p ? (
-        <p className="hint">Nenhuma Persona ativa.</p>
-      ) : (
-        <>
-          <dl className="summary">
-            <dt>Nome</dt>
-            <dd>{p.nome || '—'}</dd>
-            <dt>Arcano</dt>
-            <dd>{p.arcana || '—'}</dd>
-            <dt>Nv.</dt>
-            <dd>{p.nivel ?? '—'}</dd>
-            <dt>PM</dt>
-            <dd>{p.pm ?? '—'}</dd>
-            <dt>Tipos</dt>
-            <dd>{p.tipos.join(', ') || '—'}</dd>
-            <dt>Hab. natural</dt>
-            <dd>{p.habilidadeNatural || '—'}</dd>
-          </dl>
-          <div className="res-grid">
-            {RESISTANCE_KEYS.map(({ key, label }) => (
-              <div key={key} className={`res res-${p.resistencias[key] || 'none'}`}>
-                <span>{label}</span>
-                <strong>{p.resistencias[key] || '—'}</strong>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
     </section>
   );
 }

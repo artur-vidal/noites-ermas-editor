@@ -784,3 +784,42 @@ textarea.input {
   font-size: 12px;
   white-space: nowrap;
 }
+
+/* ----- combate ----- */
+a.attr-bonus {
+  text-decoration: none;
+}
+a.attr-bonus:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.tier-buff {
+  margin-left: 4px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  vertical-align: super;
+}
+.tier-buff.neg {
+  color: #f08a96;
+}
+.totals-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-input);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.total strong {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}

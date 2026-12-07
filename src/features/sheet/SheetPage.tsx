@@ -4,6 +4,7 @@ import { NavLink, Navigate, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { useSidebarSlot } from '../../app/sidebarSlot';
 import { SheetContext, useSheetSnapshot } from './context';
+import { CombateTab } from './CombateTab';
 import { FichaTab } from './FichaTab';
 import { ImageDrop } from './ImageDrop';
 import { InformacoesTab } from './InformacoesTab';
@@ -14,6 +15,7 @@ import './sheet.css';
 
 const TABS = [
   { key: 'ficha', label: 'Ficha' },
+  { key: 'combate', label: 'Combate' },
   { key: 'informacoes', label: 'Informações' },
   { key: 'persona', label: 'Persona' },
 ] as const;
@@ -113,6 +115,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
     <>
       {slot && createPortal(sidebar, slot)}
       {tab === 'ficha' && <FichaTab />}
+      {tab === 'combate' && <CombateTab />}
       {tab === 'informacoes' && <InformacoesTab />}
       {tab === 'persona' && <PersonaTab characterId={id} />}
     </>
