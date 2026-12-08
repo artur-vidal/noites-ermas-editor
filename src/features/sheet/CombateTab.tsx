@@ -1,21 +1,24 @@
 import { ActivePersonaCard } from './ActivePersonaCard';
 import { BuffsCard } from './BuffsCard';
-import { useSheetSnapshot } from './context';
+import { StatusCard } from './StatusCard';
+import { useGameLists } from '../campaign/gameListsContext';
+import { useDerived } from './context';
 import { DerivedRow } from './DerivedRow';
-import { derive, TIER_LABELS } from './derived';
+import { TIER_LABELS } from './derived';
 import { PageHeader } from './PageHeader';
 import { COMBAT_ATTRS, SOCIAL_SKILLS } from './schema';
 
 /** Everything that changes turn to turn. Future home of initiative, rounds and rolls. */
 export function CombateTab() {
-  const { sheet } = useSheetSnapshot();
-  const d = derive(sheet);
+  const d = useDerived();
+  const lists = useGameLists();
 
   return (
     <>
-      <PageHeader title="Combate" hint="Buffs ativos e a Persona em uso." />
+      <PageHeader title="Combate" hint="Condições, buffs ativos e a Persona em uso." />
       <div className="cols">
         <div className="col col-main">
+          <StatusCard defs={lists.statuses} danoPorTurno={d.danoPorTurno} />
           <BuffsCard />
         </div>
         <div className="col col-side">

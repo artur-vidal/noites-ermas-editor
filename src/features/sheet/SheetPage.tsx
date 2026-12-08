@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { NavLink, Navigate, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { useSidebarSlot } from '../../app/sidebarSlot';
-import { SheetContext, useSheetSnapshot } from './context';
+import { SheetContext, useDerived, useSheetSnapshot } from './context';
 import { CombateTab } from './CombateTab';
 import { FichaTab } from './FichaTab';
 import { ImageDrop } from './ImageDrop';
@@ -67,6 +67,7 @@ export function SheetPage() {
 
 function SheetView({ id, tab }: { id: string; tab: Tab }) {
   const { status, sheet, row, error } = useSheetSnapshot();
+  const d = useDerived();
   const slot = useSidebarSlot();
   const ident = sheet.ficha.identidade;
 
@@ -93,7 +94,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
             {ident.personagem || 'Novo personagem'}
           </div>
           <div className="hint">
-            {ident.classe || 'Classe —'} · Nv. {ident.nivel ?? '—'}
+            {ident.classe || 'Classe —'} · Nv. {d.level}
           </div>
         </div>
       </div>

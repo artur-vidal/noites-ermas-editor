@@ -865,3 +865,70 @@ a.attr-bonus:hover {
   flex-wrap: wrap;
   gap: 6px 12px;
 }
+
+/* ----- notices ----- */
+.notice {
+  border-color: rgb(99 212 38 / 0.6);
+  box-shadow: 0 0 24px rgb(99 212 38 / 0.15);
+}
+.gains {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gains strong {
+  color: var(--accent);
+}
+.notice .btn {
+  align-self: flex-start;
+}
+.warn-card {
+  border-color: #8a6d2a;
+  padding: 16px 24px;
+  gap: 10px;
+}
+.warn-list {
+  margin: 0;
+  padding-left: 20px;
+  color: #e9c46a;
+  font-size: 14px;
+}
+.attr-persona.neg {
+  color: #f08a96;
+}
+
+/* ----- work income ----- */
+.income {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.income p {
+  margin: 0;
+}
+.income strong {
+  color: var(--accent);
+}
+
+/* ----- statuses ----- */
+.status-name {
+  font-weight: 700;
+}
+.status-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.status-summary {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.btn-sm {
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}

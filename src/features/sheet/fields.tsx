@@ -32,6 +32,10 @@ function Label({ id, label, srLabel }: { id: string; label?: ReactNode; srLabel?
   return null;
 }
 
+/**
+ * Text input. If `auto` is given, an empty field shows the computed text (e.g. a social title)
+ * and typing replaces it; ↺ clears the override.
+ */
 export function TextField({
   path,
   label,
@@ -40,21 +44,37 @@ export function TextField({
   className,
   style,
   inputClassName,
-}: BaseProps) {
+  auto,
+}: BaseProps & { auto?: string }) {
   const id = useId();
   const [value, setValue] = useField<string>(path);
   const { flush } = useSheetActions();
+  const isAuto = auto !== undefined && !value;
   return (
     <div className={className} style={style}>
       <Label id={id} label={label} srLabel={srLabel} />
-      <input
-        id={id}
-        className={`input ${inputClassName ?? ''}`}
-        value={value ?? ''}
-        placeholder={placeholder}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={flush}
-      />
+      <div className="num-wrap">
+        <input
+          id={id}
+          className={`input ${isAuto ? 'is-auto' : ''} ${inputClassName ?? ''}`}
+          value={value ?? ''}
+          placeholder={isAuto ? auto : placeholder}
+          title={isAuto ? 'Automático. Digite para substituir.' : undefined}
+          onChange={(e) => setValue(e.target.value)}
+          onBlur={flush}
+        />
+        {auto !== undefined && !isAuto && (
+          <button
+            type="button"
+            className="num-reset"
+            title={`Voltar ao automático (${auto})`}
+            aria-label="Voltar ao valor automático"
+            onClick={() => setValue('', 0)}
+          >
+            ↺
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -107,7 +127,8 @@ export function NumberField({
   inputClassName,
   auto,
   placeholder,
-}: BaseProps & { auto?: number }) {
+  title,
+}: BaseProps & { auto?: number; title?: string }) {
   const id = useId();
   const [value, setValue] = useField<Num>(path);
   const { flush } = useSheetActions();
@@ -125,7 +146,9 @@ export function NumberField({
           inputMode="decimal"
           value={shown}
           placeholder={isAuto ? String(auto) : placeholder}
-          title={isAuto ? 'Calculado automaticamente. Digite para substituir.' : undefined}
+          title={
+            isAuto ? `Automático${title ? ` (${title})` : ''}. Digite para substituir.` : title
+          }
           onFocus={() => setDraft(shown)}
           onChange={(e) => {
             setDraft(e.target.value);

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useSheetActions, useSheetSnapshot } from './context';
-import { NumberField, TextArea, TextField } from './fields';
+import { NumberField, TextField } from './fields';
 import { BUFF_TARGETS, buffTargetLabel, newBuff } from './schema';
 
 const GROUPS = [...new Set(BUFF_TARGETS.map((t) => t.group))];
@@ -46,7 +46,7 @@ export function BuffsCard() {
     <section className="card" aria-labelledby="buffs-title">
       <div>
         <h2 id="buffs-title" className="card-title">
-          Buffs e condições
+          Buffs
         </h2>
         <p className="hint">Buffs de combate somam no atributo; buffs sociais somam no Grau.</p>
       </div>
@@ -181,8 +181,6 @@ export function BuffsCard() {
           })}
         </ul>
       )}
-
-      <TextArea path={['ficha', 'condicoes']} label="Condições e notas" rows={3} />
     </section>
   );
 }

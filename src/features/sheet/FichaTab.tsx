@@ -1,19 +1,24 @@
 import { Link, useParams } from 'react-router';
-import { useField, useSheetSnapshot } from './context';
+import { useDerived, useField, useSheetSnapshot } from './context';
 import { DerivedRow } from './DerivedRow';
-import { derive, TIER_LABELS } from './derived';
+import { explain, TIER_LABELS } from './derived';
 import { CheckboxField, ComboField, NumberField, TextField } from './fields';
+import { LevelUpNotice, RuleWarnings } from './LevelNotices';
 import { PageHeader } from './PageHeader';
-import { ARCANAS, CLASSES, COMBAT_ATTRS, SOCIAL_SKILLS } from './schema';
+import { ARCANAS, COMBAT_ATTRS, SOCIAL_SKILLS } from './schema';
+import { useGameLists } from '../campaign/gameListsContext';
 
 export function FichaTab() {
   const { sheet } = useSheetSnapshot();
+  const lists = useGameLists();
   const { id } = useParams();
-  const d = derive(sheet);
+  const d = useDerived();
 
   return (
     <>
       <PageHeader title="Ficha" hint="Tudo o que você usa à mesa durante uma sessão." />
+      <LevelUpNotice d={d} seen={sheet.ficha.nivelVisto} />
+      <RuleWarnings warnings={d.warnings} />
 
       <section className="card">
         <h2 className="card-title">Identidade</h2>
@@ -35,7 +40,7 @@ export function FichaTab() {
           <ComboField
             path={['ficha', 'identidade', 'classe']}
             label="Classe"
-            options={CLASSES.map((c) => c.name)}
+            options={lists.classes.map((c) => c.name)}
             style={{ flex: '2 1 200px' }}
           />
           <ComboField
@@ -47,7 +52,8 @@ export function FichaTab() {
           <NumberField
             path={['ficha', 'identidade', 'nivel']}
             label="Nível"
-            style={{ flex: '0 1 100px' }}
+            auto={d.levelFromExp}
+            style={{ flex: '0 1 110px' }}
           />
         </div>
       </section>
@@ -90,6 +96,12 @@ export function FichaTab() {
                       <div className="attr-persona">
                         {a.persona > 0 ? '+' : ''}
                         {a.persona} Persona
+                      </div>
+                    )}
+                    {a.other !== 0 && (
+                      <div className="attr-persona neg" title={explain(a.parts)}>
+                        {a.other > 0 ? '+' : ''}
+                        {a.other} efeitos
                       </div>
                     )}
                   </div>
@@ -162,6 +174,7 @@ export function FichaTab() {
                   path={['ficha', 'vitais', 'pvMax']}
                   srLabel="PV máximos"
                   auto={d.pvMaxAuto}
+                  title={explain(d.pvMaxParts)}
                   inputClassName="input-lg"
                 />
               </div>
@@ -180,6 +193,7 @@ export function FichaTab() {
                   path={['ficha', 'vitais', 'energiaMax']}
                   srLabel="Energia máxima"
                   auto={d.energiaMaxAuto}
+                  title={explain(d.energiaMaxParts)}
                   inputClassName="input-lg"
                 />
               </div>
@@ -198,6 +212,18 @@ export function FichaTab() {
                 style={{ flex: '1 1 90px' }}
               />
             </div>
+            {d.reducaoDanoParts.some((p) => p.source !== 'Ficha') && (
+              <p className="hint">
+                Redução de dano total: <strong>{d.reducaoDano}</strong> (
+                {explain(d.reducaoDanoParts)})
+              </p>
+            )}
+            {d.energyPenalty > 0 && (
+              <p className="hint danger-text">
+                Energia negativa: −{d.energyPenalty} VIT e −{d.energyPenalty} AGI
+                {d.passedOut && '. VIT chegou a 0: desmaiado até o fim do combate.'}
+              </p>
+            )}
             <div>
               <span className="label">Marcadores · Portas da Morte</span>
               <div className="markers">
@@ -243,8 +269,7 @@ function StepButtons({ path }: { path: string[] }) {
 }
 
 function SocialCard() {
-  const { sheet } = useSheetSnapshot();
-  const d = derive(sheet);
+  const d = useDerived();
   return (
     <section className="card">
       <div>
@@ -297,6 +322,7 @@ function SocialCard() {
                   <TextField
                     path={['ficha', 'social', key, 'titulo']}
                     srLabel={`${label} título`}
+                    auto={s.title}
                   />
                 </td>
               </tr>

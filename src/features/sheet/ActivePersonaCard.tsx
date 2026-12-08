@@ -1,6 +1,5 @@
 import { Link, useParams } from 'react-router';
-import { useSheetSnapshot } from './context';
-import { derive } from './derived';
+import { useDerived, useSheetSnapshot } from './context';
 import { ElementIcon } from './ElementIcon';
 import { RESISTANCE_ICONS, TYPE_ICONS } from './elements';
 import { RESISTANCE_KEYS } from './schema';
@@ -8,7 +7,7 @@ import { RESISTANCE_KEYS } from './schema';
 export function ActivePersonaCard() {
   const { sheet } = useSheetSnapshot();
   const { id } = useParams();
-  const d = derive(sheet);
+  const d = useDerived();
   const p = d.activePersonaIndex !== null ? sheet.personas[d.activePersonaIndex] : undefined;
 
   return (
