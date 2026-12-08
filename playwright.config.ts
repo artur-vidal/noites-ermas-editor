@@ -32,7 +32,16 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        // Audio must run without a real click in headless tests.
+        launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
+      },
+    },
+  ],
   webServer: {
     command: `npx vite --port ${PORT} --strictPort --bypass-lock`,
     url: `http://localhost:${PORT}`,

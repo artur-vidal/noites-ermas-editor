@@ -39,6 +39,9 @@ export function Shell() {
                 <NavLink to="/mestre/acoes" className="nav">
                   Ações
                 </NavLink>
+                <NavLink to="/mestre/midia" className="nav">
+                  Mídia
+                </NavLink>
                 <NavLink to="/mestre/listas" className="nav">
                   Listas
                 </NavLink>

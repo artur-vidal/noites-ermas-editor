@@ -5,6 +5,8 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from './auth/context';
 import { PresenceContext, type PresenceInfo } from './presence';
 
+let teardown: Promise<unknown> = Promise.resolve();
+
 /** Shares "I'm online, on this page" with everyone via Supabase Realtime presence. */
 export function PresenceProvider({ children }: { children: ReactNode }) {
   const { session, profile } = useAuth();
@@ -13,40 +15,54 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
   const channelRef = useRef<RealtimeChannel | null>(null);
   const pathRef = useRef(location.pathname);
 
+  const userId = profile?.id;
+  const username = profile?.username;
+  const loggedIn = Boolean(session);
+
   useEffect(() => {
     const client = supabase;
-    if (!client || !session || !profile) return;
-    const channel = client.channel('presenca', { config: { presence: { key: profile.id } } });
-    channelRef.current = channel;
+    if (!client || !loggedIn || !userId || !username) return;
+    let cancelled = false;
+    let channel: RealtimeChannel | null = null;
+    // Wait for a previous "presenca" channel to be removed (same topic is reused by supabase-js).
+    void teardown.then(() => {
+      if (cancelled) return;
+      channel = client.channel('presenca', { config: { presence: { key: userId } } });
+      channelRef.current = channel;
+      subscribe(channel);
+    });
 
-    channel
-      .on('presence', { event: 'sync' }, () => {
-        const state = channel.presenceState<PresenceInfo>();
-        const next: Record<string, PresenceInfo> = {};
-        for (const [key, metas] of Object.entries(state)) {
-          const latest = metas[metas.length - 1];
-          if (latest) next[key] = { userId: key, username: latest.username, path: latest.path };
-        }
-        setOnline(next);
-      })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          void channel.track({ username: profile.username, path: pathRef.current });
-        }
-      });
+    function subscribe(channel: RealtimeChannel) {
+      channel
+        .on('presence', { event: 'sync' }, () => {
+          const state = channel.presenceState<PresenceInfo>();
+          const next: Record<string, PresenceInfo> = {};
+          for (const [key, metas] of Object.entries(state)) {
+            const latest = metas[metas.length - 1];
+            if (latest) next[key] = { userId: key, username: latest.username, path: latest.path };
+          }
+          setOnline(next);
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            void channel.track({ username, path: pathRef.current });
+          }
+        });
+    }
 
     return () => {
+      cancelled = true;
       channelRef.current = null;
-      void client.removeChannel(channel);
+      if (channel) teardown = Promise.all([teardown, client.removeChannel(channel)]);
     };
-  }, [session, profile]);
+  }, [loggedIn, userId, username]);
 
   // Tell others when this user changes page.
   useEffect(() => {
     pathRef.current = location.pathname;
-    if (!profile) return;
-    void channelRef.current?.track({ username: profile.username, path: location.pathname });
-  }, [location.pathname, profile]);
+    if (!username) return;
+    void channelRef.current?.track({ username, path: location.pathname });
+  }, [location.pathname, username]);
 
   return <PresenceContext.Provider value={online}>{children}</PresenceContext.Provider>;
 }

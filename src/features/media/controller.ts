@@ -1,0 +1,551 @@
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import { AudioEngine, type AudioChannel } from './audioEngine';
+import { ServerClock } from './clock';
+import {
+  positionAt,
+  readiness,
+  START_LEAD_MS,
+  type Channel,
+  type ClientState,
+  type PlaybackRow,
+} from './timeline';
+
+export type MediaKind = 'music' | 'ambience' | 'sfx' | 'video';
+
+export interface MediaAsset {
+  id: string;
+  kind: MediaKind;
+  title: string;
+  storage_path: string;
+  duration_ms: number | null;
+  size_bytes: number | null;
+}
+
+export interface MediaSnapshot {
+  joined: boolean;
+  rows: Partial<Record<Channel, PlaybackRow>>;
+  assets: MediaAsset[];
+  clients: ClientState[];
+  /** Channels whose current media is still downloading on this device. */
+  loading: Partial<Record<Channel, boolean>>;
+  /** Cutscene to show (object URL) when the video channel is active. */
+  video: { row: PlaybackRow; url: string | null; asset: MediaAsset | null } | null;
+  localVolume: Record<AudioChannel, number>;
+  error: string | null;
+}
+
+const ROW_COLUMNS =
+  'channel, asset_id, status, token, started_at, offset_ms, loop, volume, updated_at';
+const VOLUME_KEY = 'vagalumes:volume';
+const TICK_MS = 1000;
+const TRACK_DEBOUNCE_MS = 150;
+
+/**
+ * supabase-js reuses a channel with the same topic, so a new controller must wait until the
+ * previous one's channels are fully removed (React remounts, logins) before subscribing.
+ */
+let teardown: Promise<unknown> = Promise.resolve();
+
+function loadVolumes(): Record<AudioChannel, number> {
+  const base = { music: 1, ambience: 1, sfx: 1, video: 1 };
+  try {
+    return { ...base, ...JSON.parse(localStorage.getItem(VOLUME_KEY) ?? '{}') };
+  } catch {
+    return base;
+  }
+}
+
+/**
+ * Client side of the shared media session (one per browser tab).
+ * Everyone: follows `playback_state`, preloads media, reports readiness, plays in sync.
+ * GM: also starts playback once every joined client is ready.
+ */
+export class MediaController {
+  readonly engine = new AudioEngine();
+  readonly clock: ServerClock;
+  private rows: Partial<Record<Channel, PlaybackRow>> = {};
+  private assets = new Map<string, MediaAsset>();
+  private buffers = new Map<string, Promise<AudioBuffer>>();
+  private videoUrls = new Map<string, Promise<string>>();
+  private videoUrlReady = new Map<string, string>();
+  private ready: Partial<Record<Channel, string | null>> = {};
+  private loading: Partial<Record<Channel, boolean>> = {};
+  private clients: ClientState[] = [];
+  private joined = false;
+  private refreshing = false;
+  private generation = 0;
+  private trackTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastTracked = '';
+  private error: string | null = null;
+  private localVolume = loadVolumes();
+  private autoStarted = new Set<string>();
+  private rowsChannel: RealtimeChannel | null = null;
+  private sessionChannel: RealtimeChannel | null = null;
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private listeners = new Set<() => void>();
+  private snapshot: MediaSnapshot;
+  private readonly presenceKey: string;
+
+  constructor(
+    private readonly client: SupabaseClient,
+    private readonly user: { id: string; username: string; isGm: boolean },
+  ) {
+    this.clock = new ServerClock(client);
+    this.presenceKey = `${user.id}:${Math.random().toString(36).slice(2, 8)}`;
+    for (const [ch, v] of Object.entries(this.localVolume)) {
+      this.engine.setLocalVolume(ch as AudioChannel, v);
+    }
+    this.snapshot = this.buildSnapshot();
+  }
+
+  // ----- store -----
+
+  subscribe = (l: () => void) => {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  };
+  getSnapshot = () => this.snapshot;
+
+  private emit(): void {
+    this.snapshot = this.buildSnapshot();
+    for (const l of this.listeners) l();
+  }
+
+  private buildSnapshot(): MediaSnapshot {
+    const v = this.rows.video;
+    const videoActive = v && (v.status === 'playing' || v.status === 'paused') && v.asset_id;
+    return {
+      joined: this.joined,
+      rows: { ...this.rows },
+      assets: [...this.assets.values()].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')),
+      clients: this.clients,
+      loading: { ...this.loading },
+      video: videoActive
+        ? {
+            row: v,
+            url: this.videoUrlReady.get(v.asset_id!) ?? null,
+            asset: this.assets.get(v.asset_id!) ?? null,
+          }
+        : null,
+      localVolume: { ...this.localVolume },
+      error: this.error,
+    };
+  }
+
+  // ----- lifecycle -----
+
+  async start(): Promise<void> {
+    // Only the most recent start() may continue (React can start/dispose/start in a row).
+    const generation = ++this.generation;
+    await teardown;
+    if (generation !== this.generation) return;
+    this.clock.start();
+    this.rowsChannel = this.client
+      .channel('playback')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'playback_state' }, (p) => {
+        const row = p.new as PlaybackRow;
+        if (row?.channel) {
+          this.rows[row.channel] = row;
+          void this.apply();
+        }
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'media_assets' }, () => {
+        void this.loadAssets();
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') void this.loadAll();
+      });
+
+    this.connectSession(generation);
+
+    this.timer = setInterval(() => this.tick(), TICK_MS);
+    await this.loadAll();
+  }
+
+  /**
+   * Presence (who joined / who is ready) and sound-effect broadcasts. If the channel closes
+   * (network, server limits), it reconnects by itself while this controller is alive.
+   */
+  private connectSession(generation: number): void {
+    if (generation !== this.generation) return;
+    const channel = this.client.channel('midia', {
+      config: { presence: { key: this.presenceKey }, broadcast: { self: true } },
+    });
+    this.sessionChannel = channel;
+    this.lastTracked = '';
+    channel
+      .on('presence', { event: 'sync' }, () => this.onPresence())
+      .on(
+        'broadcast',
+        { event: 'sfx' },
+        ({ payload }) => void this.onSfx(payload as { assetId: string }),
+      )
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          this.scheduleTrack();
+        } else if (
+          (status === 'CLOSED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') &&
+          generation === this.generation &&
+          this.sessionChannel === channel
+        ) {
+          this.sessionChannel = null;
+          teardown = Promise.all([teardown, this.client.removeChannel(channel)]);
+          setTimeout(() => void teardown.then(() => this.connectSession(generation)), 1000);
+        }
+      });
+  }
+
+  dispose(): void {
+    this.generation++;
+    this.clock.stop();
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    const channels = [this.rowsChannel, this.sessionChannel].filter(
+      (c): c is RealtimeChannel => c !== null,
+    );
+    this.rowsChannel = null;
+    this.sessionChannel = null;
+    teardown = Promise.all([teardown, ...channels.map((c) => this.client.removeChannel(c))]);
+    this.engine.stop('music', 0.05);
+    this.engine.stop('ambience', 0.05);
+    this.joined = false;
+    this.ready = {};
+    this.emit();
+  }
+
+  private async loadAll(): Promise<void> {
+    await this.loadAssets();
+    const { data, error } = await this.client.from('playback_state').select(ROW_COLUMNS);
+    if (error) {
+      this.error = error.message;
+    } else {
+      for (const r of data as PlaybackRow[]) this.rows[r.channel] = r;
+    }
+    await this.apply();
+  }
+
+  private async loadAssets(): Promise<void> {
+    const { data } = await this.client
+      .from('media_assets')
+      .select('id, kind, title, storage_path, duration_ms, size_bytes');
+    this.assets = new Map((data as MediaAsset[] | null)?.map((a) => [a.id, a]) ?? []);
+    // A playback order may have arrived before its asset was known here: re-apply.
+    await this.apply();
+  }
+
+  /** The row points to an asset this client doesn't know yet → refresh the library once. */
+  private missing(assetId: string | null): boolean {
+    if (!assetId || this.assets.has(assetId)) return false;
+    if (!this.refreshing) {
+      this.refreshing = true;
+      void this.loadAssets().finally(() => {
+        this.refreshing = false;
+      });
+    }
+    return true;
+  }
+
+  /** "Entrar na sessão": unlocks audio (needs a click) and starts following playback. */
+  async join(): Promise<void> {
+    await this.engine.unlock();
+    this.joined = true;
+    this.emit();
+    this.scheduleTrack();
+    await this.apply();
+    // Preload sound effects so they fire instantly.
+    for (const a of this.assets.values()) if (a.kind === 'sfx') void this.buffer(a);
+  }
+
+  /**
+   * Presence updates are rate-limited by Realtime, so changes are coalesced into one update
+   * shortly after they happen, and nothing is sent if the state didn't change.
+   */
+  private scheduleTrack(): void {
+    if (this.trackTimer) return;
+    this.trackTimer = setTimeout(() => {
+      this.trackTimer = null;
+      void this.track();
+    }, TRACK_DEBOUNCE_MS);
+  }
+
+  private async track(): Promise<void> {
+    const ch = this.sessionChannel;
+    if (!ch || ch.state !== 'joined') return;
+    const payload = { username: this.user.username, joined: this.joined, ready: this.ready };
+    const json = JSON.stringify(payload);
+    if (json === this.lastTracked) return;
+    this.lastTracked = json;
+    const res = await ch.track(payload);
+    if (res !== 'ok') this.lastTracked = '';
+  }
+
+  private onPresence(): void {
+    const state = this.sessionChannel?.presenceState<{
+      username: string;
+      joined: boolean;
+      ready: Partial<Record<Channel, string | null>>;
+    }>();
+    this.clients = Object.entries(state ?? {}).map(([key, metas]) => {
+      const m = metas[metas.length - 1]!;
+      return { key, username: m.username, joined: m.joined, ready: m.ready ?? {} };
+    });
+    this.emit();
+    this.maybeAutoStart();
+  }
+
+  // ----- loading -----
+
+  private async download(asset: MediaAsset): Promise<Blob> {
+    const { data, error } = await this.client.storage
+      .from('media')
+      .createSignedUrl(asset.storage_path, 60 * 60);
+    if (error || !data) throw new Error(error?.message ?? 'Sem URL');
+    const res = await fetch(data.signedUrl);
+    if (!res.ok) throw new Error(`Download falhou (${res.status})`);
+    return res.blob();
+  }
+
+  private buffer(asset: MediaAsset): Promise<AudioBuffer> {
+    let p = this.buffers.get(asset.id);
+    if (!p) {
+      p = this.download(asset)
+        .then((b) => b.arrayBuffer())
+        .then((ab) => this.engine.decode(ab));
+      p.catch(() => this.buffers.delete(asset.id));
+      this.buffers.set(asset.id, p);
+    }
+    return p;
+  }
+
+  private videoUrl(asset: MediaAsset): Promise<string> {
+    let p = this.videoUrls.get(asset.id);
+    if (!p) {
+      p = this.download(asset).then((b) => {
+        const url = URL.createObjectURL(b);
+        this.videoUrlReady.set(asset.id, url);
+        return url;
+      });
+      p.catch(() => this.videoUrls.delete(asset.id));
+      this.videoUrls.set(asset.id, p);
+    }
+    return p;
+  }
+
+  // ----- following playback -----
+
+  private async apply(): Promise<void> {
+    this.emit();
+    if (!this.joined) return;
+    await Promise.all([this.applyAudio('music'), this.applyAudio('ambience'), this.applyVideo()]);
+  }
+
+  private async applyAudio(channel: 'music' | 'ambience'): Promise<void> {
+    const row = this.rows[channel];
+    if (!row) return;
+    this.engine.setGmVolume(channel, row.volume);
+    if (row.status !== 'idle' && this.missing(row.asset_id)) return;
+    const asset = row.asset_id ? this.assets.get(row.asset_id) : undefined;
+    if (!asset || row.status === 'idle' || row.status === 'paused') {
+      this.engine.stop(channel);
+      if (row.status === 'idle') this.setReady(channel, null);
+      return;
+    }
+    this.loading[channel] = true;
+    this.emit();
+    try {
+      const buffer = await this.buffer(asset);
+      this.loading[channel] = false;
+      this.setReady(channel, row.token);
+      const latest = this.rows[channel];
+      if (latest !== row) return; // changed while loading; the newer apply handles it
+      if (row.status === 'playing') {
+        this.engine.play(
+          channel,
+          `${asset.id}|${row.token}|${row.started_at}|${row.offset_ms}|${row.loop}`,
+          buffer,
+          row,
+          this.clock.now(),
+        );
+      }
+    } catch (e) {
+      this.loading[channel] = false;
+      this.error = `Falha ao carregar "${asset.title}": ${(e as Error).message}`;
+    }
+    this.emit();
+  }
+
+  private async applyVideo(): Promise<void> {
+    const row = this.rows.video;
+    if (!row) return;
+    this.engine.setGmVolume('video', row.volume);
+    if (row.status !== 'idle' && this.missing(row.asset_id)) return;
+    const asset = row.asset_id ? this.assets.get(row.asset_id) : undefined;
+    this.engine.setDucked(
+      Boolean(asset && (row.status === 'playing' || row.status === 'preparing')),
+    );
+    if (!asset || row.status === 'idle') {
+      this.setReady('video', null);
+      this.emit();
+      return;
+    }
+    this.loading.video = true;
+    this.emit();
+    try {
+      await this.videoUrl(asset);
+      this.loading.video = false;
+      this.setReady('video', row.token);
+    } catch (e) {
+      this.loading.video = false;
+      this.error = `Falha ao carregar "${asset.title}": ${(e as Error).message}`;
+    }
+    this.emit();
+  }
+
+  private setReady(channel: Channel, token: string | null): void {
+    if ((this.ready[channel] ?? null) === token) return;
+    this.ready = { ...this.ready, [channel]: token };
+    this.scheduleTrack();
+  }
+
+  private tick(): void {
+    if (!this.joined) return;
+    for (const ch of ['music', 'ambience'] as const) {
+      const row = this.rows[ch];
+      const asset = row?.asset_id ? this.assets.get(row.asset_id) : undefined;
+      if (!row || row.status !== 'playing' || !asset) continue;
+      void this.buffers.get(asset.id)?.then((buf) => {
+        this.engine.correctDrift(ch, row, buf, this.clock.now());
+      });
+    }
+    this.maybeAutoStart();
+  }
+
+  // ----- GM: start when everyone is ready -----
+
+  private maybeAutoStart(): void {
+    if (!this.user.isGm) return;
+    for (const ch of ['music', 'video'] as const) {
+      const row = this.rows[ch];
+      if (!row || row.status !== 'preparing' || !row.token || this.autoStarted.has(row.token))
+        continue;
+      if (readiness(this.clients, ch, row.token).allReady) {
+        this.autoStarted.add(row.token);
+        void this.startNow(ch);
+      }
+    }
+  }
+
+  // ----- local volume -----
+
+  setLocalVolume(channel: AudioChannel, v: number): void {
+    this.localVolume = { ...this.localVolume, [channel]: v };
+    try {
+      localStorage.setItem(VOLUME_KEY, JSON.stringify(this.localVolume));
+    } catch {
+      // storage unavailable: keep it for this session only
+    }
+    this.engine.setLocalVolume(channel, v);
+    this.emit();
+  }
+
+  // ----- sound effects -----
+
+  private async onSfx({ assetId }: { assetId: string }): Promise<void> {
+    if (!this.joined) return;
+    const asset = this.assets.get(assetId);
+    if (!asset) return;
+    this.engine.playSfx(await this.buffer(asset));
+  }
+
+  // ----- GM controls (RLS: only the GM can update playback_state) -----
+
+  private async update(channel: Channel, values: Partial<PlaybackRow>): Promise<void> {
+    const { error } = await this.client
+      .from('playback_state')
+      .update(values)
+      .eq('channel', channel);
+    if (error) {
+      this.error = error.message;
+      this.emit();
+    }
+  }
+
+  /** Music / cutscene: everyone loads first; playback starts when all joined clients are ready. */
+  prepare(channel: 'music' | 'video', assetId: string, loop: boolean): Promise<void> {
+    return this.update(channel, {
+      asset_id: assetId,
+      status: 'preparing',
+      token: crypto.randomUUID(),
+      started_at: null,
+      offset_ms: 0,
+      loop,
+    });
+  }
+
+  /** Start (or resume) on the shared clock, a little in the future so everyone gets it in time. */
+  startNow(channel: Channel): Promise<void> {
+    const row = this.rows[channel];
+    return this.update(channel, {
+      status: 'playing',
+      started_at: this.clock.now() + START_LEAD_MS,
+      offset_ms: row?.status === 'paused' ? row.offset_ms : 0,
+    });
+  }
+
+  /** Ambience doesn't wait for anyone. */
+  playAmbience(assetId: string, loop: boolean): Promise<void> {
+    return this.update('ambience', {
+      asset_id: assetId,
+      status: 'playing',
+      token: crypto.randomUUID(),
+      started_at: this.clock.now() + 300,
+      offset_ms: 0,
+      loop,
+    });
+  }
+
+  pause(channel: Channel): Promise<void> {
+    const row = this.rows[channel];
+    if (!row) return Promise.resolve();
+    const asset = row.asset_id ? this.assets.get(row.asset_id) : undefined;
+    const pos = positionAt(row, this.clock.now(), asset?.duration_ms ?? null);
+    return this.update(channel, { status: 'paused', offset_ms: pos.positionMs });
+  }
+
+  stop(channel: Channel): Promise<void> {
+    return this.update(channel, { status: 'idle', started_at: null, offset_ms: 0 });
+  }
+
+  /** Loop changes keep the current position (restart the timeline from here). */
+  setLoop(channel: Channel, loop: boolean): Promise<void> {
+    const row = this.rows[channel];
+    if (row?.status === 'playing') {
+      const asset = row.asset_id ? this.assets.get(row.asset_id) : undefined;
+      const now = this.clock.now();
+      const pos = positionAt(row, now, asset?.duration_ms ?? null);
+      return this.update(channel, { loop, started_at: now + 200, offset_ms: pos.positionMs + 200 });
+    }
+    return this.update(channel, { loop });
+  }
+
+  setGmVolume(channel: Channel, volume: number): Promise<void> {
+    return this.update(channel, { volume });
+  }
+
+  async playSfx(assetId: string): Promise<void> {
+    await this.sessionChannel?.send({ type: 'broadcast', event: 'sfx', payload: { assetId } });
+  }
+
+  /** Expected and actual position of a channel on this device (for the GM panel and tests). */
+  debugPosition(channel: 'music' | 'ambience') {
+    const row = this.rows[channel];
+    const asset = row?.asset_id ? this.assets.get(row.asset_id) : undefined;
+    const serverNow = this.clock.now();
+    return {
+      serverNow,
+      expected: row ? positionAt(row, serverNow, asset?.duration_ms ?? null).positionMs : null,
+      actual: this.engine.position(channel),
+      clockError: this.clock.error,
+    };
+  }
+}
