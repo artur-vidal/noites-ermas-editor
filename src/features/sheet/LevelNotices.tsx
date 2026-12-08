@@ -47,9 +47,20 @@ export function LevelUpNotice({ d, seen }: { d: Derived; seen: number | null }) 
             <strong>{total.feats}</strong> Talento(s) — escolha em Informações → Progresso
           </li>
         )}
-        <li>
-          <strong>+{levels.length}</strong> nível(is) para distribuir entre suas Personas
-        </li>
+        {d.classe.def?.key === 'desconvidado' ? (
+          <li>
+            <strong>+{levels.length}</strong> nível(is) para cada Persona Inicial
+          </li>
+        ) : (
+          <li>
+            <strong>+{levels.length}</strong> nível(is) para distribuir entre suas Personas
+          </li>
+        )}
+        {d.classe.def?.key === 'sombra' && (
+          <li>
+            <strong>+{total.social}</strong> PM de Sombra (Mente Moldável)
+          </li>
+        )}
       </ul>
       <button type="button" className="btn" onClick={() => set(['ficha', 'nivelVisto'], d.level)}>
         Entendi

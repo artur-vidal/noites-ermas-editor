@@ -1,0 +1,119 @@
+.contents {
+  display: contents;
+}
+.uses-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.use {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.use:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.use .hint {
+  margin: 0;
+}
+.use-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.use-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.use-dots {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--border-hover);
+}
+.dot.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+.use-num {
+  width: 70px;
+}
+.powers {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+}
+.powers dt {
+  font-weight: 700;
+}
+.powers dd {
+  margin: 2px 0 0;
+  color: var(--text-soft);
+}
+.entry {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 80px minmax(0, 2fr) auto auto;
+  gap: 8px;
+  align-items: center;
+}
+.entry.is-off {
+  opacity: 0.55;
+}
+.pluma-slot {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.pluma-slot.is-locked,
+tr.is-locked {
+  opacity: 0.45;
+}
+.banquete {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) 64px repeat(6, 56px) auto;
+  gap: 6px;
+  align-items: center;
+}
+.oracle {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-input);
+  background: var(--bg);
+}
+.oracle.good {
+  border-color: rgb(99 212 38 / 0.6);
+}
+.oracle.bad {
+  border-color: var(--danger);
+}
+.oracle strong {
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: var(--accent);
+}
+.chip-res {
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+.chip-res.on {
+  outline: 2px solid var(--accent);
+}

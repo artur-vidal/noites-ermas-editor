@@ -4,6 +4,7 @@ import { NavLink, Navigate, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { useSidebarSlot } from '../../app/sidebarSlot';
 import { SheetContext, useDerived, useSheetSnapshot } from './context';
+import { ClasseTab } from './class/ClasseTab';
 import { CombateTab } from './CombateTab';
 import { FichaTab } from './FichaTab';
 import { ImageDrop } from './ImageDrop';
@@ -16,6 +17,7 @@ import './sheet.css';
 const TABS = [
   { key: 'ficha', label: 'Ficha' },
   { key: 'combate', label: 'Combate' },
+  { key: 'classe', label: 'Classe' },
   { key: 'informacoes', label: 'Informações' },
   { key: 'persona', label: 'Persona' },
 ] as const;
@@ -99,7 +101,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
         </div>
       </div>
       <nav className="nav-list" aria-label="Telas da ficha">
-        {TABS.map((t) => (
+        {TABS.filter((t) => t.key !== 'classe' || d.classe.def).map((t) => (
           <NavLink key={t.key} to={`/ficha/${id}/${t.key}`} className="nav">
             {t.label}
           </NavLink>
@@ -117,6 +119,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
       {slot && createPortal(sidebar, slot)}
       {tab === 'ficha' && <FichaTab />}
       {tab === 'combate' && <CombateTab />}
+      {tab === 'classe' && <ClasseTab />}
       {tab === 'informacoes' && <InformacoesTab />}
       {tab === 'persona' && <PersonaTab characterId={id} />}
     </>

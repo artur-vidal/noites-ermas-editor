@@ -6,7 +6,7 @@ Web app for the **Noites Ermas** campaign (_Grimório do Coração_). It has:
 - a GM dashboard
 - a music and cutscene player that the GM controls and that plays on every player's device
 
-Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; Phase 3 is deployed; class-specific support is being planned. Decisions not confirmed yet are marked ⚠️ and listed in §9.
+Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; Phase 3 (incl. class support) is deployed; Phase 4 is next. Decisions not confirmed yet are marked ⚠️ and listed in §9.
 
 ---
 
@@ -189,9 +189,18 @@ Each phase ends with something your group can actually use. Every step is a Conv
 - ✅ Conditions card in Combate (book statuses with recovery %; numeric effects applied: dice, attributes, movement, damage/turn)
 - ✅ More buff targets: PV máx., Energia máx., Redução de dano, Iniciativa, Movimento
 - ✅ GM **Listas** page: book lists (classes, Types, statuses) + table items; hide book items; custom statuses with automatic effects
-- ✅ Tests: 104 unit, 43 database, 9 two-browser e2e
+- ✅ Tests: 117 unit, 43 database, 12 two-browser e2e
 - ✅ Deployed to production (2026-12-07): both migrations, the 15 icons and the site
-- ⏳ **Class-specific support (option B)** — to be planned together at the end of this phase (Supressor Modo Orguia, Sombra's own deck, Tocha's Pluma, Devil Summoner stock, Nahobino, Navi, Usuário Artificial, Emergente Spell Cards)
+- ✅ **Class-specific support** for all 15 classes (`src/rules/classes.ts` + new **Classe** tab, shown only when the class has resources):
+  - Generic: limited-use powers (por dia / por combate / por nível) with Usar/↺, point pools, power reminders, Persona/Type/spell limits per class
+  - Supressor (Modo Orguia: applies +2 buffs for 3 rounds, ending costs half max Energy + Choque; Máquina de Guerra trades) · Inocente (Poder dos Monolitos → Derrubado; Máquina Otimizada)
+  - Emergente (Cartas de Magia for 2×Grau PM; PM → social points) · Sombra (Essência Cognitiva: own Natural Ability, PM de Sombra, deck)
+  - Tocha (Pluma Coalescente effects applied to PV/Energia/RD/attributes/social) · Carta-Coringa (8 Personas) · Desconvidado (two Initial Personas, quick switch, 4 max)
+  - Carta Q (Sub Persona: borrowed spells or affinities shown on the active Persona) · Devil Summoner (stock 3 + combat gains, COMP, Tyrant shards, Overclock)
+  - Atendente (Pontos de Recuperação, Compendium pages) · Usuário Artificial (Berserk −10% PV each, PMA, Instabilidade)
+  - Nahobino (24 spells, Sabre da Calamidade damage, Essências) · Navi (Percepção by level, Navi spells, **Oráculo d100 roller**, Contadores)
+  - Marebito (Banquete bonuses applied, Gula halves Energy, Inibidor) · Mirage Master (Encore Energy, Realização, Idolasphere contact)
+- ✅ GM **Ações** page: "Novo dia" and "Fim de combate" reset every sheet (uses, daily pools, Luck Charges)
 - _Done when:_ changing VIT updates PV máx. everywhere live.
 
 **Phase 4 — GM dashboard**

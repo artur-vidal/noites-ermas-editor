@@ -1,8 +1,15 @@
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { E2E_USERS, resetPlayerSheet } from './global-setup';
+
+// Every context a test opens is closed afterwards, so old pages don't keep syncing.
+const openContexts: BrowserContext[] = [];
+test.afterEach(async () => {
+  await Promise.all(openContexts.splice(0).map((c) => c.close()));
+});
 
 async function login(browser: Browser, user: { username: string; password: string }) {
   const context = await browser.newContext();
+  openContexts.push(context);
   const page = await context.newPage();
   await page.goto('/entrar');
   await page.getByLabel('Usuário').fill(user.username);
@@ -300,4 +307,84 @@ test('work income comes from the job skill Grau', async ({ browser }) => {
   await ana.getByLabel('Seg').fill('2');
   await ana.getByLabel('Ter').fill('1');
   await expect(ana.getByText('Renda da semana: 6 PR')).toBeVisible();
+});
+
+async function setClass(page: Page, classe: string) {
+  await page.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await page.getByLabel('Classe').fill(classe);
+  await page.getByLabel('Classe').blur();
+  await expect(page.getByRole('link', { name: 'Classe', exact: true })).toBeVisible();
+}
+
+test('Supressor: Modo Orguia applies the buffs, ends with Energy loss and Choque; Novo dia restores it', async ({
+  browser,
+}) => {
+  const ana = await login(browser, E2E_USERS.player);
+  const gm = await login(browser, E2E_USERS.gm);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('Força base').fill('3');
+  await ana.getByLabel('Vitalidade base').fill('4');
+  await ana.getByLabel('Energia atual').fill('4');
+  await setClass(ana, 'Supressor');
+
+  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await ana.getByRole('button', { name: 'Ativar Modo Orguia' }).click();
+  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await expect(ana.getByLabel('Total FOR')).toContainText('5');
+
+  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await ana.getByRole('button', { name: /Encerrar Modo Orguia/ }).click();
+  await expect(ana.getByRole('button', { name: 'Já usado hoje' })).toBeDisabled();
+  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await expect(ana.getByLabel('Total FOR')).toContainText('3');
+  await expect(
+    ana.getByRole('list', { name: 'Condições ativas' }).getByText('Choque', { exact: true }),
+  ).toBeVisible();
+  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await expect(ana.getByLabel('Energia atual')).toHaveValue('2'); // 4 − ceil(4/2)
+  await saved(ana);
+
+  // GM: Novo dia restores the daily power for everyone.
+  await gm.getByRole('link', { name: 'Ações' }).click();
+  gm.once('dialog', (dlg) => void dlg.accept());
+  await gm.getByRole('button', { name: 'Novo dia' }).click();
+  await expect(gm.getByRole('region', { name: 'Resultado' })).toContainText('ajuste');
+  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await expect(ana.getByRole('button', { name: 'Ativar Modo Orguia' })).toBeEnabled();
+});
+
+test('Tocha Pluma and Navi Oráculo', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('Vitalidade base').fill('2');
+  await expect(ana.getByLabel('PV máximos')).toHaveAttribute('placeholder', '32');
+
+  await setClass(ana, 'Tocha');
+  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await ana.getByLabel('Efeito da Pluma 1').selectOption('pv');
+  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await expect(ana.getByLabel('PV máximos')).toHaveAttribute('placeholder', '42');
+
+  await setClass(ana, 'Navi');
+  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await expect(ana.getByText('Percepção', { exact: true })).toBeVisible();
+  await ana.getByLabel('Magia Navi 1').selectOption('Oráculo');
+  await ana.getByRole('button', { name: 'Rolar Oráculo' }).click();
+  await expect(ana.getByRole('status').filter({ hasText: '—' })).toBeVisible();
+});
+
+test('Desconvidado gets two Initial Personas', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await setClass(ana, 'Desconvidado (Carta-Coringa)');
+  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await ana.getByRole('button', { name: 'Criar as duas Personas Iniciais' }).click();
+  await expect(
+    ana.getByRole('group', { name: 'Trocar Persona Inicial ativa' }).getByRole('button'),
+  ).toHaveCount(2);
+  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await expect(ana.locator('.persona-list .badge-soft')).toHaveCount(2);
 });

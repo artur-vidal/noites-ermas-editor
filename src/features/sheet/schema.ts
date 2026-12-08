@@ -231,6 +231,8 @@ export interface Spell {
 
 export interface Persona {
   nome: string;
+  /** Starting Persona (Desconvidado has two). */
+  inicial: boolean;
   arte: string | null;
   nivel: Num;
   pm: Num;
@@ -270,6 +272,66 @@ export interface Buff {
   duracao: Num;
 }
 
+/** Generic named entry used by class sections (spell cards, shards, essences…). */
+export interface ClassEntry {
+  id: string;
+  nome: string;
+  nota: string;
+  /** Tier/level/value depending on the section. */
+  valor: Num;
+  usada: boolean;
+}
+
+/** Marebito: a bonus copied from a Shadow by Banquete das Sombras. */
+export interface BanqueteEntry {
+  id: string;
+  sombra: string;
+  nivel: Num;
+  bonus: Record<CombatAttr, Num>;
+}
+
+/** Everything class-specific. Sections only read the parts they own. */
+export interface ClassState {
+  /** Limited-use powers: uses spent, and the level they were spent at (for "por nível"). */
+  usos: Record<string, { usados: number; nivel: Num }>;
+  /** Point pools (PMA, Pontos de Recuperação, Contadores Cognitivos…). */
+  reservas: Record<string, Num>;
+  /** Supressor/Inocente: social points traded for combat points. */
+  trocas: Num;
+  /** Supressor Modo Orguia / Inocente Poder dos Monolitos currently active. */
+  frenesiAtivo: boolean;
+  /** Emergente: Cartas de Magia (valor = Tier). */
+  cartasMagia: ClassEntry[];
+  /** Sombra: Essência Cognitiva (own Natural Ability, PM and deck). */
+  sombra: { habilidadeNatural: string; pm: Num; magias: Spell[] };
+  /** Tocha: chosen Pluma effects; `alvo` = attribute/skill for the +1/+4 options. */
+  pluma: { key: string; alvo: string }[];
+  /** Usuário Artificial: active Berserk bonuses; `alvo` = "FOR,AGI" or a social skill. */
+  berserk: { key: string; alvo: string }[];
+  /** Marebito */
+  banquete: BanqueteEntry[];
+  inibidorHoje: boolean;
+  /** Mirage Master: times each Realização tier was taken; current Contact. */
+  realizacao: Record<string, Num>;
+  contato: string;
+  /** Navi: chosen Navi spells; last Oráculo roll. */
+  naviMagias: string[];
+  oraculo: Num;
+  /** Carta Q: Sub Persona index and the chosen benefit. */
+  subPersona: number | null;
+  subBeneficio: '' | 'magias' | 'afinidades';
+  subMagias: string[];
+  subAfinidades: Record<string, string>;
+  /** Devil Summoner */
+  comp: string;
+  shards: ClassEntry[];
+  /** Atendente: Compendium pages (Última Página). */
+  paginas: ClassEntry[];
+  /** Nahobino */
+  essencias: ClassEntry[];
+  sabreTipo: string;
+}
+
 export interface Item {
   nome: string;
   qtd: Num;
@@ -307,6 +369,7 @@ export interface Sheet {
     personaAtiva: number | null;
     /** Last level whose gains the player has seen (for the level-up notice). */
     nivelVisto: Num;
+    classe: ClassState;
   };
   informacoes: {
     progresso: {
@@ -366,6 +429,7 @@ export function emptySpell(): Spell {
 export function emptyPersona(): Persona {
   return {
     nome: '',
+    inicial: false,
     arte: null,
     nivel: null,
     pm: null,
@@ -390,6 +454,38 @@ export function newStatus(key: string, nome: string): StatusEntry {
 
 export function newBuff(alvo: string, valor: Num, nome = ''): Buff {
   return { id: crypto.randomUUID(), nome, alvo, valor, ativo: true, duracao: null };
+}
+
+export function emptyClassEntry(nome = '', valor: Num = null): ClassEntry {
+  return { id: crypto.randomUUID(), nome, nota: '', valor, usada: false };
+}
+
+export function emptyClassState(): ClassState {
+  return {
+    usos: {},
+    reservas: {},
+    trocas: null,
+    frenesiAtivo: false,
+    cartasMagia: [],
+    sombra: { habilidadeNatural: '', pm: null, magias: [] },
+    pluma: [],
+    berserk: [],
+    banquete: [],
+    inibidorHoje: false,
+    realizacao: {},
+    contato: '',
+    naviMagias: [],
+    oraculo: null,
+    subPersona: null,
+    subBeneficio: '',
+    subMagias: [],
+    subAfinidades: {},
+    comp: '',
+    shards: [],
+    paginas: [],
+    essencias: [],
+    sabreTipo: '',
+  };
 }
 
 export function emptyItem(): Item {
@@ -429,6 +525,7 @@ export function emptySheet(): Sheet {
       social: record(socialKeys, () => ({ pontos: null, titulo: '' })),
       personaAtiva: 0,
       nivelVisto: null,
+      classe: emptyClassState(),
     },
     informacoes: {
       progresso: {
@@ -516,6 +613,25 @@ export function normalizeSheet(stored: unknown): Sheet {
       mergeDefaults<StatusEntry>({ id: '', key: '', nome: '', ativo: true, rodadas: null }, st),
     )
     .map((st) => ({ ...st, ativo: Boolean(st.ativo) }));
+
+  const cls = sheet.ficha.classe;
+  const entry = (e: unknown) =>
+    mergeDefaults<ClassEntry>({ id: '', nome: '', nota: '', valor: null, usada: false }, e);
+  cls.cartasMagia = cls.cartasMagia.map(entry);
+  cls.shards = cls.shards.map(entry);
+  cls.paginas = cls.paginas.map(entry);
+  cls.essencias = cls.essencias.map(entry);
+  cls.sombra.magias = cls.sombra.magias.map((m) => mergeDefaults(emptySpell(), m));
+  cls.pluma = cls.pluma.map((x) => mergeDefaults({ key: '', alvo: '' }, x));
+  cls.berserk = cls.berserk.map((x) => mergeDefaults({ key: '', alvo: '' }, x));
+  cls.banquete = cls.banquete.map((b) =>
+    mergeDefaults<BanqueteEntry>(
+      { id: '', sombra: '', nivel: null, bonus: record(combatKeys, () => null) },
+      b,
+    ),
+  );
+  cls.naviMagias = cls.naviMagias.filter((x): x is string => typeof x === 'string');
+  cls.subMagias = cls.subMagias.filter((x): x is string => typeof x === 'string');
 
   sheet.informacoes.inventario.itens = sheet.informacoes.inventario.itens.map((it) =>
     mergeDefaults(emptyItem(), it),

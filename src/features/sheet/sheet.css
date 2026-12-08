@@ -932,3 +932,8 @@ a.attr-bonus:hover {
   padding: 0 12px;
   font-size: 13px;
 }
+
+.badge-soft {
+  background: var(--border-input);
+  color: var(--text-soft);
+}

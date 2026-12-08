@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router';
 import { GameListsProvider } from '../features/campaign/GameListsProvider';
 import { ConfidantsPage } from '../features/gm/ConfidantsPage';
+import { ActionsPage } from '../features/gm/ActionsPage';
 import { ListsPage } from '../features/gm/ListsPage';
 import { PlayersPage } from '../features/gm/PlayersPage';
 import { MySheetRedirect, SheetPage } from '../features/sheet/SheetPage';
@@ -28,6 +29,7 @@ export function App() {
                 <Route path="jogadores" element={<PlayersPage />} />
                 <Route path="confidentes" element={<ConfidantsPage />} />
                 <Route path="listas" element={<ListsPage />} />
+                <Route path="acoes" element={<ActionsPage />} />
               </Route>
               <Route path="*" element={<NotFoundPage />} />
             </Route>
