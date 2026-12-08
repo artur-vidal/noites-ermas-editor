@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { NavLink, Navigate, useParams } from 'react-router';
+import { Link, NavLink, Navigate, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../app/auth/context';
 import { useSidebarSlot } from '../../app/sidebarSlot';
+import { GmNotes } from '../gm/GmNotes';
 import { SheetContext, useDerived, useSheetSnapshot } from './context';
 import { ClasseTab } from './class/ClasseTab';
 import { CombateTab } from './CombateTab';
@@ -70,6 +72,7 @@ export function SheetPage() {
 function SheetView({ id, tab }: { id: string; tab: Tab }) {
   const { status, sheet, row, error } = useSheetSnapshot();
   const d = useDerived();
+  const isGm = useAuth().profile?.role === 'gm';
   const slot = useSidebarSlot();
   const ident = sheet.ficha.identidade;
 
@@ -107,6 +110,14 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
           </NavLink>
         ))}
       </nav>
+      {isGm && (
+        <div className="gm-side">
+          <Link to={`/mestre/historico/${id}`} className="nav">
+            Histórico desta ficha
+          </Link>
+          <GmNotes characterId={id} />
+        </div>
+      )}
       <p className={`sync-status is-${status}`} role="status" aria-live="polite">
         <span className="sync-dot" aria-hidden />
         {STATUS_TEXT[status]}
