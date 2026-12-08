@@ -7,7 +7,7 @@ import {
 } from '../../rules/persona';
 import { useGameLists } from '../campaign/gameListsContext';
 import { useDerived, useSheetActions, useSheetSnapshot } from './context';
-import { ComboField, NumberField, SelectField, TextArea, TextField } from './fields';
+import { CheckboxField, ComboField, NumberField, SelectField, TextArea, TextField } from './fields';
 import { ElementIcon } from './ElementIcon';
 import { RESISTANCE_ICONS } from './elements';
 import { ImageDrop } from './ImageDrop';
@@ -21,6 +21,7 @@ import {
   RESISTANCE_VALUES,
   SOCIAL_SKILLS,
   type Persona,
+  type Spell,
 } from './schema';
 
 export function PersonaTab({ characterId }: { characterId: string }) {
@@ -31,7 +32,11 @@ export function PersonaTab({ characterId }: { characterId: string }) {
   const active = sheet.ficha.personaAtiva;
   const current = Math.min(selected, Math.max(0, personas.length - 1));
   const lists = useGameLists();
-  const cls = lists.all.classes.find((c) => c.name === sheet.ficha.identidade.classe) ?? null;
+  const d = useDerived();
+  const listed = lists.all.classes.find((c) => c.name === sheet.ficha.identidade.classe) ?? null;
+  const cls = listed
+    ? { name: listed.name, maxPersonas: d.classe.def ? d.classe.maxPersonas : listed.maxPersonas }
+    : null;
   const overLimit = cls?.maxPersonas != null && personas.length > cls.maxPersonas;
 
   function add() {
@@ -79,6 +84,7 @@ export function PersonaTab({ characterId }: { characterId: string }) {
                 <span className="slot-name">
                   {p.nome || `Persona ${i + 1}`}
                   {active === i && <span className="badge">Ativa</span>}
+                  {p.inicial && <span className="badge badge-soft">Inicial</span>}
                 </span>
                 <span className="slot-meta">
                   {p.arcana ? (p.arcana.split(' · ')[1] ?? p.arcana) : 'Arcano —'} · Nv.{' '}
@@ -108,6 +114,7 @@ export function PersonaTab({ characterId }: { characterId: string }) {
             characterId={characterId}
             isActive={active === current}
             className={sheet.ficha.identidade.classe}
+            showInicial={d.classe.def?.key === 'desconvidado'}
             onActivate={() => set(['ficha', 'personaAtiva'], current)}
             onRemove={() => remove(current)}
           />
@@ -127,6 +134,7 @@ function PersonaEditor({
   characterId,
   isActive,
   className,
+  showInicial,
   onActivate,
   onRemove,
 }: {
@@ -135,6 +143,7 @@ function PersonaEditor({
   characterId: string;
   isActive: boolean;
   className: string;
+  showInicial: boolean;
   onActivate: () => void;
   onRemove: () => void;
 }) {
@@ -226,6 +235,7 @@ function PersonaEditor({
             ))}
           </div>
         </div>
+        {showInicial && <CheckboxField path={[...base, 'inicial']} label="Persona Inicial" />}
         <TextArea path={[...base, 'habilidadeNatural']} label="Habilidade natural" rows={2} />
         <p className="hint">
           Cada nível da Persona dá +1 PM.
@@ -288,7 +298,7 @@ function PersonaEditor({
         </div>
       </section>
 
-      <SpellsCard base={base} persona={persona} />
+      <SpellsCard base={base} magias={persona.magias} />
 
       <section className="card">
         <h2 className="card-title">Notas da Persona</h2>
@@ -298,7 +308,16 @@ function PersonaEditor({
   );
 }
 
-function SpellsCard({ base, persona }: { base: string[]; persona: Persona }) {
+/** Spell list with Conjurar. `base` is the path of the object that holds `magias`. */
+export function SpellsCard({
+  base,
+  magias,
+  title = 'Magias',
+}: {
+  base: string[];
+  magias: Spell[];
+  title?: string;
+}) {
   const { set } = useSheetActions();
   const { sheet } = useSheetSnapshot();
   const d = useDerived();
@@ -332,8 +351,6 @@ function SpellsCard({ base, persona }: { base: string[]; persona: Persona }) {
     setNotice(`${name}: conjurada com ${tier} de Energia.`);
   }
 
-  const magias = persona.magias;
-
   function remove(i: number) {
     const m = magias[i];
     if (m?.nome && !window.confirm(`Remover a magia "${m.nome}"?`)) return;
@@ -351,7 +368,7 @@ function SpellsCard({ base, persona }: { base: string[]; persona: Persona }) {
   return (
     <section className="card">
       <div>
-        <h2 className="card-title">Magias</h2>
+        <h2 className="card-title">{title}</h2>
         <p className="hint">Sem usos, conjurar custa Energia igual ao Grau da magia.</p>
       </div>
       {notice && (

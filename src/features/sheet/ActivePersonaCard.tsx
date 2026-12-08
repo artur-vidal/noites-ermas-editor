@@ -9,6 +9,14 @@ export function ActivePersonaCard() {
   const { id } = useParams();
   const d = useDerived();
   const p = d.activePersonaIndex !== null ? sheet.personas[d.activePersonaIndex] : undefined;
+  // Carta Q: the Sub Persona can lend up to 3 affinities to the Initial.
+  const cs = sheet.ficha.classe;
+  const subActive = d.classe.def?.key === 'carta-q' && cs.subPersona !== null;
+  const subName = subActive ? sheet.personas[cs.subPersona!]?.nome : undefined;
+  const res = (key: string) =>
+    (subActive && cs.subBeneficio === 'afinidades' && cs.subAfinidades[key]) ||
+    p?.resistencias[key as keyof typeof p.resistencias] ||
+    '';
 
   return (
     <section className="card">
@@ -39,14 +47,25 @@ export function ActivePersonaCard() {
                     <ElementIcon key={t} icon={TYPE_ICONS[t]} label={t} showLabel />
                   ))}
             </dd>
+            {subActive && (
+              <>
+                <dt>Sub Persona</dt>
+                <dd>
+                  {subName || '—'}
+                  {cs.subBeneficio === 'magias' &&
+                    cs.subMagias.length > 0 &&
+                    ` · magias: ${cs.subMagias.join(', ')}`}
+                </dd>
+              </>
+            )}
             <dt>Hab. natural</dt>
             <dd>{p.habilidadeNatural || '—'}</dd>
           </dl>
           <div className="res-grid">
             {RESISTANCE_KEYS.map(({ key, label }) => (
-              <div key={key} className={`res res-${p.resistencias[key] || 'none'}`}>
+              <div key={key} className={`res res-${res(key) || 'none'}`}>
                 <ElementIcon icon={RESISTANCE_ICONS[key]} label={label} />
-                <strong>{p.resistencias[key] || '—'}</strong>
+                <strong>{res(key) || '—'}</strong>
               </div>
             ))}
           </div>
