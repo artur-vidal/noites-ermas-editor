@@ -1,0 +1,195 @@
+import { expect, test, type Browser, type Page } from '@playwright/test';
+import { E2E_USERS, resetPlayerSheet } from './global-setup';
+
+async function login(browser: Browser, user: { username: string; password: string }) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto('/entrar');
+  await page.getByLabel('Usuário').fill(user.username);
+  await page.getByLabel('Senha').fill(user.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible();
+  return page;
+}
+
+test.beforeEach(resetPlayerSheet);
+
+const saved = (page: Page) => expect(page.getByRole('status')).toHaveText(/Salvo/);
+
+test('player and GM edit the same sheet in real time', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  const gm = await login(browser, E2E_USERS.gm);
+
+  // Player opens her own sheet.
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await expect(ana).toHaveURL(/\/ficha\/[0-9a-f-]+\/ficha$/);
+  await saved(ana);
+
+  // GM opens the same sheet from the group list.
+  await gm.getByRole('link', { name: 'Ficha da Ana' }).click();
+  await saved(gm);
+
+  // Player edits → GM sees it.
+  await ana.getByLabel('Personagem').fill('Akira Kurusu');
+  await expect(gm.getByLabel('Personagem')).toHaveValue('Akira Kurusu');
+  await expect(gm.locator('.sheet-id-name')).toHaveText('Akira Kurusu');
+
+  // Derived values: VIT 3 at level 1 → PV máx 33 (automatic).
+  await ana.getByLabel('Vitalidade base').fill('3');
+  await expect(ana.getByLabel('Vitalidade total')).toHaveText('3');
+  await expect(ana.getByLabel('PV máximos')).toHaveAttribute('placeholder', '33');
+
+  // GM edits → player sees it.
+  await gm.getByLabel('PV atuais').fill('12');
+  await gm.getByLabel('PV atuais').blur();
+  await expect(ana.getByLabel('PV atuais')).toHaveValue('12');
+
+  // Different fields edited at the same time both survive.
+  await gm.getByRole('link', { name: 'Combate', exact: true }).click();
+  await ana.getByLabel('Jogador').fill('Ana');
+  await gm.getByLabel('Condições e notas').fill('Envenenado');
+  await saved(ana);
+  await saved(gm);
+  await ana.reload();
+  await expect(ana.getByLabel('Jogador')).toHaveValue('Ana');
+  await expect(ana.getByLabel('PV atuais')).toHaveValue('12');
+  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await expect(ana.getByLabel('Condições e notas')).toHaveValue('Envenenado');
+});
+
+test('personas, spells and inventory persist', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+
+  // Persona with a type, a resistance and a spell.
+  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await ana.getByLabel('Nome', { exact: true }).fill('Arsène');
+  await ana.getByRole('button', { name: 'Trevas' }).click();
+  await ana.getByLabel('Gelo').selectOption('Fraco');
+  await ana.getByLabel('Força FOR').fill('1');
+  await ana.getByRole('button', { name: '+ Adicionar magia' }).click();
+  await ana.getByLabel('Magia 1', { exact: true }).fill('Eiha');
+  await ana.getByLabel('Usos máximos').fill('3');
+  await ana.getByLabel('Usos atuais').fill('3');
+  await ana.getByRole('button', { name: 'Gastar um uso' }).click();
+  await expect(ana.getByLabel('Usos atuais')).toHaveValue('2');
+  await saved(ana);
+
+  // Inventory item.
+  await ana.getByRole('link', { name: 'Informações' }).click();
+  await ana.getByRole('tab', { name: 'Inventário' }).click();
+  await ana.getByRole('button', { name: '+ Adicionar item' }).click();
+  await ana.getByLabel('Item 1', { exact: true }).fill('Bolinho de arroz');
+  await ana.getByLabel('Quantidade do item 1').fill('3');
+  await saved(ana);
+
+  // Everything is still there after a full reload.
+  await ana.reload();
+  await ana.getByRole('tab', { name: 'Inventário' }).click();
+  await expect(ana.getByLabel('Item 1', { exact: true })).toHaveValue('Bolinho de arroz');
+  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await expect(ana.getByLabel('Nome', { exact: true })).toHaveValue('Arsène');
+  await expect(ana.getByRole('button', { name: 'Trevas' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(ana.getByLabel('Usos atuais')).toHaveValue('2');
+
+  // The active Persona's bonus shows on the Ficha (FOR base empty + 1 from Persona).
+  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await expect(ana.getByLabel('Força total')).toHaveText('1');
+  // …and the active Persona summary lives in the Combate tab.
+  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await expect(ana.getByText('Arsène')).toBeVisible();
+});
+
+test('combat buffs feed the attribute bonus', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  const gm = await login(browser, E2E_USERS.gm);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await gm.getByRole('link', { name: 'Ficha da Ana' }).click();
+  await saved(ana);
+  await saved(gm);
+
+  await ana.getByLabel('Força base').fill('3');
+  await expect(ana.getByLabel('Força bônus')).toHaveText('bônus');
+
+  // The bônus box links to the Combate tab, where buffs are managed.
+  await ana.getByLabel('Força bônus').click();
+  await expect(ana.getByRole('heading', { name: 'Combate', level: 1 })).toBeVisible();
+
+  // Força +2 ("Tarukaja").
+  await ana.getByLabel('Atributo').selectOption('FOR');
+  await ana.getByLabel('Valor', { exact: true }).fill('2');
+  await ana.getByLabel('Origem (opcional)').fill('Tarukaja');
+  await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  await expect(ana.getByLabel('Total FOR')).toContainText('5');
+  // The GM sees it live on the Ficha.
+  await expect(gm.getByLabel('Força bônus')).toHaveText('+2');
+  await expect(gm.getByLabel('Força total')).toHaveText('5');
+
+  // A debuff on the same attribute.
+  await ana.getByLabel('Valor', { exact: true }).fill('-1');
+  await ana.getByLabel('Origem (opcional)').fill('Tarunda');
+  await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  await expect(gm.getByLabel('Força bônus')).toHaveText('+1');
+
+  // Turning a buff off removes it from the sum; removing it deletes it.
+  await ana.getByLabel('Ativo: Força (FOR) +2').uncheck();
+  await expect(gm.getByLabel('Força bônus')).toHaveText('-1');
+  await ana.getByRole('button', { name: 'Remover buff: Força (FOR) -1' }).click();
+  await expect(gm.getByLabel('Força total')).toHaveText('3');
+
+  // Rounds: 2 → tick → 1 → tick removes the buff.
+  await ana.getByLabel('Ativo: Força (FOR) +2').check();
+  await ana.getByLabel('Rodadas restantes: Força (FOR) +2').fill('2');
+  await ana.getByLabel('Rodadas restantes: Força (FOR) +2').blur();
+  await ana.getByRole('button', { name: 'Passar uma rodada: Força (FOR) +2' }).click();
+  await expect(ana.getByLabel('Rodadas restantes: Força (FOR) +2')).toHaveValue('1');
+  await ana.getByRole('button', { name: 'Passar uma rodada: Força (FOR) +2' }).click();
+  await expect(ana.getByText('Nenhum buff ativo.')).toBeVisible();
+
+  await saved(ana);
+  await expect(gm.getByLabel('Força total')).toHaveText('3');
+});
+
+test('social buffs raise the Grau, not the points', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+
+  await ana.getByLabel('Charme pontos').fill('5');
+  await expect(ana.getByLabel('Charme grau')).toHaveText('I');
+
+  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await ana.getByLabel('Atributo').selectOption('charme');
+  await ana.getByLabel('Valor', { exact: true }).fill('1');
+  await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
+
+  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await expect(ana.getByLabel('Charme grau')).toHaveText('II+1');
+  await expect(ana.getByLabel('Charme pontos')).toHaveValue('5');
+});
+
+test('confidants are shared: the GM edits, players see them live', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  const gm = await login(browser, E2E_USERS.gm);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await gm.getByRole('link', { name: 'Ficha da Ana' }).click();
+  for (const page of [ana, gm]) {
+    await page.getByRole('link', { name: 'Informações' }).click();
+    await page.getByRole('tab', { name: 'Vínculos' }).click();
+  }
+
+  // Players can't edit confidants.
+  await expect(ana.getByRole('textbox', { name: 'Confidente de O Louco' })).toHaveCount(0);
+  await expect(ana.getByLabel('Confidente de O Louco')).toHaveText('—');
+
+  // The GM edits; the player sees it without reloading.
+  await gm.getByLabel('Confidente de O Louco').fill('Igor');
+  await gm.getByLabel('Rank de O Louco').fill('3');
+  await expect(ana.getByLabel('Confidente de O Louco')).toHaveText('Igor');
+  await expect(ana.getByLabel('Rank de O Louco')).toHaveText('3');
+
+  // Relationships stay per character and editable by the player.
+  await ana.getByLabel('Fama').fill('Conhecida na escola');
+  await saved(ana);
+});

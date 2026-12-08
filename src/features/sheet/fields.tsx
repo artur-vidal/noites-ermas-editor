@@ -1,0 +1,237 @@
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { useField, useSheetActions } from './context';
+import type { Path } from './path';
+import type { Num } from './schema';
+
+interface BaseProps {
+  path: Path;
+  label?: ReactNode;
+  /** Hide the label visually but keep it for screen readers. */
+  srLabel?: string;
+  placeholder?: string;
+  className?: string;
+  style?: CSSProperties;
+  inputClassName?: string;
+}
+
+function Label({ id, label, srLabel }: { id: string; label?: ReactNode; srLabel?: string }) {
+  if (label) {
+    return (
+      <label className="label" htmlFor={id}>
+        {label}
+      </label>
+    );
+  }
+  if (srLabel) {
+    return (
+      <label className="sr-only" htmlFor={id}>
+        {srLabel}
+      </label>
+    );
+  }
+  return null;
+}
+
+export function TextField({
+  path,
+  label,
+  srLabel,
+  placeholder,
+  className,
+  style,
+  inputClassName,
+}: BaseProps) {
+  const id = useId();
+  const [value, setValue] = useField<string>(path);
+  const { flush } = useSheetActions();
+  return (
+    <div className={className} style={style}>
+      <Label id={id} label={label} srLabel={srLabel} />
+      <input
+        id={id}
+        className={`input ${inputClassName ?? ''}`}
+        value={value ?? ''}
+        placeholder={placeholder}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={flush}
+      />
+    </div>
+  );
+}
+
+export function TextArea({
+  path,
+  label,
+  srLabel,
+  placeholder,
+  className,
+  style,
+  rows = 3,
+}: BaseProps & { rows?: number }) {
+  const id = useId();
+  const [value, setValue] = useField<string>(path);
+  const { flush } = useSheetActions();
+  return (
+    <div className={className} style={style}>
+      <Label id={id} label={label} srLabel={srLabel} />
+      <textarea
+        id={id}
+        className="input"
+        rows={rows}
+        value={value ?? ''}
+        placeholder={placeholder}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={flush}
+      />
+    </div>
+  );
+}
+
+function parseNum(text: string): Num | undefined {
+  const t = text.trim().replace(',', '.');
+  if (t === '') return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/**
+ * Number input that tolerates partial typing ("-", "") and stores `null` when empty.
+ * If `auto` is given, an empty field shows the computed value and a ↺ button restores it.
+ */
+export function NumberField({
+  path,
+  label,
+  srLabel,
+  className,
+  style,
+  inputClassName,
+  auto,
+  placeholder,
+}: BaseProps & { auto?: number }) {
+  const id = useId();
+  const [value, setValue] = useField<Num>(path);
+  const { flush } = useSheetActions();
+  const [draft, setDraft] = useState<string | null>(null);
+  const isAuto = auto !== undefined && (value === null || value === undefined);
+  const shown = draft ?? (value === null || value === undefined ? '' : String(value));
+
+  return (
+    <div className={className} style={style}>
+      <Label id={id} label={label} srLabel={srLabel} />
+      <div className="num-wrap">
+        <input
+          id={id}
+          className={`input num ${isAuto ? 'is-auto' : ''} ${inputClassName ?? ''}`}
+          inputMode="decimal"
+          value={shown}
+          placeholder={isAuto ? String(auto) : placeholder}
+          title={isAuto ? 'Calculado automaticamente. Digite para substituir.' : undefined}
+          onFocus={() => setDraft(shown)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            const n = parseNum(e.target.value);
+            if (n !== undefined) setValue(n);
+          }}
+          onBlur={() => {
+            setDraft(null);
+            flush();
+          }}
+        />
+        {auto !== undefined && !isAuto && (
+          <button
+            type="button"
+            className="num-reset"
+            title={`Voltar ao automático (${auto})`}
+            aria-label="Voltar ao valor automático"
+            onClick={() => setValue(null, 0)}
+          >
+            ↺
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function SelectField({
+  path,
+  label,
+  srLabel,
+  options,
+  className,
+  style,
+  placeholder = '—',
+}: BaseProps & { options: readonly (string | { value: string; label: string })[] }) {
+  const id = useId();
+  const [value, setValue] = useField<string>(path);
+  const opts = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o));
+  const known = value === '' || opts.some((o) => o.value === value);
+  return (
+    <div className={className} style={style}>
+      <Label id={id} label={label} srLabel={srLabel} />
+      <select
+        id={id}
+        className="input"
+        value={value ?? ''}
+        onChange={(e) => setValue(e.target.value, 0)}
+      >
+        <option value="">{placeholder}</option>
+        {!known && <option value={value}>{value}</option>}
+        {opts.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** Free text with suggestions: pick from the list or type anything (homebrew-friendly). */
+export function ComboField({
+  path,
+  label,
+  srLabel,
+  options,
+  className,
+  style,
+  placeholder,
+}: BaseProps & { options: readonly string[] }) {
+  const listId = useId();
+  const id = useId();
+  const [value, setValue] = useField<string>(path);
+  const { flush } = useSheetActions();
+  return (
+    <div className={className} style={style}>
+      <Label id={id} label={label} srLabel={srLabel} />
+      <input
+        id={id}
+        className="input"
+        list={listId}
+        value={value ?? ''}
+        placeholder={placeholder}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={flush}
+      />
+      <datalist id={listId}>
+        {options.map((o) => (
+          <option key={o} value={o} />
+        ))}
+      </datalist>
+    </div>
+  );
+}
+
+export function CheckboxField({ path, label }: { path: Path; label: string }) {
+  const [value, setValue] = useField<boolean>(path);
+  return (
+    <label className="check">
+      <input
+        type="checkbox"
+        checked={Boolean(value)}
+        onChange={(e) => setValue(e.target.checked, 0)}
+      />
+      <span>{label}</span>
+    </label>
+  );
+}

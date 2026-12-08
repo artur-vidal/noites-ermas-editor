@@ -1,0 +1,507 @@
+/**
+ * Character sheet document, stored as JSON in `characters.data`.
+ * Mirrors docs/design/vagalumes-layout (Ficha / Informações / Persona) plus the fields the
+ * rulebook needs that the layout lacked. Keys are Portuguese to match the UI.
+ *
+ * Stored documents may be partial or older; always read them through `normalizeSheet`.
+ */
+
+export const COMBAT_ATTRS = [
+  { key: 'FOR', label: 'Força' },
+  { key: 'TEC', label: 'Técnica' },
+  { key: 'VIT', label: 'Vitalidade' },
+  { key: 'MAG', label: 'Magia' },
+  { key: 'AGI', label: 'Agilidade' },
+  { key: 'SOR', label: 'Sorte' },
+] as const;
+export type CombatAttr = (typeof COMBAT_ATTRS)[number]['key'];
+
+export const SOCIAL_SKILLS = [
+  { key: 'conhecimento', label: 'Conhecimento' },
+  { key: 'disciplina', label: 'Disciplina' },
+  { key: 'empatia', label: 'Empatia' },
+  { key: 'charme', label: 'Charme' },
+  { key: 'expressao', label: 'Expressão' },
+  { key: 'coragem', label: 'Coragem' },
+] as const;
+export type SocialSkill = (typeof SOCIAL_SKILLS)[number]['key'];
+
+/**
+ * What a buff can modify. Combat buffs add to the attribute; social buffs add Grau (tier).
+ * Add new targets here (e.g. PV máx., Red. de dano, Iniciativa) and
+ * handle them in `derive()`; stored buffs and the UI pick them up automatically.
+ */
+export const BUFF_TARGETS = [
+  ...COMBAT_ATTRS.map((a) => ({ key: a.key, label: `${a.label} (${a.key})`, group: 'Combate' })),
+  ...SOCIAL_SKILLS.map((s) => ({ key: s.key, label: `${s.label} (Grau)`, group: 'Social' })),
+] as const;
+export type BuffTarget = (typeof BUFF_TARGETS)[number]['key'];
+
+export function buffTargetLabel(key: string): string {
+  return BUFF_TARGETS.find((t) => t.key === key)?.label ?? key;
+}
+
+export const ARCANAS = [
+  '0 · O Louco',
+  'I · O Mago',
+  'II · A Sacerdotisa',
+  'III · A Imperatriz',
+  'IV · O Imperador',
+  'V · O Hierofante',
+  'VI · Os Enamorados',
+  'VII · O Carro',
+  'VIII · A Justiça',
+  'IX · O Eremita',
+  'X · A Roda da Fortuna',
+  'XI · A Força',
+  'XII · O Enforcado',
+  'XIII · A Morte',
+  'XIV · A Temperança',
+  'XV · O Diabo',
+  'XVI · A Torre',
+  'XVII · A Estrela',
+  'XVIII · A Lua',
+  'XIX · O Sol',
+  'XX · O Julgamento',
+  'XXI · O Mundo',
+] as const;
+
+/** Classes from the Livro Base and Oceano das Almas. `maxPersonas` is a hint, never a hard limit. */
+export const CLASSES = [
+  { name: 'Emergente', source: 'Livro Base', maxPersonas: 1 },
+  { name: 'Carta-Coringa', source: 'Livro Base', maxPersonas: 8 },
+  { name: 'Sombra', source: 'Livro Base', maxPersonas: 1 },
+  { name: 'Supressor', source: 'Livro Base', maxPersonas: 1 },
+  { name: 'Tocha', source: 'Livro Base', maxPersonas: null },
+  { name: 'Inocente (Supressor)', source: 'Oceano das Almas', maxPersonas: 1 },
+  { name: 'Desconvidado (Carta-Coringa)', source: 'Oceano das Almas', maxPersonas: 8 },
+  { name: 'Carta Q (Carta-Coringa)', source: 'Oceano das Almas', maxPersonas: 8 },
+  { name: 'Devil Summoner', source: 'Oceano das Almas', maxPersonas: null },
+  { name: 'Atendente', source: 'Oceano das Almas', maxPersonas: null },
+  { name: 'Usuário Artificial', source: 'Oceano das Almas', maxPersonas: 1 },
+  { name: 'Nahobino', source: 'Oceano das Almas', maxPersonas: 1 },
+  { name: 'Navi', source: 'Oceano das Almas', maxPersonas: 1 },
+  { name: 'Marebito', source: 'Oceano das Almas', maxPersonas: null },
+  { name: 'Mirage Master', source: 'Oceano das Almas', maxPersonas: null },
+] as const;
+
+export const PERSONA_TYPES = [
+  'Físico',
+  'Fogo',
+  'Gelo',
+  'Vento',
+  'Raio',
+  'Nuclear',
+  'Psicocinese',
+  'Luz',
+  'Trevas',
+  'Onipotente',
+  'Buff',
+  'Debuff',
+  'Cura',
+  'Status',
+  'Intel',
+  'Água',
+  'Terra',
+  'Navi',
+] as const;
+
+export const RESISTANCE_KEYS = [
+  { key: 'fogo', label: 'Fogo' },
+  { key: 'fisico', label: 'Físico' },
+  { key: 'gelo', label: 'Gelo' },
+  { key: 'eletrico', label: 'Elétrico' },
+  { key: 'vento', label: 'Vento' },
+  { key: 'psiquico', label: 'Psíquico' },
+  { key: 'nuclear', label: 'Nuclear' },
+  { key: 'luz', label: 'Luz' },
+  { key: 'trevas', label: 'Trevas' },
+  { key: 'status', label: 'Status' },
+  { key: 'intel', label: 'Intel' },
+] as const;
+export type ResistanceKey = (typeof RESISTANCE_KEYS)[number]['key'];
+
+export const RESISTANCE_VALUES = ['', 'Fraco', 'Resiste', 'Anula', 'Reflete', 'Absorve'] as const;
+
+export const WEEKDAYS = [
+  { key: 'dom', label: 'Dom' },
+  { key: 'seg', label: 'Seg' },
+  { key: 'ter', label: 'Ter' },
+  { key: 'qua', label: 'Qua' },
+  { key: 'qui', label: 'Qui' },
+  { key: 'sex', label: 'Sex' },
+  { key: 'sab', label: 'Sáb' },
+] as const;
+
+export const TALENT_LEVELS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20] as const;
+
+export const BIO_SECTIONS = [
+  {
+    title: 'Dados pessoais',
+    fields: [
+      ['apelidos', 'Apelido(s)'],
+      ['pronomes', 'Pronomes'],
+      ['aniversario', 'Aniversário'],
+      ['idade', 'Idade'],
+      ['signo', 'Signo'],
+      ['idiomas', 'Idiomas'],
+    ],
+  },
+  {
+    title: 'Origem e passado',
+    fields: [
+      ['cidadeNatal', 'Cidade natal'],
+      ['pais', 'Pais / Responsáveis'],
+      ['educacao', 'Educação formal'],
+      ['experiencias', 'Experiências'],
+      ['eventos', 'Eventos marcantes'],
+    ],
+  },
+  {
+    title: 'Personalidade',
+    fields: [
+      ['medos', 'Medos'],
+      ['ambicao', 'Ambição'],
+      ['sonho', 'Sonho'],
+      ['filosofia', 'Filosofia'],
+    ],
+  },
+  {
+    title: 'Aparência',
+    fields: [
+      ['altura', 'Altura'],
+      ['peso', 'Peso'],
+      ['porte', 'Porte físico'],
+      ['cabelo', 'Cabelo'],
+      ['olhos', 'Olhos'],
+      ['roupas', 'Roupas'],
+      ['piercings', 'Piercings / Tatuagens'],
+      ['cicatrizes', 'Cicatrizes'],
+    ],
+  },
+  {
+    title: 'Gostos',
+    fields: [
+      ['hobbies', 'Hobbies'],
+      ['comida', 'Comida'],
+      ['musica', 'Música'],
+      ['televisao', 'Televisão'],
+      ['literatura', 'Literatura'],
+    ],
+  },
+  {
+    title: 'Condição de vida',
+    fields: [
+      ['financas', 'Situação financeira'],
+      ['moradia', 'Moradia'],
+    ],
+  },
+] as const;
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+/** `null` on a number means "empty" (or "automatic" for derived values). */
+export type Num = number | null;
+
+export interface Weapon {
+  nome: string;
+  dano: string;
+  alcance: string;
+  efeito: string;
+}
+
+export interface Spell {
+  nome: string;
+  grau: string;
+  tipo: string;
+  categoria: string;
+  alvo: string;
+  efeito: string;
+  usosAtual: Num;
+  usosMax: Num;
+  reprimidas: Num;
+}
+
+export interface Persona {
+  nome: string;
+  arte: string | null;
+  nivel: Num;
+  pm: Num;
+  arcana: string;
+  conviccao: string;
+  tipos: string[];
+  habilidadeNatural: string;
+  resistencias: Record<ResistanceKey, string>;
+  bonusCombate: Record<CombatAttr, Num>;
+  bonusSocial: Record<SocialSkill, Num>;
+  magias: Spell[];
+  notas: string;
+}
+
+/**
+ * A temporary modifier. `id` is stable so later features (GM-applied buffs, automatic
+ * expiry per round) can refer to a specific buff.
+ */
+export interface Buff {
+  id: string;
+  nome: string;
+  alvo: string; // a BuffTarget key; unknown keys are kept but ignored by derive()
+  valor: Num;
+  ativo: boolean;
+  /** Rounds remaining; null = until removed. */
+  duracao: Num;
+}
+
+export interface Item {
+  nome: string;
+  qtd: Num;
+}
+
+export interface Sheet {
+  ficha: {
+    identidade: {
+      personagem: string;
+      jogador: string;
+      classe: string;
+      arcana: string;
+      nivel: Num;
+      retrato: string | null;
+    };
+    combate: Record<CombatAttr, { base: Num }>;
+    buffs: Buff[];
+    equipamento: {
+      arma: Weapon;
+      armadura: { nome: string; reducao: string; efeito: string };
+      acessorio: { nome: string; efeito: string };
+    };
+    vitais: {
+      pvAtual: Num;
+      pvMax: Num; // null = automatic
+      energiaAtual: Num;
+      energiaMax: Num; // null = automatic
+      reducaoDano: Num;
+      cargasSorte: Num;
+      pontosAspecto: Num;
+      marcadores: [boolean, boolean, boolean];
+    };
+    condicoes: string;
+    aspectos: [string, string, string, string];
+    social: Record<SocialSkill, { pontos: Num; titulo: string }>;
+    personaAtiva: number | null;
+  };
+  informacoes: {
+    progresso: {
+      exp: Num;
+      pr: Num;
+      prPorBloco: Num;
+      trabalho: string;
+      pericia: string;
+      blocos: Record<(typeof WEEKDAYS)[number]['key'], Num>;
+      talentos: Record<string, string>; // "2".."20"
+      talentosExtras: string[];
+    };
+    inventario: {
+      armaSecundaria: Weapon;
+      equipamentoDiverso: string;
+      itens: Item[];
+      notas: string;
+    };
+    vinculos: {
+      relacionamento: string;
+      fama: string;
+      aliados: string;
+      rivais: string;
+    };
+    biografia: Record<string, string>;
+  };
+  personas: Persona[];
+}
+
+// ---------------------------------------------------------------------------
+// Defaults
+// ---------------------------------------------------------------------------
+
+const weapon = (): Weapon => ({ nome: '', dano: '', alcance: '', efeito: '' });
+
+const record = <K extends string, V>(keys: readonly K[], make: () => V): Record<K, V> =>
+  Object.fromEntries(keys.map((k) => [k, make()])) as Record<K, V>;
+
+const combatKeys = COMBAT_ATTRS.map((a) => a.key);
+const socialKeys = SOCIAL_SKILLS.map((s) => s.key);
+
+export function emptySpell(): Spell {
+  return {
+    nome: '',
+    grau: '',
+    tipo: '',
+    categoria: '',
+    alvo: '',
+    efeito: '',
+    usosAtual: null,
+    usosMax: null,
+    reprimidas: null,
+  };
+}
+
+export function emptyPersona(): Persona {
+  return {
+    nome: '',
+    arte: null,
+    nivel: null,
+    pm: null,
+    arcana: '',
+    conviccao: '',
+    tipos: [],
+    habilidadeNatural: '',
+    resistencias: record(
+      RESISTANCE_KEYS.map((r) => r.key),
+      () => '',
+    ),
+    bonusCombate: record(combatKeys, () => null),
+    bonusSocial: record(socialKeys, () => null),
+    magias: [],
+    notas: '',
+  };
+}
+
+export function newBuff(alvo: string, valor: Num, nome = ''): Buff {
+  return { id: crypto.randomUUID(), nome, alvo, valor, ativo: true, duracao: null };
+}
+
+export function emptyItem(): Item {
+  return { nome: '', qtd: null };
+}
+
+export function emptySheet(): Sheet {
+  return {
+    ficha: {
+      identidade: { personagem: '', jogador: '', classe: '', arcana: '', nivel: 1, retrato: null },
+      combate: record(combatKeys, () => ({ base: null })),
+      buffs: [],
+      equipamento: {
+        arma: weapon(),
+        armadura: { nome: '', reducao: '', efeito: '' },
+        acessorio: { nome: '', efeito: '' },
+      },
+      vitais: {
+        pvAtual: null,
+        pvMax: null,
+        energiaAtual: null,
+        energiaMax: null,
+        reducaoDano: null,
+        cargasSorte: null,
+        pontosAspecto: 4,
+        marcadores: [false, false, false],
+      },
+      condicoes: '',
+      aspectos: ['', '', '', ''],
+      social: record(socialKeys, () => ({ pontos: null, titulo: '' })),
+      personaAtiva: 0,
+    },
+    informacoes: {
+      progresso: {
+        exp: null,
+        pr: 5,
+        prPorBloco: null,
+        trabalho: '',
+        pericia: '',
+        blocos: record(
+          WEEKDAYS.map((d) => d.key),
+          () => null,
+        ),
+        talentos: Object.fromEntries(TALENT_LEVELS.map((l) => [String(l), ''])),
+        talentosExtras: ['', ''],
+      },
+      inventario: {
+        armaSecundaria: weapon(),
+        equipamentoDiverso: '',
+        itens: [],
+        notas: '',
+      },
+      vinculos: {
+        relacionamento: '',
+        fama: '',
+        aliados: '',
+        rivais: '',
+      },
+      biografia: Object.fromEntries(
+        BIO_SECTIONS.flatMap((s) => s.fields.map(([key]) => [key, ''])),
+      ),
+    },
+    personas: [emptyPersona()],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Normalization: fill whatever is missing from a stored (possibly partial) document.
+// ---------------------------------------------------------------------------
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/**
+ * Deep-merges `stored` over `defaults`: objects merge key by key, everything else is taken
+ * from `stored` when it has the same JSON kind (array/object/primitive) as the default.
+ * Arrays are taken as stored; their elements are normalized by the caller when needed.
+ */
+export function mergeDefaults<T>(defaults: T, stored: unknown): T {
+  if (stored === undefined) return defaults;
+  if (isPlainObject(defaults)) {
+    if (!isPlainObject(stored)) return defaults;
+    const out: Record<string, unknown> = { ...stored };
+    for (const [k, v] of Object.entries(defaults)) out[k] = mergeDefaults(v, stored[k]);
+    return out as T;
+  }
+  if (Array.isArray(defaults)) return (Array.isArray(stored) ? stored : defaults) as T;
+  // Primitive default: accept stored primitives (and null for nullable fields).
+  if (stored === null || typeof stored !== 'object') return stored as T;
+  return defaults;
+}
+
+export function normalizeSheet(stored: unknown): Sheet {
+  const base = emptySheet();
+  const sheet = mergeDefaults(base, stored);
+
+  const vitais = sheet.ficha.vitais;
+  vitais.marcadores = [0, 1, 2].map((i) => Boolean(vitais.marcadores[i])) as [
+    boolean,
+    boolean,
+    boolean,
+  ];
+  const asp = sheet.ficha.aspectos;
+  sheet.ficha.aspectos = [0, 1, 2, 3].map((i) => (typeof asp[i] === 'string' ? asp[i] : '')) as [
+    string,
+    string,
+    string,
+    string,
+  ];
+
+  sheet.ficha.buffs = sheet.ficha.buffs
+    .map((b) =>
+      mergeDefaults<Buff>(
+        { id: '', nome: '', alvo: '', valor: null, ativo: true, duracao: null },
+        b,
+      ),
+    )
+    .map((b) => ({ ...b, ativo: Boolean(b.ativo) }));
+
+  sheet.informacoes.inventario.itens = sheet.informacoes.inventario.itens.map((it) =>
+    mergeDefaults(emptyItem(), it),
+  );
+
+  sheet.personas = sheet.personas.map((p) => {
+    const persona = mergeDefaults(emptyPersona(), p);
+    persona.tipos = persona.tipos.filter((t): t is string => typeof t === 'string');
+    persona.magias = persona.magias.map((m) => mergeDefaults(emptySpell(), m));
+    return persona;
+  });
+
+  return sheet;
+}
+
+export function classInfo(name: string) {
+  return CLASSES.find((c) => c.name === name) ?? null;
+}

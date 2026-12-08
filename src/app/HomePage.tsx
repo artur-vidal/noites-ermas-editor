@@ -47,11 +47,12 @@ export function HomePage() {
         ) : (
           <ul className="plain-list">
             {characters.map((c) => (
-              <li key={c.id}>{c.name}</li>
+              <li key={c.id}>
+                <Link to={`/ficha/${c.id}/ficha`}>{c.name}</Link>
+              </li>
             ))}
           </ul>
         )}
-        <p className="hint">O editor de fichas chega na próxima fase.</p>
       </section>
 
       {isGm && (
