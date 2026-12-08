@@ -28,6 +28,7 @@ const ELEMENT_FILES = {
   'Healing.png': 'healing',
   'Assist.png': 'assist',
   'Passive.png': 'passive',
+  'Intel.png': 'intel',
 };
 
 const remote = process.argv.includes('--remote');

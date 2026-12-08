@@ -29,6 +29,7 @@ const ICON_KEYS: ElementIconKey[] = [
   'healing',
   'assist',
   'passive',
+  'intel',
 ];
 const ATTRS = ['FOR', 'TEC', 'VIT', 'MAG', 'AGI', 'SOR'] as const;
 
