@@ -78,7 +78,19 @@ Without them, tests still run and the deploy step is skipped.
 
 **Local database (optional, needs Docker Desktop running):** `npm run db:start` starts a full local Supabase, `npm run db:test` runs the access tests, `npm run db:stop` stops it. To point the app at it, temporarily put the local URL and publishable key printed by `db:start` in `.env.local`.
 
-## 6. Your GM account (once, after the first deploy)
+## 6. Game art (element icons)
+
+Icons come from `private/Elements.zip` and are **not** in the repository (it's public). Extract the
+zip into `private/Elements/`, then:
+
+```bash
+npm run assets:upload              # local Supabase (npm run db:start)
+npm run assets:upload -- --remote  # production (the CLI asks for confirmation)
+```
+
+They go to the public `game-assets` bucket; the app shows the name as text if an icon is missing.
+
+## 7. Your GM account (once, after the first deploy)
 
 1. Supabase → **Authentication → Users → Add user → Create new user**
    - E-mail: `<your-username>@noites-ermas.local` (e.g. `artur@noites-ermas.local`)
@@ -92,7 +104,7 @@ Without them, tests still run and the deploy step is skipped.
 
 Optional: **Authentication → Providers → Email → Minimum password length = 8**, to match the app.
 
-## 7. What is public and what is secret
+## 8. What is public and what is secret
 
 | Value                             | Where it may live                                                                                                                                            |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
