@@ -151,12 +151,12 @@ describe('phase 3 rules', () => {
     sheet.ficha.status = [st('medo'), st('lento'), st('veneno')];
     const d = derive(sheet);
     expect(d.esquiva).toEqual({ count: 4, die: 'd4', blocked: false });
-    expect(d.acerto).toEqual({ count: 2, die: 'd6', blocked: false });
+    expect(d.acerto).toEqual({ count: 3, die: 'd4', blocked: false });
     expect(d.movimento).toBe(Math.floor(7 * 0.5));
     expect(d.danoPorTurno).toBe(Math.ceil(d.pvMax * 0.2));
 
     sheet.ficha.status = [st('choque'), st('derrubado')];
-    expect(derive(sheet).esquiva).toMatchObject({ blocked: true, count: 1 });
+    expect(derive(sheet).esquiva).toMatchObject({ blocked: true, count: 4, die: 'd2' });
   });
 
   it('ignores inactive or unknown statuses', () => {
