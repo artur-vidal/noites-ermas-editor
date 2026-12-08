@@ -15,7 +15,8 @@ async function login(browser: Browser, user: { username: string; password: strin
   await page.getByLabel('Usuário').fill(user.username);
   await page.getByLabel('Senha').fill(user.password);
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible();
+  // Players land on "Olá, …"; the GM lands on the party overview ("Grupo").
+  await expect(page.getByRole('heading', { level: 1, name: /Olá|Grupo/ })).toBeVisible();
   return page;
 }
 
@@ -387,4 +388,94 @@ test('Desconvidado gets two Initial Personas', async ({ browser }) => {
   ).toHaveCount(2);
   await ana.getByRole('link', { name: 'Persona', exact: true }).click();
   await expect(ana.locator('.persona-list .badge-soft')).toHaveCount(2);
+});
+
+test('GM party overview is live and shows who is online', async ({ browser }) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('Vitalidade base').fill('3');
+  await ana.getByLabel('PV atuais').fill('20');
+
+  const card = gm.getByRole('article', { name: 'Ficha da Ana' });
+  await expect(card.getByRole('meter', { name: 'PV' })).toHaveAttribute('aria-valuenow', '20');
+  await expect(card.getByRole('meter', { name: 'PV' })).toHaveAttribute('aria-valuemax', '33');
+  await expect(card).toContainText('em Ficha');
+
+  await ana.getByLabel('PV atuais').fill('0');
+  await expect(card).toContainText('Portas da Morte');
+});
+
+test('GM history shows edits and can restore a value', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  const gm = await login(browser, E2E_USERS.gm);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('Jogador').fill('Ana');
+  await ana.getByLabel('Jogador').blur();
+  await saved(ana);
+  await ana.getByLabel('Jogador').fill('Ana Clara');
+  await ana.getByLabel('Jogador').blur();
+  await saved(ana);
+
+  await gm
+    .getByRole('article', { name: 'Ficha da Ana' })
+    .getByRole('link', { name: 'Histórico' })
+    .click();
+  const row = gm.getByRole('row', { name: /Jogador/ }).first();
+  await expect(row).toContainText('Ana Clara');
+  gm.once('dialog', (dlg) => void dlg.accept());
+  await row.getByRole('button', { name: 'Restaurar' }).click();
+  await expect(gm.getByRole('status').filter({ hasText: 'restaurado' })).toBeVisible();
+  // Consecutive edits merge into one entry, so restoring goes back to before both: empty.
+  await expect(ana.getByLabel('Jogador')).toHaveValue('');
+});
+
+test('GM notes are private and persist', async ({ browser }) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await gm
+    .getByRole('article', { name: 'Ficha da Ana' })
+    .getByRole('link', { name: 'Ficha da Ana' })
+    .click();
+  await saved(gm);
+  await gm.getByLabel(/Notas do mestre/).fill('Ela é a irmã do vilão.');
+  await expect(gm.getByText('· salvo')).toBeVisible();
+  await gm.reload();
+  await expect(gm.getByLabel(/Notas do mestre/)).toHaveValue('Ela é a irmã do vilão.');
+
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await expect(ana.getByLabel(/Notas do mestre/)).toHaveCount(0);
+});
+
+test('GM group actions: EXP, rest and conditions for the selected characters', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('Vitalidade base').fill('3');
+  await ana.getByLabel('PV atuais').fill('5');
+  await saved(ana);
+
+  await gm.getByRole('link', { name: 'Ações' }).click();
+  await expect(
+    gm.getByRole('group', { name: 'Personagens selecionados' }).getByRole('button'),
+  ).not.toHaveCount(0);
+  await gm.getByLabel('EXP', { exact: true }).fill('300');
+  await gm.getByRole('button', { name: 'Dar EXP' }).click();
+  await expect(gm.getByRole('region', { name: 'Resultado' })).toContainText('EXP +300');
+  await expect(ana.locator('.sheet-id-card')).toContainText('Nv. 2');
+
+  await gm.getByRole('button', { name: 'Descanso longo' }).click();
+  await expect(gm.getByRole('region', { name: 'Resultado' })).toContainText('PV ');
+  await expect(ana.getByLabel('PV atuais')).toHaveValue(String(25 + 8 * 2));
+
+  await gm.getByLabel('Status').selectOption('medo');
+  await gm.getByRole('button', { name: 'Aplicar condição' }).click();
+  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await expect(ana.getByRole('list', { name: 'Condições ativas' })).toContainText('Medo');
 });
