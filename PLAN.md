@@ -6,7 +6,7 @@ Web app for the **Noites Ermas** campaign (_Grimório do Coração_). It has:
 - a GM dashboard
 - a music and cutscene player that the GM controls and that plays on every player's device
 
-Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; Phase 3 (incl. class support) is deployed; Phase 4 is next. Decisions not confirmed yet are marked ⚠️ and listed in §9.
+Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; Phase 4 is built and waiting for deploy. Decisions not confirmed yet are marked ⚠️ and listed in §9.
 
 ---
 
@@ -205,9 +205,13 @@ Each phase ends with something your group can actually use. Every step is a Conv
 
 **Phase 4 — GM dashboard**
 
-- Party overview, open/edit any sheet, presence
-- Group actions (EXP, PR, rests, novo dia, reset uses, conditions)
-- History view with restore; GM-only notes per player
+- ✅ **Grupo** (GM home): one live card per character — portrait, class/level, PV and Energia bars, Portas da Morte, active Persona with Type icons, conditions and buffs, owner online + which tab they're on (Realtime presence), last edit
+- ✅ **Ações** for the selected characters: give EXP / PR, Descanso curto (rolls VITd6 PV + 1d6 Energia each) and longo (PV full, +Energia máx., spell uses back), apply a buff or a condition, Fim de combate, Novo dia
+- ✅ **Histórico** per sheet: who changed what and when (readable field names, merged consecutive edits) with **Restaurar**
+- ✅ **Notas do mestre** per character in the sheet sidebar (table `gm_notes`, GM-only by RLS)
+- ✅ Fixes: Lento/Derrubado now lower the die _category_ (HDC/DDC) instead of the number of dice; a focused number field now shows changes made by others (e.g. GM damage) instead of keeping the stale draft
+- ✅ Tests: 133 unit, 47 database, 16 two-browser e2e
+- ⏳ Deploy migration `20261208050000_gm_notes.sql`
 - _Done when:_ you can run a session from the dashboard.
 
 **Phase 5 — Music and cutscenes**
