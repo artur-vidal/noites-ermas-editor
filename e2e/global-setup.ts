@@ -55,7 +55,7 @@ export default async function globalSetup() {
   if (!res.ok) throw new Error(`create character: ${await res.text()}`);
 }
 
-/** Resets the test player's sheet so every test starts from an empty sheet. */
+/** Resets the test player's sheet and the shared confidants before every test. */
 export async function resetPlayerSheet() {
   const url = process.env.E2E_SUPABASE_URL!;
   const key = process.env.E2E_SUPABASE_SECRET_KEY!;
@@ -74,5 +74,11 @@ export async function resetPlayerSheet() {
     method: 'PATCH',
     headers,
     body: JSON.stringify({ data: {}, name: 'Ficha da Ana' }),
+  });
+  // Shared confidants back to empty.
+  await fetch(`${url}/rest/v1/confidants?arcana=gte.0`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ nome: '', rank: null }),
   });
 }

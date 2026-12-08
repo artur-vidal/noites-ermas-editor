@@ -168,3 +168,28 @@ test('social buffs raise the Grau, not the points', async ({ browser }) => {
   await expect(ana.getByLabel('Charme grau')).toHaveText('II+1');
   await expect(ana.getByLabel('Charme pontos')).toHaveValue('5');
 });
+
+test('confidants are shared: the GM edits, players see them live', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  const gm = await login(browser, E2E_USERS.gm);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await gm.getByRole('link', { name: 'Ficha da Ana' }).click();
+  for (const page of [ana, gm]) {
+    await page.getByRole('link', { name: 'Informações' }).click();
+    await page.getByRole('tab', { name: 'Vínculos' }).click();
+  }
+
+  // Players can't edit confidants.
+  await expect(ana.getByRole('textbox', { name: 'Confidente de O Louco' })).toHaveCount(0);
+  await expect(ana.getByLabel('Confidente de O Louco')).toHaveText('—');
+
+  // The GM edits; the player sees it without reloading.
+  await gm.getByLabel('Confidente de O Louco').fill('Igor');
+  await gm.getByLabel('Rank de O Louco').fill('3');
+  await expect(ana.getByLabel('Confidente de O Louco')).toHaveText('Igor');
+  await expect(ana.getByLabel('Rank de O Louco')).toHaveText('3');
+
+  // Relationships stay per character and editable by the player.
+  await ana.getByLabel('Fama').fill('Conhecida na escola');
+  await saved(ana);
+});
