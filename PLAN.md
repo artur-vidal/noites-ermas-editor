@@ -6,7 +6,7 @@ Web app for the **Noites Ermas** campaign (_Grimório do Coração_). It has:
 - a GM dashboard
 - a music and cutscene player that the GM controls and that plays on every player's device
 
-Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; Phase 4 is deployed; Phase 5 (music and cutscenes) is next. Decisions not confirmed yet are marked ⚠️ and listed in §9.
+Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; Phase 5 is built; database deployed, site waiting for approval. Decisions not confirmed yet are marked ⚠️ and listed in §9.
 
 ---
 
@@ -214,12 +214,15 @@ Each phase ends with something your group can actually use. Every step is a Conv
 - ✅ Deployed to production (2026-12-08): migration + site
 - _Done when:_ you can run a session from the dashboard.
 
-**Phase 5 — Music and cutscenes**
+**Phase 5 — Music, ambience, sound effects and cutscenes**
 
-- Media library + upload, `playback_state`, sync engine, "Entrar na sessão" gate
-- Music + Ambiente channels, fades, scenes, local volume
-- Full-screen synced cutscene with GM-only controls, preload, music ducking
-- _Done when:_ everyone hears the same track and sees the same video at the same time.
+- ✅ Shared clock (`server_time()`, NTP-style, ±3 ms locally), Web Audio playback scheduled on it with output-latency compensation and drift correction
+- ✅ **Music and cutscenes start in sync**: every client that joined the session downloads/decodes first and reports ready (Realtime presence); the GM's client starts everyone at the same instant once all are ready (or "Começar agora"); late joiners land at the right position
+- ✅ Music: loop, pause/continue, stop, crossfade between tracks, GM volume · Ambience: plays immediately, loop · Sound effects: instant broadcast, preloaded · Cutscenes: full screen, rate-nudged sync, only the GM can stop, music ducks
+- ✅ "Entrar na sessão" dock with personal volumes per channel; GM **Mídia** page with upload (private `media` bucket, 50 MB/file), library and live controls
+- ✅ Fixes found while testing: controller no longer restarts on auth refresh; channel teardown/reuse race; coalesced presence updates (Realtime rate limit) with auto-reconnect
+- ✅ Tests: 144 unit, 55 database, 20 e2e (incl. two-browser sync: music < 60 ms apart, cutscene < 120 ms)
+- ⏳ Merge to `main` (site deploy) — waiting for approval
 
 **Phase 6 — Polish and extras** (pick by priority)
 
