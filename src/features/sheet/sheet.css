@@ -394,27 +394,27 @@ textarea.input {
   font-size: 14px;
   color: var(--text);
 }
-.res-Fraco,
+.res.res-Fraco,
 .res-edit.res-Fraco .input {
   border-color: #b3473f;
   background: rgb(179 71 63 / 0.15);
 }
-.res-Resiste,
+.res.res-Resiste,
 .res-edit.res-Resiste .input {
   border-color: #3f7fb3;
   background: rgb(63 127 179 / 0.15);
 }
-.res-Anula,
+.res.res-Anula,
 .res-edit.res-Anula .input {
   border-color: #7d8a91;
   background: rgb(125 138 145 / 0.15);
 }
-.res-Reflete,
+.res.res-Reflete,
 .res-edit.res-Reflete .input {
   border-color: #b38f3f;
   background: rgb(179 143 63 / 0.15);
 }
-.res-Absorve,
+.res.res-Absorve,
 .res-edit.res-Absorve .input {
   border-color: #63d426;
   background: rgb(99 212 38 / 0.12);
@@ -827,4 +827,41 @@ a.attr-bonus:hover {
 .ro-cell {
   color: var(--text);
   font-weight: 500;
+}
+
+/* ----- element icons ----- */
+.el {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.el-img {
+  height: 18px;
+  width: auto;
+  display: block;
+  flex: none;
+}
+.chip .el-img {
+  height: 16px;
+}
+.res .el-img {
+  height: 20px;
+}
+.res-edit .label .el {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.res-edit .label .el-img {
+  height: 18px;
+}
+.res-edit .label .el-label {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.type-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
 }

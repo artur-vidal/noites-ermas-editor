@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useSheetActions, useSheetSnapshot } from './context';
 import { ComboField, NumberField, SelectField, TextArea, TextField } from './fields';
+import { ElementIcon } from './ElementIcon';
+import { RESISTANCE_ICONS, TYPE_ICONS } from './elements';
 import { ImageDrop } from './ImageDrop';
 import { PageHeader } from './PageHeader';
 import {
@@ -200,7 +202,7 @@ function PersonaEditor({
                 aria-pressed={persona.tipos.includes(t)}
                 onClick={() => toggleType(t)}
               >
-                {t}
+                <ElementIcon icon={TYPE_ICONS[t]} label={t} showLabel />
               </button>
             ))}
           </div>
@@ -218,7 +220,7 @@ function PersonaEditor({
             <SelectField
               key={key}
               path={[...base, 'resistencias', key]}
-              label={label}
+              label={<ElementIcon icon={RESISTANCE_ICONS[key]} label={label} showLabel />}
               options={RESISTANCE_VALUES.filter(Boolean)}
               className={`res-edit res-${persona.resistencias[key] || 'none'}`}
             />

@@ -1,6 +1,8 @@
 import { Link, useParams } from 'react-router';
 import { useSheetSnapshot } from './context';
 import { derive } from './derived';
+import { ElementIcon } from './ElementIcon';
+import { RESISTANCE_ICONS, TYPE_ICONS } from './elements';
 import { RESISTANCE_KEYS } from './schema';
 
 export function ActivePersonaCard() {
@@ -31,14 +33,20 @@ export function ActivePersonaCard() {
             <dt>PM</dt>
             <dd>{p.pm ?? '—'}</dd>
             <dt>Tipos</dt>
-            <dd>{p.tipos.join(', ') || '—'}</dd>
+            <dd className="type-list">
+              {p.tipos.length === 0
+                ? '—'
+                : p.tipos.map((t) => (
+                    <ElementIcon key={t} icon={TYPE_ICONS[t]} label={t} showLabel />
+                  ))}
+            </dd>
             <dt>Hab. natural</dt>
             <dd>{p.habilidadeNatural || '—'}</dd>
           </dl>
           <div className="res-grid">
             {RESISTANCE_KEYS.map(({ key, label }) => (
               <div key={key} className={`res res-${p.resistencias[key] || 'none'}`}>
-                <span>{label}</span>
+                <ElementIcon icon={RESISTANCE_ICONS[key]} label={label} />
                 <strong>{p.resistencias[key] || '—'}</strong>
               </div>
             ))}
