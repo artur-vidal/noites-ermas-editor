@@ -6,7 +6,7 @@ Web app for the **Noites Ermas** campaign (_Grimório do Coração_). It has:
 - a GM dashboard
 - a music and cutscene player that the GM controls and that plays on every player's device
 
-Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is built and waiting for deploy. Decisions not confirmed yet are marked ⚠️ and listed in §9.
+Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; waiting for the group to try it. Decisions not confirmed yet are marked ⚠️ and listed in §9.
 
 ---
 
@@ -173,7 +173,7 @@ Each phase ends with something your group can actually use. Every step is a Conv
 - ✅ New **Combate** tab (Ficha · Combate · Informações · Persona): buffs, conditions, totals, active Persona. Future home of initiative, rounds and rolls
 - ✅ Classes from Livro Base + Oceano das Almas (Persona limit shown as a hint), Types incl. Água/Terra/Navi
 - ✅ Tests: 58 unit, 37 database, 5 two-browser e2e (`npm run e2e`, also in CI)
-- ⏳ Deploy migrations `20261208010000_sheet_sync.sql` and `20261208020000_shared_confidants.sql` to production
+- ✅ Deployed to production (2026-12-07): both migrations + site
 - _Done when:_ a player edits and the GM sees it within about 1 s.
 
 **Phase 3 — Rules automation**
