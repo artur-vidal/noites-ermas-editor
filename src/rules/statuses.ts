@@ -9,10 +9,10 @@ export type DieStep = -2 | -1 | 0 | 1 | 2;
 export interface StatusEffects {
   /** Added to combat attributes. */
   attr?: Partial<Record<'FOR' | 'TEC' | 'VIT' | 'MAG' | 'AGI' | 'SOR', number>>;
-  /** Hit dice: change in number of dice / die size steps (d6 → d4 is −1). */
+  /** Hit dice: change in number of dice / die category (HDC; d6 → d4 is −1). */
   acertoQtd?: number;
   acertoDado?: number;
-  /** Dodge dice: same as above. */
+  /** Dodge dice: number of dice / die category (DDC). */
   esquivaQtd?: number;
   esquivaDado?: number;
   /** Cannot roll dodge at all (attacks hit automatically). */
@@ -91,8 +91,8 @@ export const BOOK_STATUSES: StatusDef[] = [
     nome: 'Lento',
     categoria: 'Nervoso',
     recuperacao: 33,
-    resumo: 'Movimento pela metade e −1 dado de acerto.',
-    efeitos: { movimentoMult: 0.5, acertoQtd: -1 },
+    resumo: 'Movimento pela metade e dado de acerto −1 categoria (HDC −1).',
+    efeitos: { movimentoMult: 0.5, acertoDado: -1 },
   },
   {
     key: 'veneno',
@@ -108,8 +108,8 @@ export const BOOK_STATUSES: StatusDef[] = [
     categoria: 'Misto',
     recuperacao: null,
     resumo:
-      '−3 dados de esquiva. Recupera no fim do seu turno; um aliado adjacente pode levantar você.',
-    efeitos: { esquivaQtd: -3 },
+      'Dado de esquiva −3 categorias (DDC −3). Recupera no fim do seu turno; um aliado adjacente pode levantar você.',
+    efeitos: { esquivaDado: -3 },
   },
 ];
 

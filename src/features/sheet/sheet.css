@@ -937,3 +937,25 @@ a.attr-bonus:hover {
   background: var(--border-input);
   color: var(--text-soft);
 }
+
+/* ----- GM in the sheet sidebar ----- */
+.gm-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.gm-notes textarea {
+  font-size: 14px;
+}
+.history td {
+  font-size: 14px;
+  vertical-align: top;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.hist-old {
+  color: var(--text-muted);
+}

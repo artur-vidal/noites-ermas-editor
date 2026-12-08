@@ -20,7 +20,7 @@ export function Shell() {
 
           <nav className="nav-list" aria-label="Principal">
             <NavLink to="/" end className="nav">
-              {isGm ? 'Fichas do grupo' : 'Início'}
+              {isGm ? 'Grupo' : 'Início'}
             </NavLink>
             {!isGm && (
               <NavLink to="/ficha" className="nav">

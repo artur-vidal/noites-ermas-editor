@@ -1,0 +1,141 @@
+.party-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+.party-card {
+  gap: 12px;
+}
+.party-head {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.party-portrait {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg);
+  border: 1px solid var(--border-input);
+  display: grid;
+  place-items: center;
+  color: var(--text-faint);
+  font-size: 22px;
+}
+.party-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.party-id {
+  min-width: 0;
+}
+.party-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-decoration: none;
+}
+.party-name:hover {
+  color: var(--accent);
+}
+.party-owner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border-hover);
+  flex: none;
+}
+.online-dot.on {
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+.bar-row {
+  display: grid;
+  grid-template-columns: 60px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.bar-label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+.bar-pv .bar-fill {
+  background: linear-gradient(90deg, #b3473f, #63d426);
+}
+.bar-en .bar-fill {
+  background: #3f7fb3;
+}
+.bar-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+}
+.party-line {
+  margin: 0;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.party-line .label {
+  margin: 0;
+}
+.type-list.inline {
+  display: inline-flex;
+  gap: 4px;
+}
+.chip-status {
+  border-color: #b38f3f;
+  color: #e9c46a;
+  cursor: default;
+}
+.chip-buff {
+  border-color: rgb(99 212 38 / 0.5);
+  color: var(--accent);
+  cursor: default;
+}
+.chip-debuff {
+  border-color: #b3473f;
+  color: #f08a96;
+  cursor: default;
+}
+.party-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  align-items: start;
+}

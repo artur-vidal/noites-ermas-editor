@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './auth/context';
+import { PartyOverview } from '../features/gm/PartyOverview';
 
 interface CharacterRow {
   id: string;
@@ -10,6 +11,12 @@ interface CharacterRow {
 }
 
 export function HomePage() {
+  const { profile } = useAuth();
+  if (profile?.role === 'gm') return <PartyOverview />;
+  return <PlayerHome />;
+}
+
+function PlayerHome() {
   const { profile } = useAuth();
   const [characters, setCharacters] = useState<CharacterRow[] | null>(null);
 
