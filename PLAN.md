@@ -6,7 +6,7 @@ Web app for the **Noites Ermas** campaign (_Grimório do Coração_). It has:
 - a GM dashboard
 - a music and cutscene player that the GM controls and that plays on every player's device
 
-Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; Phase 3 is built and waiting for deploy. Decisions not confirmed yet are marked ⚠️ and listed in §9.
+Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; Phase 3 is deployed; class-specific support is being planned. Decisions not confirmed yet are marked ⚠️ and listed in §9.
 
 ---
 
@@ -190,7 +190,7 @@ Each phase ends with something your group can actually use. Every step is a Conv
 - ✅ More buff targets: PV máx., Energia máx., Redução de dano, Iniciativa, Movimento
 - ✅ GM **Listas** page: book lists (classes, Types, statuses) + table items; hide book items; custom statuses with automatic effects
 - ✅ Tests: 104 unit, 43 database, 9 two-browser e2e
-- ⏳ Deploy migrations `20261208030000_game_assets.sql`, `20261208040000_list_items.sql` and upload the icons to production
+- ✅ Deployed to production (2026-12-07): both migrations, the 15 icons and the site
 - ⏳ **Class-specific support (option B)** — to be planned together at the end of this phase (Supressor Modo Orguia, Sombra's own deck, Tocha's Pluma, Devil Summoner stock, Nahobino, Navi, Usuário Artificial, Emergente Spell Cards)
 - _Done when:_ changing VIT updates PV máx. everywhere live.
 
