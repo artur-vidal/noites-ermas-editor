@@ -132,9 +132,12 @@ export function NumberField({
   const id = useId();
   const [value, setValue] = useField<Num>(path);
   const { flush } = useSheetActions();
-  const [draft, setDraft] = useState<string | null>(null);
+  // What the user is typing ("-", "1,") and the stored value it corresponds to. If the stored
+  // value changes from elsewhere (the GM, another tab), the draft is dropped and the new value shows.
+  const [draft, setDraft] = useState<{ text: string; base: Num | undefined } | null>(null);
   const isAuto = auto !== undefined && (value === null || value === undefined);
-  const shown = draft ?? (value === null || value === undefined ? '' : String(value));
+  const stored = value === null || value === undefined ? '' : String(value);
+  const shown = draft && Object.is(draft.base, value) ? draft.text : stored;
 
   return (
     <div className={className} style={style}>
@@ -149,10 +152,10 @@ export function NumberField({
           title={
             isAuto ? `Automático${title ? ` (${title})` : ''}. Digite para substituir.` : title
           }
-          onFocus={() => setDraft(shown)}
+          onFocus={() => setDraft({ text: shown, base: value })}
           onChange={(e) => {
-            setDraft(e.target.value);
             const n = parseNum(e.target.value);
+            setDraft({ text: e.target.value, base: n !== undefined ? n : value });
             if (n !== undefined) setValue(n);
           }}
           onBlur={() => {
