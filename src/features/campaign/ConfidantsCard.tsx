@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { useAuth } from '../../app/auth/context';
 import { ARCANAS } from '../sheet/schema';
 import {
@@ -11,12 +12,13 @@ import {
 const SAVE_DELAY_MS = 500;
 
 /**
- * Party-wide confidants. Players see them read-only; the GM edits them in place and every
- * sheet updates live.
+ * Party-wide confidants. Read-only on the sheets; editable (`editable`) only on the GM's
+ * Confidentes page. Every view updates live.
  */
-export function ConfidantsCard() {
+export function ConfidantsCard({ editable = false }: { editable?: boolean }) {
   const { profile } = useAuth();
   const isGm = profile?.role === 'gm';
+  const canEdit = editable && isGm;
   const { confidants, error } = useConfidants();
   const half = Math.ceil(ARCANAS.length / 2);
   const columns = [ARCANAS.slice(0, half), ARCANAS.slice(half)];
@@ -27,7 +29,14 @@ export function ConfidantsCard() {
         <h2 className="card-title">Confidentes</h2>
         <p className="hint">
           Um confidente por arcano, compartilhado por todo o grupo.
-          {isGm ? ' Suas edições aparecem em todas as fichas.' : ' Só o mestre altera.'}
+          {canEdit && ' Suas edições aparecem em todas as fichas.'}
+          {!editable && !isGm && ' Só o mestre altera.'}
+          {!editable && isGm && (
+            <>
+              {' '}
+              <Link to="/mestre/confidentes">Editar no painel do mestre →</Link>
+            </>
+          )}
         </p>
       </div>
       {error && <p className="form-error">{error}</p>}
@@ -54,7 +63,7 @@ export function ConfidantsCard() {
                       <th scope="row" className="arcana-cell">
                         <span className="arcana-num">{num}</span> {name}
                       </th>
-                      {isGm && row ? (
+                      {canEdit && row ? (
                         <GmCells row={row} arcanaName={name ?? arcana} />
                       ) : (
                         <>

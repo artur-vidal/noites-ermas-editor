@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router';
+import { ConfidantsPage } from '../features/gm/ConfidantsPage';
 import { PlayersPage } from '../features/gm/PlayersPage';
 import { MySheetRedirect, SheetPage } from '../features/sheet/SheetPage';
 import { AccountPage } from './AccountPage';
@@ -22,6 +23,7 @@ export function App() {
             <Route path="conta" element={<AccountPage />} />
             <Route path="mestre" element={<RequireGm />}>
               <Route path="jogadores" element={<PlayersPage />} />
+              <Route path="confidentes" element={<ConfidantsPage />} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />
           </Route>
