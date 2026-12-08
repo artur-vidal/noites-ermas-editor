@@ -63,7 +63,9 @@ select is((select count(*)::int from public.characters where id = '00000000-0000
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 
-select is((select count(*)::int from public.characters), 2, 'GM sees every character');
+select is((select count(*)::int from public.characters
+  where id in ('00000000-0000-0000-0000-00000000aaaa', '00000000-0000-0000-0000-00000000bbbb')),
+  2, 'GM sees every character');
 update public.characters set data = '{"gm":true}' where id = '00000000-0000-0000-0000-00000000bbbb';
 select is((select data from public.characters where id = '00000000-0000-0000-0000-00000000bbbb'),
   '{"gm":true}'::jsonb, 'GM can edit any character');

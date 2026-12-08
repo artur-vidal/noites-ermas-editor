@@ -63,7 +63,9 @@ select is((select old_value from public.character_log where path = '{bio}'), nul
   'the merged entry keeps the original old value');
 select is((select new_value from public.character_log where path = '{bio}'), '"Olá!"'::jsonb,
   'and the latest new value');
-select is((select count(*)::int from public.character_log), 4, 'GM reads the full history (name, VIT, AGI, bio)');
+select is((select count(*)::int from public.character_log
+  where character_id = '00000000-0000-0000-0000-00000000aaaa'),
+  4, 'GM reads the full history (name, VIT, AGI, bio)');
 
 select lives_ok(
   $$select public.patch_character('00000000-0000-0000-0000-00000000bbbb', '[{"path":["gm"],"value":true}]')$$,
