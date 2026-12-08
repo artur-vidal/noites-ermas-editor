@@ -75,6 +75,8 @@ export async function resetPlayerSheet() {
     headers,
     body: JSON.stringify({ data: {}, name: 'Ficha da Ana' }),
   });
+  // GM list changes removed.
+  await fetch(`${url}/rest/v1/list_items?kind=neq.__none__`, { method: 'DELETE', headers });
   // Shared confidants back to empty.
   await fetch(`${url}/rest/v1/confidants?arcana=gte.0`, {
     method: 'PATCH',

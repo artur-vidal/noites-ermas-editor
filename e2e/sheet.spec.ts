@@ -47,14 +47,14 @@ test('player and GM edit the same sheet in real time', async ({ browser }) => {
   // Different fields edited at the same time both survive.
   await gm.getByRole('link', { name: 'Combate', exact: true }).click();
   await ana.getByLabel('Jogador').fill('Ana');
-  await gm.getByLabel('Condições e notas').fill('Envenenado');
+  await gm.getByLabel('Notas de combate').fill('Envenenado');
   await saved(ana);
   await saved(gm);
   await ana.reload();
   await expect(ana.getByLabel('Jogador')).toHaveValue('Ana');
   await expect(ana.getByLabel('PV atuais')).toHaveValue('12');
   await ana.getByRole('link', { name: 'Combate', exact: true }).click();
-  await expect(ana.getByLabel('Condições e notas')).toHaveValue('Envenenado');
+  await expect(ana.getByLabel('Notas de combate')).toHaveValue('Envenenado');
 });
 
 test('personas, spells and inventory persist', async ({ browser }) => {
@@ -197,4 +197,107 @@ test('confidants are shared: the GM edits on the GM page, players see them live'
   // Relationships stay per character and editable by the player.
   await ana.getByLabel('Fama').fill('Conhecida na escola');
   await saved(ana);
+});
+
+test('level goes up automatically from EXP and shows the gains', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+
+  await ana.getByLabel('Vitalidade base').fill('3');
+  await ana.getByRole('link', { name: 'Informações' }).click();
+  await ana.getByLabel('EXP', { exact: true }).fill('4500');
+  await expect(ana.getByText('próximo nível com 6.300 EXP')).toBeVisible();
+
+  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await expect(ana.getByLabel('Nível', { exact: true })).toHaveAttribute('placeholder', '6');
+  await expect(ana.getByLabel('PV máximos')).toHaveAttribute('placeholder', String(25 + 8 * 6));
+  const notice = ana.getByRole('status', { name: 'Subida de nível' });
+  await expect(notice).toContainText('+7 ponto(s) de Habilidade Social');
+  await expect(notice).toContainText('+2 ponto(s) de Habilidade de Combate');
+  await notice.getByRole('button', { name: 'Entendi' }).click();
+  await expect(notice).toHaveCount(0);
+
+  // Unspent points are flagged (3 of 20 combat points spent).
+  await expect(ana.getByRole('region', { name: 'Avisos de regra' })).toContainText(
+    'Faltam distribuir 17 ponto(s) de combate',
+  );
+});
+
+test('statuses change dice and the GM can add custom ones', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  const gm = await login(browser, E2E_USERS.gm);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('Agilidade base').fill('4');
+  await ana.getByLabel('Força base').fill('3');
+
+  // Book status: Medo lowers the dodge die.
+  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await ana.getByLabel('Status', { exact: true }).selectOption('medo');
+  await ana.getByRole('button', { name: 'Aplicar' }).click();
+  await expect(ana.getByText('Esquiva 4d4')).toBeVisible();
+  await ana.getByLabel('Ativa: Medo').uncheck();
+  await expect(ana.getByText('Esquiva 4d6')).toBeVisible();
+
+  // The GM creates "Exausto" (−1 FOR) in Listas; it shows up for the player live.
+  await gm.getByRole('link', { name: 'Listas' }).click();
+  await gm.getByRole('tab', { name: 'Status' }).click();
+  await gm.getByLabel('Nome').fill('Exausto');
+  await gm.locator('.fx-field', { hasText: 'FOR' }).locator('input').fill('-1');
+  await gm.getByRole('button', { name: 'Adicionar' }).click();
+  await expect(gm.getByRole('cell', { name: 'Exausto Mesa' })).toBeVisible();
+
+  await ana.getByLabel('Status', { exact: true }).selectOption({ label: 'Exausto' });
+  await ana.getByRole('button', { name: 'Aplicar' }).click();
+  await expect(ana.getByLabel('Total FOR')).toContainText('2');
+
+  // Hiding a book status removes it from the player's picker.
+  await gm
+    .getByRole('row', { name: /Charme/ })
+    .getByRole('button', { name: 'Esconder' })
+    .click();
+  await expect(
+    ana.getByLabel('Status', { exact: true }).locator('option', { hasText: 'Charme' }),
+  ).toHaveCount(0);
+});
+
+test('casting spends uses, then Energy equal to the Grau', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('Energia atual').fill('5');
+
+  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await ana.getByRole('button', { name: '+ Adicionar magia' }).click();
+  await ana.getByLabel('Magia 1', { exact: true }).fill('Agilao');
+  await ana.getByLabel('Grau').fill('II');
+  await ana.getByLabel('Usos atuais').fill('1');
+
+  await ana.getByRole('button', { name: 'Conjurar Agilao' }).click();
+  await expect(ana.getByLabel('Usos atuais')).toHaveValue('0');
+
+  ana.once('dialog', (dialog) => void dialog.accept());
+  await ana.getByRole('button', { name: 'Conjurar Agilao' }).click();
+  await expect(
+    ana.getByRole('status').filter({ hasText: 'conjurada com 2 de Energia' }),
+  ).toBeVisible();
+  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await expect(ana.getByLabel('Energia atual')).toHaveValue('3');
+});
+
+test('work income comes from the job skill Grau', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('Charme pontos').fill('30');
+  await expect(ana.getByLabel('Charme título')).toHaveAttribute('placeholder', 'Suave');
+
+  await ana.getByRole('link', { name: 'Informações' }).click();
+  await ana.getByLabel('Ocupação / Trabalho').fill('Café');
+  await ana.getByLabel('Perícia (Habilidade Social)').selectOption('charme');
+  await expect(ana.getByLabel('PR / Bloco')).toHaveAttribute('placeholder', '2');
+  await ana.getByLabel('Seg').fill('2');
+  await ana.getByLabel('Ter').fill('1');
+  await expect(ana.getByText('Renda da semana: 6 PR')).toBeVisible();
 });
