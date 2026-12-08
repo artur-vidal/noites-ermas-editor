@@ -16,7 +16,7 @@ describe('derive with buffs', () => {
     const sheet = normalizeSheet({ ficha: { combate: { FOR: { base: 3 } } } });
     sheet.ficha.buffs = [buff('FOR', 2), buff('FOR', -1), buff('FOR', 5, false), buff('AGI', 1)];
     const d = derive(sheet);
-    expect(d.attr.FOR).toEqual({ base: 3, buffs: 1, persona: 0, total: 4 });
+    expect(d.attr.FOR).toMatchObject({ base: 3, buffs: 1, persona: 0, total: 4 });
     expect(d.attr.AGI.total).toBe(1);
     expect(d.buffTotals).toEqual({ FOR: 1, AGI: 1 });
   });
@@ -79,5 +79,119 @@ describe('dice formatting', () => {
     expect(withModifier('1d12', 2)).toBe('1d12 + 2');
     expect(withModifier('1d12', -1)).toBe('1d12 − 1');
     expect(withModifier('1d12', 0)).toBe('1d12');
+  });
+});
+
+describe('phase 3 rules', () => {
+  const st = (key: string) => ({ id: key, key, nome: key, ativo: true, rodadas: null });
+
+  it('levels up automatically from EXP, unless the level was set by hand', () => {
+    const sheet = normalizeSheet({ informacoes: { progresso: { exp: 4500 } } });
+    expect(derive(sheet)).toMatchObject({ level: 6, levelFromExp: 6, levelIsManual: false });
+    sheet.ficha.identidade.nivel = 2;
+    expect(derive(sheet)).toMatchObject({ level: 2, levelIsManual: true });
+  });
+
+  it('knows how many points should be spent by this level', () => {
+    const sheet = normalizeSheet({ informacoes: { progresso: { exp: 4500 } } });
+    const d = derive(sheet);
+    expect(d.points).toEqual({
+      combatExpected: 18 + 2,
+      combatSpent: 0,
+      socialExpected: 7 + 7,
+      socialSpent: 0,
+      feats: 3,
+    });
+  });
+
+  it('warns about unspent points and creation limits', () => {
+    const sheet = normalizeSheet({
+      ficha: { combate: { FOR: { base: 6 }, TEC: { base: 3 } } },
+    });
+    const w = derive(sheet).warnings;
+    expect(w.some((x) => x.includes('Força 6'))).toBe(true);
+    expect(w.some((x) => x.includes('Faltam distribuir 9 ponto(s) de combate'))).toBe(true);
+  });
+
+  it('applies Disciplina I (+10 PV, +1 Energia) and Disciplina II (+2 RD with armor)', () => {
+    const sheet = normalizeSheet({
+      ficha: {
+        combate: { VIT: { base: 3 } },
+        social: { disciplina: { pontos: 15 } },
+        vitais: { reducaoDano: 1 },
+        equipamento: { armadura: { nome: 'Colete' } },
+      },
+    });
+    const d = derive(sheet);
+    expect(d.pvMaxAuto).toBe(25 + (5 + 3) * 1 + 10);
+    expect(d.energiaMaxAuto).toBe(3 + 0 + 1);
+    expect(d.reducaoDano).toBe(3);
+  });
+
+  it('gives the social title for the current Grau', () => {
+    const sheet = normalizeSheet({ ficha: { social: { coragem: { pontos: 80 } } } });
+    expect(derive(sheet).social.coragem.title).toBe('Fodão');
+  });
+
+  it('penalizes VIT and AGI for negative Energy', () => {
+    const sheet = normalizeSheet({
+      ficha: { combate: { VIT: { base: 2 }, AGI: { base: 3 } }, vitais: { energiaAtual: -4 } },
+    });
+    const d = derive(sheet);
+    expect(d.energyPenalty).toBe(2);
+    expect(d.attr.VIT.total).toBe(0);
+    expect(d.attr.AGI.total).toBe(1);
+    expect(d.passedOut).toBe(true);
+  });
+
+  it('applies status effects to dice and movement', () => {
+    const sheet = normalizeSheet({
+      ficha: { combate: { TEC: { base: 3 }, AGI: { base: 4 } }, vitais: { pvAtual: 30 } },
+    });
+    sheet.ficha.status = [st('medo'), st('lento'), st('veneno')];
+    const d = derive(sheet);
+    expect(d.esquiva).toEqual({ count: 4, die: 'd4', blocked: false });
+    expect(d.acerto).toEqual({ count: 2, die: 'd6', blocked: false });
+    expect(d.movimento).toBe(Math.floor(7 * 0.5));
+    expect(d.danoPorTurno).toBe(Math.ceil(d.pvMax * 0.2));
+
+    sheet.ficha.status = [st('choque'), st('derrubado')];
+    expect(derive(sheet).esquiva).toMatchObject({ blocked: true, count: 1 });
+  });
+
+  it('ignores inactive or unknown statuses', () => {
+    const sheet = normalizeSheet({ ficha: { combate: { AGI: { base: 4 } } } });
+    sheet.ficha.status = [{ ...st('medo'), ativo: false }, st('nao-existe')];
+    expect(derive(sheet).esquiva.die).toBe('d6');
+  });
+
+  it('computes work pay from the job skill Grau, and academic welfare without a job', () => {
+    const sheet = normalizeSheet({
+      ficha: { social: { charme: { pontos: 30 } } },
+      informacoes: {
+        progresso: { trabalho: 'Café', pericia: 'charme', blocos: { seg: 2, ter: 2 } },
+      },
+    });
+    const w = derive(sheet).work;
+    expect(w).toMatchObject({ skill: 'charme', rateAuto: 2, rate: 2, blocks: 4, weekly: 8 });
+    expect(w.welfare).toBeNull();
+
+    sheet.informacoes.progresso.trabalho = '';
+    expect(derive(sheet).work.welfare).toBe(1.25);
+  });
+
+  it('adds buffs to PV máx., Redução de dano, Iniciativa and Movimento', () => {
+    const sheet = normalizeSheet({ ficha: { combate: { AGI: { base: 2 } } } });
+    sheet.ficha.buffs = [
+      buff('pvMax', 5),
+      buff('reducaoDano', 2),
+      buff('iniciativa', 1),
+      buff('movimento', 2),
+    ];
+    const d = derive(sheet);
+    expect(d.pvMaxAuto).toBe(25 + 5 + 5);
+    expect(d.reducaoDano).toBe(2);
+    expect(d.iniciativa).toBe(3);
+    expect(d.movimento).toBe(7);
   });
 });

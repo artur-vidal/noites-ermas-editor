@@ -34,6 +34,11 @@ export type SocialSkill = (typeof SOCIAL_SKILLS)[number]['key'];
 export const BUFF_TARGETS = [
   ...COMBAT_ATTRS.map((a) => ({ key: a.key, label: `${a.label} (${a.key})`, group: 'Combate' })),
   ...SOCIAL_SKILLS.map((s) => ({ key: s.key, label: `${s.label} (Grau)`, group: 'Social' })),
+  { key: 'pvMax', label: 'PV máximo', group: 'Outros' },
+  { key: 'energiaMax', label: 'Energia máxima', group: 'Outros' },
+  { key: 'reducaoDano', label: 'Redução de dano', group: 'Outros' },
+  { key: 'iniciativa', label: 'Iniciativa', group: 'Outros' },
+  { key: 'movimento', label: 'Movimento', group: 'Outros' },
 ] as const;
 export type BuffTarget = (typeof BUFF_TARGETS)[number]['key'];
 
@@ -244,6 +249,17 @@ export interface Persona {
  * A temporary modifier. `id` is stable so later features (GM-applied buffs, automatic
  * expiry per round) can refer to a specific buff.
  */
+/** An active status affliction. `key` points to a status definition (book or table). */
+export interface StatusEntry {
+  id: string;
+  key: string;
+  /** Name kept for display if the definition is later removed. */
+  nome: string;
+  ativo: boolean;
+  /** Rounds remaining; null = until removed. */
+  rodadas: Num;
+}
+
 export interface Buff {
   id: string;
   nome: string;
@@ -271,6 +287,7 @@ export interface Sheet {
     };
     combate: Record<CombatAttr, { base: Num }>;
     buffs: Buff[];
+    status: StatusEntry[];
     equipamento: {
       arma: Weapon;
       armadura: { nome: string; reducao: string; efeito: string };
@@ -288,6 +305,8 @@ export interface Sheet {
     condicoes: string;
     social: Record<SocialSkill, { pontos: Num; titulo: string }>;
     personaAtiva: number | null;
+    /** Last level whose gains the player has seen (for the level-up notice). */
+    nivelVisto: Num;
   };
   informacoes: {
     progresso: {
@@ -295,6 +314,7 @@ export interface Sheet {
       pr: Num;
       prPorBloco: Num;
       trabalho: string;
+      /** Social skill key the job uses (sets PR per block). */
       pericia: string;
       blocos: Record<(typeof WEEKDAYS)[number]['key'], Num>;
       talentos: Record<string, string>; // "2".."20"
@@ -364,6 +384,10 @@ export function emptyPersona(): Persona {
   };
 }
 
+export function newStatus(key: string, nome: string): StatusEntry {
+  return { id: crypto.randomUUID(), key, nome, ativo: true, rodadas: null };
+}
+
 export function newBuff(alvo: string, valor: Num, nome = ''): Buff {
   return { id: crypto.randomUUID(), nome, alvo, valor, ativo: true, duracao: null };
 }
@@ -375,9 +399,18 @@ export function emptyItem(): Item {
 export function emptySheet(): Sheet {
   return {
     ficha: {
-      identidade: { personagem: '', jogador: '', classe: '', arcana: '', nivel: 1, retrato: null },
+      // nivel null = automatic from EXP
+      identidade: {
+        personagem: '',
+        jogador: '',
+        classe: '',
+        arcana: '',
+        nivel: null,
+        retrato: null,
+      },
       combate: record(combatKeys, () => ({ base: null })),
       buffs: [],
+      status: [],
       equipamento: {
         arma: weapon(),
         armadura: { nome: '', reducao: '', efeito: '' },
@@ -395,6 +428,7 @@ export function emptySheet(): Sheet {
       condicoes: '',
       social: record(socialKeys, () => ({ pontos: null, titulo: '' })),
       personaAtiva: 0,
+      nivelVisto: null,
     },
     informacoes: {
       progresso: {
@@ -476,6 +510,12 @@ export function normalizeSheet(stored: unknown): Sheet {
       ),
     )
     .map((b) => ({ ...b, ativo: Boolean(b.ativo) }));
+
+  sheet.ficha.status = sheet.ficha.status
+    .map((st) =>
+      mergeDefaults<StatusEntry>({ id: '', key: '', nome: '', ativo: true, rodadas: null }, st),
+    )
+    .map((st) => ({ ...st, ativo: Boolean(st.ativo) }));
 
   sheet.informacoes.inventario.itens = sheet.informacoes.inventario.itens.map((it) =>
     mergeDefaults(emptyItem(), it),
