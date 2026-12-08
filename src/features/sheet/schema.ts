@@ -309,7 +309,6 @@ export interface Sheet {
       notas: string;
     };
     vinculos: {
-      confidentes: { nome: string; rank: Num }[]; // index = Arcana number (0–21)
       relacionamento: string;
       fama: string;
       aliados: string;
@@ -422,7 +421,6 @@ export function emptySheet(): Sheet {
         notas: '',
       },
       vinculos: {
-        confidentes: ARCANAS.map(() => ({ nome: '', rank: null })),
         relacionamento: '',
         fama: '',
         aliados: '',
@@ -480,11 +478,6 @@ export function normalizeSheet(stored: unknown): Sheet {
     string,
     string,
   ];
-
-  const conf = sheet.informacoes.vinculos.confidentes;
-  sheet.informacoes.vinculos.confidentes = ARCANAS.map((_, i) =>
-    mergeDefaults({ nome: '', rank: null as Num }, conf[i]),
-  );
 
   sheet.ficha.buffs = sheet.ficha.buffs
     .map((b) =>

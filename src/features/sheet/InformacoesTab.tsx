@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { ConfidantsCard } from '../campaign/ConfidantsCard';
 import { useSheetActions, useSheetSnapshot } from './context';
 import { NumberField, TextArea, TextField } from './fields';
 import { PageHeader } from './PageHeader';
-import { ARCANAS, BIO_SECTIONS, emptyItem, TALENT_LEVELS, WEEKDAYS } from './schema';
+import { BIO_SECTIONS, emptyItem, TALENT_LEVELS, WEEKDAYS } from './schema';
 
 const SUBTABS = [
   { key: 'progresso', label: 'Progresso' },
@@ -235,55 +236,9 @@ function Inventario() {
 const V = ['informacoes', 'vinculos'];
 
 function Vinculos() {
-  const half = Math.ceil(ARCANAS.length / 2);
-  const columns = [ARCANAS.slice(0, half), ARCANAS.slice(half)];
   return (
     <>
-      <section className="card">
-        <div>
-          <h2 className="card-title">Confidentes</h2>
-          <p className="hint">Um confidente por arcano.</p>
-        </div>
-        <div className="confidants">
-          {columns.map((col, c) => (
-            <table key={c} className="table">
-              <thead>
-                <tr>
-                  <th>Arcano</th>
-                  <th>Confidente</th>
-                  <th>Rank</th>
-                </tr>
-              </thead>
-              <tbody>
-                {col.map((arcana, j) => {
-                  const i = c * half + j;
-                  const [num, name] = arcana.split(' · ');
-                  return (
-                    <tr key={arcana}>
-                      <th scope="row" className="arcana-cell">
-                        <span className="arcana-num">{num}</span> {name}
-                      </th>
-                      <td>
-                        <TextField
-                          path={[...V, 'confidentes', String(i), 'nome']}
-                          srLabel={`Confidente de ${name}`}
-                        />
-                      </td>
-                      <td className="cell-num">
-                        <NumberField
-                          path={[...V, 'confidentes', String(i), 'rank']}
-                          srLabel={`Rank de ${name}`}
-                          inputClassName="input-sm"
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          ))}
-        </div>
-      </section>
+      <ConfidantsCard />
       <section className="card">
         <h2 className="card-title">Relações</h2>
         <div className="row-wrap">

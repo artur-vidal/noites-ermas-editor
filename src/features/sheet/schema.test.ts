@@ -25,13 +25,8 @@ describe('normalizeSheet', () => {
     expect(sheet.ficha.aspectos).toEqual(['', '', '', '']);
   });
 
-  it('always has 22 confidants and 3 Portas da Morte markers', () => {
-    const sheet = normalizeSheet({
-      informacoes: { vinculos: { confidentes: [{ nome: 'Igor', rank: 3 }] } },
-      ficha: { vitais: { marcadores: [true] } },
-    });
-    expect(sheet.informacoes.vinculos.confidentes).toHaveLength(22);
-    expect(sheet.informacoes.vinculos.confidentes[0]).toEqual({ nome: 'Igor', rank: 3 });
+  it('always has 3 Portas da Morte markers', () => {
+    const sheet = normalizeSheet({ ficha: { vitais: { marcadores: [true] } } });
     expect(sheet.ficha.vitais.marcadores).toEqual([true, false, false]);
   });
 
