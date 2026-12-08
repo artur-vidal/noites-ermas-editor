@@ -20,9 +20,9 @@ describe('normalizeSheet', () => {
   });
 
   it('ignores values of the wrong kind', () => {
-    const sheet = normalizeSheet({ ficha: { identidade: 'oops', aspectos: 'x' } });
+    const sheet = normalizeSheet({ ficha: { identidade: 'oops', buffs: 'x' } });
     expect(sheet.ficha.identidade.personagem).toBe('');
-    expect(sheet.ficha.aspectos).toEqual(['', '', '', '']);
+    expect(sheet.ficha.buffs).toEqual([]);
   });
 
   it('always has 3 Portas da Morte markers', () => {

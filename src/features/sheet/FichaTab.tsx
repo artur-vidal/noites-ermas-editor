@@ -197,11 +197,6 @@ export function FichaTab() {
                 placeholder={`/ ${d.attr.SOR.total}`}
                 style={{ flex: '1 1 90px' }}
               />
-              <NumberField
-                path={['ficha', 'vitais', 'pontosAspecto']}
-                label="Pts. Aspecto"
-                style={{ flex: '1 1 90px' }}
-              />
             </div>
             <div>
               <span className="label">Marcadores · Portas da Morte</span>
@@ -220,20 +215,6 @@ export function FichaTab() {
                   {d.attr.VIT.total}), perca um marcador.
                 </p>
               )}
-            </div>
-          </section>
-
-          <section className="card">
-            <h2 className="card-title">Aspectos livres</h2>
-            <div className="stack">
-              {[0, 1, 2, 3].map((i) => (
-                <TextField
-                  key={i}
-                  path={['ficha', 'aspectos', String(i)]}
-                  srLabel={`Aspecto ${i + 1}`}
-                  placeholder={`Aspecto ${i + 1}`}
-                />
-              ))}
             </div>
           </section>
         </div>

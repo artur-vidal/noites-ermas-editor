@@ -283,11 +283,9 @@ export interface Sheet {
       energiaMax: Num; // null = automatic
       reducaoDano: Num;
       cargasSorte: Num;
-      pontosAspecto: Num;
       marcadores: [boolean, boolean, boolean];
     };
     condicoes: string;
-    aspectos: [string, string, string, string];
     social: Record<SocialSkill, { pontos: Num; titulo: string }>;
     personaAtiva: number | null;
   };
@@ -392,11 +390,9 @@ export function emptySheet(): Sheet {
         energiaMax: null,
         reducaoDano: null,
         cargasSorte: null,
-        pontosAspecto: 4,
         marcadores: [false, false, false],
       },
       condicoes: '',
-      aspectos: ['', '', '', ''],
       social: record(socialKeys, () => ({ pontos: null, titulo: '' })),
       personaAtiva: 0,
     },
@@ -470,13 +466,6 @@ export function normalizeSheet(stored: unknown): Sheet {
     boolean,
     boolean,
     boolean,
-  ];
-  const asp = sheet.ficha.aspectos;
-  sheet.ficha.aspectos = [0, 1, 2, 3].map((i) => (typeof asp[i] === 'string' ? asp[i] : '')) as [
-    string,
-    string,
-    string,
-    string,
   ];
 
   sheet.ficha.buffs = sheet.ficha.buffs
