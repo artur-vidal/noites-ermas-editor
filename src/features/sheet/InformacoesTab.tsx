@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { ConfidantsCard } from '../campaign/ConfidantsCard';
-import { useSheetActions, useSheetSnapshot } from './context';
-import { NumberField, TextArea, TextField } from './fields';
+import { useDerived, useSheetActions, useSheetSnapshot } from './context';
+import { FEAT_LEVELS } from '../../rules/tables';
+import { NumberField, SelectField, TextArea, TextField } from './fields';
 import { PageHeader } from './PageHeader';
-import { BIO_SECTIONS, emptyItem, TALENT_LEVELS, WEEKDAYS } from './schema';
+import { BIO_SECTIONS, SOCIAL_SKILLS, emptyItem, WEEKDAYS } from './schema';
 
 const SUBTABS = [
   { key: 'progresso', label: 'Progresso' },
@@ -45,9 +46,13 @@ export function InformacoesTab() {
 
 const P = ['informacoes', 'progresso'];
 
+const fmtPR = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+
 function Progresso() {
   const { sheet } = useSheetSnapshot();
-  const level = sheet.ficha.identidade.nivel ?? 1;
+  const d = useDerived();
+  const level = d.level;
+  const w = d.work;
   return (
     <div className="cols">
       <div className="col col-main">
@@ -60,12 +65,14 @@ function Progresso() {
               label="PR (Pontos de Recurso)"
               style={{ flex: '1 1 120px' }}
             />
-            <NumberField
-              path={[...P, 'prPorBloco']}
-              label="PR / Bloco"
-              style={{ flex: '1 1 120px' }}
-            />
           </div>
+          <p className="hint">
+            Nível {level}
+            {d.levelIsManual && ' (definido à mão)'}
+            {d.nextLevelExp !== null
+              ? ` · próximo nível com ${d.nextLevelExp.toLocaleString('pt-BR')} EXP`
+              : ' · nível máximo'}
+          </p>
         </section>
 
         <section className="card">
@@ -79,7 +86,18 @@ function Progresso() {
               label="Ocupação / Trabalho"
               style={{ flex: '2 1 220px' }}
             />
-            <TextField path={[...P, 'pericia']} label="Perícia" style={{ flex: '1 1 160px' }} />
+            <SelectField
+              path={[...P, 'pericia']}
+              label="Perícia (Habilidade Social)"
+              options={SOCIAL_SKILLS.map((s) => ({ value: s.key, label: s.label }))}
+              style={{ flex: '1 1 160px' }}
+            />
+            <NumberField
+              path={[...P, 'prPorBloco']}
+              label="PR / Bloco"
+              auto={w.rateAuto ?? undefined}
+              style={{ flex: '0 1 110px' }}
+            />
           </div>
           <div>
             <span className="label">Blocos trabalhados</span>
@@ -94,6 +112,28 @@ function Progresso() {
               ))}
             </div>
           </div>
+          <div className="income">
+            {w.weekly !== null && (
+              <p>
+                Renda da semana: <strong>{fmtPR(w.weekly)} PR</strong> ({w.blocks} bloco(s) ×{' '}
+                {fmtPR(w.rate ?? 0)})
+              </p>
+            )}
+            {w.welfare !== null && (
+              <p>
+                Sem trabalho: Bolsa Acadêmica de <strong>{fmtPR(w.welfare)} PR/semana</strong>{' '}
+                (Graus de Conhecimento + Disciplina)
+              </p>
+            )}
+            {w.skill === null && sheet.informacoes.progresso.trabalho.trim() !== '' && (
+              <p className="hint">Escolha a perícia do trabalho para calcular o PR por bloco.</p>
+            )}
+            {w.warnings.map((x) => (
+              <p key={x} className="hint warn-text">
+                {x}
+              </p>
+            ))}
+          </div>
         </section>
       </div>
 
@@ -104,7 +144,7 @@ function Progresso() {
             <p className="hint">Um talento a cada dois níveis, mais os extras.</p>
           </div>
           <div className="stack">
-            {TALENT_LEVELS.map((l) => (
+            {FEAT_LEVELS.map((l) => (
               <div key={l} className={`talent ${l > level ? 'is-locked' : ''}`}>
                 <span className="talent-level">Nv. {l}</span>
                 <TextField path={[...P, 'talentos', String(l)]} srLabel={`Talento do nível ${l}`} />

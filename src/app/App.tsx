@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router';
+import { GameListsProvider } from '../features/campaign/GameListsProvider';
 import { ConfidantsPage } from '../features/gm/ConfidantsPage';
+import { ListsPage } from '../features/gm/ListsPage';
 import { PlayersPage } from '../features/gm/PlayersPage';
 import { MySheetRedirect, SheetPage } from '../features/sheet/SheetPage';
 import { AccountPage } from './AccountPage';
@@ -13,22 +15,25 @@ import { Shell } from './Shell';
 export function App() {
   return (
     <AuthProvider>
-      <Routes>
-        <Route path="/entrar" element={<LoginPage />} />
-        <Route element={<RequireAuth />}>
-          <Route element={<Shell />}>
-            <Route index element={<HomePage />} />
-            <Route path="ficha" element={<MySheetRedirect />} />
-            <Route path="ficha/:id/:tab?" element={<SheetPage />} />
-            <Route path="conta" element={<AccountPage />} />
-            <Route path="mestre" element={<RequireGm />}>
-              <Route path="jogadores" element={<PlayersPage />} />
-              <Route path="confidentes" element={<ConfidantsPage />} />
+      <GameListsProvider>
+        <Routes>
+          <Route path="/entrar" element={<LoginPage />} />
+          <Route element={<RequireAuth />}>
+            <Route element={<Shell />}>
+              <Route index element={<HomePage />} />
+              <Route path="ficha" element={<MySheetRedirect />} />
+              <Route path="ficha/:id/:tab?" element={<SheetPage />} />
+              <Route path="conta" element={<AccountPage />} />
+              <Route path="mestre" element={<RequireGm />}>
+                <Route path="jogadores" element={<PlayersPage />} />
+                <Route path="confidentes" element={<ConfidantsPage />} />
+                <Route path="listas" element={<ListsPage />} />
+              </Route>
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
-            <Route path="*" element={<NotFoundPage />} />
           </Route>
-        </Route>
-      </Routes>
+        </Routes>
+      </GameListsProvider>
     </AuthProvider>
   );
 }

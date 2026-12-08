@@ -1,15 +1,22 @@
 import { useState } from 'react';
-import { useSheetActions, useSheetSnapshot } from './context';
+import {
+  isBonusLevel,
+  parseTier,
+  PERSONA_LEVEL_BONUSES,
+  personaWarnings,
+} from '../../rules/persona';
+import { useGameLists } from '../campaign/gameListsContext';
+import { useDerived, useSheetActions, useSheetSnapshot } from './context';
 import { ComboField, NumberField, SelectField, TextArea, TextField } from './fields';
+import { ElementIcon } from './ElementIcon';
+import { RESISTANCE_ICONS } from './elements';
 import { ImageDrop } from './ImageDrop';
 import { PageHeader } from './PageHeader';
 import {
   ARCANAS,
-  classInfo,
   COMBAT_ATTRS,
   emptyPersona,
   emptySpell,
-  PERSONA_TYPES,
   RESISTANCE_KEYS,
   RESISTANCE_VALUES,
   SOCIAL_SKILLS,
@@ -23,7 +30,8 @@ export function PersonaTab({ characterId }: { characterId: string }) {
   const personas = sheet.personas;
   const active = sheet.ficha.personaAtiva;
   const current = Math.min(selected, Math.max(0, personas.length - 1));
-  const cls = classInfo(sheet.ficha.identidade.classe);
+  const lists = useGameLists();
+  const cls = lists.all.classes.find((c) => c.name === sheet.ficha.identidade.classe) ?? null;
   const overLimit = cls?.maxPersonas != null && personas.length > cls.maxPersonas;
 
   function add() {
@@ -99,6 +107,7 @@ export function PersonaTab({ characterId }: { characterId: string }) {
             persona={personas[current]}
             characterId={characterId}
             isActive={active === current}
+            className={sheet.ficha.identidade.classe}
             onActivate={() => set(['ficha', 'personaAtiva'], current)}
             onRemove={() => remove(current)}
           />
@@ -117,6 +126,7 @@ function PersonaEditor({
   persona,
   characterId,
   isActive,
+  className,
   onActivate,
   onRemove,
 }: {
@@ -124,11 +134,22 @@ function PersonaEditor({
   persona: Persona;
   characterId: string;
   isActive: boolean;
+  className: string;
   onActivate: () => void;
   onRemove: () => void;
 }) {
   const { set } = useSheetActions();
   const base = ['personas', String(index)];
+
+  const lists = useGameLists();
+  const typeChoices = [
+    ...lists.types,
+    ...persona.tipos
+      .filter((t) => !lists.types.some((x) => x.name === t))
+      .map((t) => ({ key: t, name: t, icon: undefined, source: 'mesa' as const, hidden: true })),
+  ];
+  const warnings = personaWarnings(persona, className);
+  const level = persona.nivel ?? 0;
 
   function toggleType(type: string) {
     const next = persona.tipos.includes(type)
@@ -192,23 +213,33 @@ function PersonaEditor({
         <div>
           <span className="label">Tipos</span>
           <div className="chips">
-            {PERSONA_TYPES.map((t) => (
+            {typeChoices.map((t) => (
               <button
-                key={t}
+                key={t.name}
                 type="button"
-                className={`chip ${persona.tipos.includes(t) ? 'on' : ''}`}
-                aria-pressed={persona.tipos.includes(t)}
-                onClick={() => toggleType(t)}
+                className={`chip ${persona.tipos.includes(t.name) ? 'on' : ''}`}
+                aria-pressed={persona.tipos.includes(t.name)}
+                onClick={() => toggleType(t.name)}
               >
-                {t}
+                <ElementIcon icon={t.icon} label={t.name} showLabel />
               </button>
             ))}
           </div>
-          {persona.tipos.length > 3 && (
-            <p className="hint warn-text">Mais de 3 Tipos (só Emergentes podem ter 4 no início).</p>
-          )}
         </div>
         <TextArea path={[...base, 'habilidadeNatural']} label="Habilidade natural" rows={2} />
+        <p className="hint">
+          Cada nível da Persona dá +1 PM.
+          {isBonusLevel(level)
+            ? ` Nível ${level} é de bônus: escolha um — ${PERSONA_LEVEL_BONUSES.join('; ')}.`
+            : ' A cada 3 níveis ela ganha também um bônus à escolha.'}
+        </p>
+        {warnings.length > 0 && (
+          <ul className="warn-list" aria-label="Avisos da Persona">
+            {warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="card">
@@ -218,7 +249,7 @@ function PersonaEditor({
             <SelectField
               key={key}
               path={[...base, 'resistencias', key]}
-              label={label}
+              label={<ElementIcon icon={RESISTANCE_ICONS[key]} label={label} showLabel />}
               options={RESISTANCE_VALUES.filter(Boolean)}
               className={`res-edit res-${persona.resistencias[key] || 'none'}`}
             />
@@ -269,6 +300,38 @@ function PersonaEditor({
 
 function SpellsCard({ base, persona }: { base: string[]; persona: Persona }) {
   const { set } = useSheetActions();
+  const { sheet } = useSheetSnapshot();
+  const d = useDerived();
+  const typeNames = useGameLists().types.map((t) => t.name);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  /** Spend a use; with none left, cast by paying Energy equal to the spell's Grau. */
+  function cast(i: number) {
+    const m = magias[i];
+    if (!m) return;
+    const name = m.nome || `Magia ${i + 1}`;
+    if ((m.usosAtual ?? 0) > 0) {
+      set([...base, 'magias', String(i), 'usosAtual'], (m.usosAtual ?? 0) - 1);
+      setNotice(`${name}: 1 uso gasto.`);
+      return;
+    }
+    const tier = parseTier(m.grau);
+    if (tier === null) {
+      setNotice(`${name}: sem usos, e o Grau não foi preenchido para calcular a Energia.`);
+      return;
+    }
+    const energia = sheet.ficha.vitais.energiaAtual ?? d.energiaMax;
+    if (
+      !window.confirm(
+        `${name} está sem usos. Gastar ${tier} de Energia (${energia} → ${energia - tier})?`,
+      )
+    ) {
+      return;
+    }
+    set(['ficha', 'vitais', 'energiaAtual'], energia - tier);
+    setNotice(`${name}: conjurada com ${tier} de Energia.`);
+  }
+
   const magias = persona.magias;
 
   function remove(i: number) {
@@ -287,7 +350,15 @@ function SpellsCard({ base, persona }: { base: string[]; persona: Persona }) {
 
   return (
     <section className="card">
-      <h2 className="card-title">Magias</h2>
+      <div>
+        <h2 className="card-title">Magias</h2>
+        <p className="hint">Sem usos, conjurar custa Energia igual ao Grau da magia.</p>
+      </div>
+      {notice && (
+        <p className="form-notice" role="status">
+          {notice}
+        </p>
+      )}
       {magias.length === 0 && <p className="hint">Nenhuma magia ainda.</p>}
       <div className="spells">
         {magias.map((_, i) => {
@@ -315,7 +386,7 @@ function SpellsCard({ base, persona }: { base: string[]; persona: Persona }) {
                 <ComboField
                   path={[...p, 'tipo']}
                   label="Tipo"
-                  options={PERSONA_TYPES}
+                  options={typeNames}
                   style={{ flex: '1 1 110px' }}
                 />
                 <TextField path={[...p, 'categoria']} label="Cat." style={{ flex: '1 1 110px' }} />
@@ -323,6 +394,14 @@ function SpellsCard({ base, persona }: { base: string[]; persona: Persona }) {
               </div>
               <TextArea path={[...p, 'efeito']} label="Efeito" rows={2} />
               <div className="spell-uses">
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  aria-label={`Conjurar ${magias[i]?.nome || `magia ${i + 1}`}`}
+                  onClick={() => cast(i)}
+                >
+                  Conjurar
+                </button>
                 <span className="label">Usos</span>
                 <button
                   type="button"

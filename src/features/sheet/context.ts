@@ -1,5 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { SheetSnapshot, SheetSync } from './sync';
+import { useGameLists } from '../campaign/gameListsContext';
+import { derive, type Derived } from './derived';
 import { getAt, type Path } from './path';
 
 export const SheetContext = createContext<SheetSync | null>(null);
@@ -28,4 +30,11 @@ export function useSheetActions() {
     set: (path: Path, value: unknown, delay = 0) => sync.set(path, value, delay),
     flush: () => sync.flush(),
   };
+}
+
+/** Computed values for the current sheet, including the table's custom statuses. */
+export function useDerived(): Derived {
+  const { sheet } = useSheetSnapshot();
+  const { statuses } = useGameLists();
+  return derive(sheet, statuses);
 }

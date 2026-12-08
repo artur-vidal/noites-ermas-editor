@@ -6,7 +6,7 @@ Web app for the **Noites Ermas** campaign (_Grimório do Coração_). It has:
 - a GM dashboard
 - a music and cutscene player that the GM controls and that plays on every player's device
 
-Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; waiting for the group to try it. Decisions not confirmed yet are marked ⚠️ and listed in §9.
+Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; Phase 3 is deployed; class-specific support is being planned. Decisions not confirmed yet are marked ⚠️ and listed in §9.
 
 ---
 
@@ -178,10 +178,20 @@ Each phase ends with something your group can actually use. Every step is a Conv
 
 **Phase 3 — Rules automation**
 
-- `src/rules/` pure functions with Vitest tests: PV/Energia, Tier/Título, level from EXP, talent slots, Persona bonus totals, Persona slots by class, work income
-- Override mechanism for every calculated field
-- Fixed lists: classes, Arcanas, Types, resistance values, status conditions
-- Warnings (never hard blocks) for things like "18 pontos distribuídos?" or "Persona com mais de 3 Tipos"
+- ✅ Aspectos removed (cartão e Pts. de Aspecto)
+- ✅ Element icons for Types/resistances, served from the public `game-assets` bucket (uploaded from `private/` with `npm run assets:upload`; never committed)
+- ✅ Level goes up automatically from EXP (manual override + ↺), level-up notice with the gains, points-to-distribute and creation warnings
+- ✅ Social titles automatic per Grau (override + ↺); Disciplina I (+10 PV, +1 Energia) and II (+2 RD with armor) applied
+- ✅ Work: perícia = social skill → PR/bloco by Grau, weekly income, block limits; Bolsa Acadêmica without a job
+- ✅ Negative Energy: −1 VIT/AGI per 2 points, "desmaiado" at VIT 0
+- ✅ Spells: "Conjurar" spends a use, or Energy = Grau when out of uses
+- ✅ Persona: level hints (+1 PM/level, bonus every 3), warnings (Types limit, Fraco in own Type, skill bonus restriction)
+- ✅ Conditions card in Combate (book statuses with recovery %; numeric effects applied: dice, attributes, movement, damage/turn)
+- ✅ More buff targets: PV máx., Energia máx., Redução de dano, Iniciativa, Movimento
+- ✅ GM **Listas** page: book lists (classes, Types, statuses) + table items; hide book items; custom statuses with automatic effects
+- ✅ Tests: 104 unit, 43 database, 9 two-browser e2e
+- ✅ Deployed to production (2026-12-07): both migrations, the 15 icons and the site
+- ⏳ **Class-specific support (option B)** — to be planned together at the end of this phase (Supressor Modo Orguia, Sombra's own deck, Tocha's Pluma, Devil Summoner stock, Nahobino, Navi, Usuário Artificial, Emergente Spell Cards)
 - _Done when:_ changing VIT updates PV máx. everywhere live.
 
 **Phase 4 — GM dashboard**
