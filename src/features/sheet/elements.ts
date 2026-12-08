@@ -19,7 +19,8 @@ export type ElementIconKey =
   | 'ailment'
   | 'healing'
   | 'assist'
-  | 'passive';
+  | 'passive'
+  | 'intel';
 
 /** Persona Types (by name) → icon. Types without an icon show their name only. */
 export const TYPE_ICONS: Record<string, ElementIconKey> = {
@@ -38,6 +39,7 @@ export const TYPE_ICONS: Record<string, ElementIconKey> = {
   Debuff: 'assist',
   Cura: 'healing',
   Status: 'ailment',
+  Intel: 'intel',
   Passiva: 'passive',
 };
 
@@ -53,6 +55,7 @@ export const RESISTANCE_ICONS: Record<string, ElementIconKey> = {
   luz: 'bless',
   trevas: 'curse',
   status: 'ailment',
+  intel: 'intel',
 };
 
 export function elementIconUrl(key: ElementIconKey): string | null {
