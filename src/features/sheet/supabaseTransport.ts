@@ -25,7 +25,6 @@ export function supabaseTransport(client: SupabaseClient): Transport {
     },
 
     subscribe(id, onRow, onReconnect) {
-      let wasConnected = false;
       const channel = client
         .channel(`character:${id}`)
         .on(
@@ -34,11 +33,9 @@ export function supabaseTransport(client: SupabaseClient): Transport {
           (payload) => onRow(payload.new as CharacterRow),
         )
         .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            // Catch up on anything missed while disconnected.
-            if (wasConnected) onReconnect();
-            wasConnected = true;
-          }
+          // Reload once the live connection is ready (and after every reconnect), so edits made
+          // between the first load and the subscription aren't missed. Stale rows are ignored.
+          if (status === 'SUBSCRIBED') onReconnect();
         });
       return () => void client.removeChannel(channel);
     },

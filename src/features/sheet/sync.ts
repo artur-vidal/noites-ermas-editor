@@ -19,7 +19,7 @@ export interface Patch {
 export interface Transport {
   load(id: string): Promise<CharacterRow>;
   patch(id: string, patches: Patch[]): Promise<number>;
-  /** Calls `onRow` for every remote change and `onReconnect` after the connection recovers. */
+  /** Calls `onRow` for every remote change and `onReconnect` whenever the live connection becomes ready. */
   subscribe(id: string, onRow: (row: CharacterRow) => void, onReconnect: () => void): () => void;
 }
 
