@@ -1,4 +1,5 @@
 import { initiativeBonus, maxEnergy, maxHp, movement, socialTier } from '../../rules/formulas';
+import { classDef, plumaSlots, type ClassDef } from '../../rules/classes';
 import { BOOK_STATUSES, shiftDie, type StatusDef } from '../../rules/statuses';
 import {
   academicWelfare,
@@ -105,6 +106,23 @@ export interface Derived {
   danoPorTurno: number;
   inDeathsDoor: boolean;
 
+  classe: {
+    def: ClassDef | null;
+    maxPersonas: number | null;
+    maxTypes: number;
+    maxSpells: number;
+    /** Supressor/Inocente: how many social→combat trades are allowed by now. */
+    trocasPermitidas: number | null;
+    /** Sombra: PM de Sombra earned so far (3 + social gains). */
+    sombraPmGanho: number;
+    /** Marebito: sum of Banquete levels vs. limit, and whether Gula is active. */
+    banqueteTotal: number;
+    gula: boolean;
+    plumaSlots: number;
+    /** Usuário Artificial: number of active Berserk bonuses. */
+    berserkAtivos: number;
+  };
+
   work: {
     skill: SocialSkill | null;
     rateAuto: number | null;
@@ -142,6 +160,46 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   const levelIsManual = typeof f.identidade.nivel === 'number';
   const level = Math.max(1, levelIsManual ? (f.identidade.nivel as number) : levelFromExp);
 
+  // ----- class -----
+  const cdef = classDef(f.identidade.classe);
+  const cs = f.classe;
+  const key = cdef?.key ?? '';
+  const gainsNow = gainsUpTo(level);
+  const trocas = key === 'supressor' || key === 'inocente' ? n(cs.trocas) : 0;
+  const classAttr: Record<string, Part[]> = {};
+  const addAttr = (attr: string, source: string, value: number) => {
+    if (!value) return;
+    (classAttr[attr] ??= []).push({ source, value });
+  };
+  const classSocialPoints: Record<string, number> = {};
+  const classSocialTier: Record<string, number> = {};
+  const has = (sec: string) => cdef?.sections.includes(sec as never) ?? false;
+
+  if (has('pluma')) {
+    for (const e of cs.pluma) {
+      if (e.key === 'combate' && e.alvo) addAttr(e.alvo, 'Pluma', 1);
+      if (e.key === 'social' && e.alvo)
+        classSocialPoints[e.alvo] = (classSocialPoints[e.alvo] ?? 0) + 4;
+    }
+  }
+  const berserkAtivos = has('berserk') ? cs.berserk.length : 0;
+  if (has('berserk')) {
+    for (const e of cs.berserk) {
+      if (e.key === 'combate')
+        for (const a of e.alvo.split(',').filter(Boolean)) addAttr(a, 'Berserk', 1);
+      if (e.key === 'social' && e.alvo)
+        classSocialTier[e.alvo] = (classSocialTier[e.alvo] ?? 0) + 1;
+    }
+  }
+  let banqueteTotal = 0;
+  if (has('banquete')) {
+    for (const b of cs.banquete) {
+      banqueteTotal += n(b.nivel);
+      for (const { key: a } of COMBAT_ATTRS) addAttr(a, 'Banquete das Sombras', n(b.bonus[a]));
+    }
+  }
+  const gula = has('banquete') && banqueteTotal > level;
+
   // ----- Energy below zero: −1 VIT and −1 AGI for every 2 points under 0 -----
   const energiaAtual = f.vitais.energiaAtual;
   const energyPenalty =
@@ -160,6 +218,7 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
         const v = s.def.efeitos.attr?.[key];
         if (v) parts.push({ source: s.def.nome, value: v });
       }
+      for (const part of classAttr[key] ?? []) parts.push(part);
       if (energyPenalty && (key === 'VIT' || key === 'AGI')) {
         parts.push({ source: 'Energia negativa', value: -energyPenalty });
       }
@@ -174,10 +233,10 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   const social = Object.fromEntries(
     SOCIAL_SKILLS.map(({ key }) => {
       const points = n(f.social[key].pontos);
-      const p = n(persona?.bonusSocial[key]);
+      const p = n(persona?.bonusSocial[key]) + (classSocialPoints[key] ?? 0);
       const total = points + p;
       const baseTier = socialTier(total);
-      const buffs = buff(key);
+      const buffs = buff(key) + (classSocialTier[key] ?? 0);
       const tier = Math.min(MAX_TIER, Math.max(0, baseTier + buffs));
       return [
         key,
@@ -196,6 +255,13 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   ];
   if (discTier >= 1) pvMaxParts.push({ source: 'Disciplina I', value: DISCIPLINE_I_HP });
   if (buff('pvMax')) pvMaxParts.push({ source: 'Buffs', value: buff('pvMax') });
+  if (has('pluma') && cs.pluma.some((e) => e.key === 'pv'))
+    pvMaxParts.push({ source: 'Pluma', value: 10 });
+  if (berserkAtivos) {
+    const before = pvMaxParts.reduce((a, x) => a + x.value, 0);
+    const cut = Math.ceil(before * 0.1 * berserkAtivos);
+    pvMaxParts.push({ source: `Berserk (−${berserkAtivos * 10}%)`, value: -cut });
+  }
   const pvMaxAuto = pvMaxParts.reduce((a, x) => a + x.value, 0);
 
   const energiaMaxParts: Part[] = [
@@ -206,6 +272,16 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   ];
   if (discTier >= 1) energiaMaxParts.push({ source: 'Disciplina I', value: DISCIPLINE_I_ENERGY });
   if (buff('energiaMax')) energiaMaxParts.push({ source: 'Buffs', value: buff('energiaMax') });
+  if (has('pluma') && cs.pluma.some((e) => e.key === 'energia')) {
+    energiaMaxParts.push({ source: 'Pluma', value: 2 });
+  }
+  if (key === 'mirage' && gainsNow.combat + trocas > 0) {
+    energiaMaxParts.push({ source: 'Encore', value: gainsNow.combat + trocas });
+  }
+  if (gula) {
+    const before = energiaMaxParts.reduce((a, x) => a + x.value, 0);
+    energiaMaxParts.push({ source: 'Gula Cognitiva (metade)', value: -Math.ceil(before / 2) });
+  }
   const energiaMaxAuto = energiaMaxParts.reduce((a, x) => a + x.value, 0);
 
   const pvMax = f.vitais.pvMax ?? pvMaxAuto;
@@ -218,6 +294,9 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
     reducaoDanoParts.push({ source: 'Disciplina II (armadura)', value: DISCIPLINE_II_ARMOR_DR });
   }
   if (buff('reducaoDano')) reducaoDanoParts.push({ source: 'Buffs', value: buff('reducaoDano') });
+  if (has('pluma') && cs.pluma.some((e) => e.key === 'rd')) {
+    reducaoDanoParts.push({ source: 'Pluma', value: 2 });
+  }
   const reducaoDano = reducaoDanoParts.reduce((a, x) => a + x.value, 0);
 
   // ----- dice, initiative, movement (statuses can change them) -----
@@ -249,9 +328,9 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   const combatSpent = COMBAT_ATTRS.reduce((a, { key }) => a + n(f.combate[key].base), 0);
   const socialSpent = SOCIAL_SKILLS.reduce((a, { key }) => a + n(f.social[key].pontos), 0);
   const points = {
-    combatExpected: STARTING_COMBAT_POINTS + gains.combat,
+    combatExpected: STARTING_COMBAT_POINTS + gains.combat + trocas,
     combatSpent,
-    socialExpected: STARTING_SOCIAL_POINTS + gains.social,
+    socialExpected: STARTING_SOCIAL_POINTS + gains.social - trocas,
     socialSpent,
     feats: gains.feats,
   };
@@ -280,6 +359,47 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
         ? `Faltam distribuir ${diff} ponto(s) sociais (${socialSpent}/${points.socialExpected}).`
         : `${-diff} ponto(s) sociais a mais que o esperado (${socialSpent}/${points.socialExpected}).`,
     );
+  }
+
+  // ----- class rules -----
+  const maxPersonas = cdef
+    ? cdef.maxPersonas({ level, combatGains: gainsNow.combat + trocas })
+    : null;
+  const maxTypes = cdef?.maxTypes ?? 3;
+  const maxSpells = cdef?.maxSpells ?? 16;
+  const trocasPermitidas =
+    key === 'supressor' ? level - 1 : key === 'inocente' ? Math.floor(level / 2) : null;
+  if (cdef) {
+    if (maxPersonas !== null && sheet.personas.length > maxPersonas) {
+      warnings.push(
+        `${cdef.nome}: até ${maxPersonas} Persona(s); a ficha tem ${sheet.personas.length}.`,
+      );
+    }
+    if (trocasPermitidas !== null && trocas > trocasPermitidas) {
+      warnings.push(
+        `Trocas de ponto social por combate: ${trocas}, mas o nível só permite ${trocasPermitidas}.`,
+      );
+    }
+    sheet.personas.forEach((p, i) => {
+      const nome = p.nome || `Persona ${i + 1}`;
+      const spells = p.magias.length;
+      if (spells > maxSpells) warnings.push(`${nome}: ${spells} magias (limite ${maxSpells}).`);
+      if (key === 'navi') {
+        const bad = p.tipos.filter((t) => !['Intel', 'Status', 'Buff', 'Debuff'].includes(t));
+        if (bad.length)
+          warnings.push(
+            `${nome}: Navi só usa Intel, Status, Buff e Debuff (tem ${bad.join(', ')}).`,
+          );
+      }
+      if (key === 'desconvidado' && p.inicial && p.tipos.length > 2) {
+        warnings.push(`${nome}: Personas Iniciais do Desconvidado têm até 2 Tipos.`);
+      }
+    });
+    if (gula) {
+      warnings.push(
+        `Gula Cognitiva: Banquete ${banqueteTotal} > Nível ${level}. Energia máx. pela metade, −1d4 Energia por turno, −3 Tier Social nos testes.`,
+      );
+    }
   }
 
   // ----- work income -----
@@ -327,6 +447,18 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
     movimento,
     danoPorTurno: Math.ceil((pvMax * danoPct) / 100),
     inDeathsDoor: pvAtual !== null && pvAtual <= 0,
+    classe: {
+      def: cdef,
+      maxPersonas,
+      maxTypes,
+      maxSpells,
+      trocasPermitidas,
+      sombraPmGanho: 3 + gainsNow.social,
+      banqueteTotal,
+      gula,
+      plumaSlots: plumaSlots(level),
+      berserkAtivos,
+    },
     work: {
       skill,
       rateAuto,
