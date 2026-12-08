@@ -1,0 +1,54 @@
+.list-table td {
+  vertical-align: middle;
+}
+.list-table tr.is-hidden td {
+  opacity: 0.5;
+}
+.list-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.list-detail {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.src-badge {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+.src-badge.livro {
+  background: var(--border-input);
+  color: var(--text-soft);
+}
+.src-badge.mesa {
+  background: var(--accent);
+  color: var(--bg);
+}
+.fx {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fx-attrs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 8px;
+}
+.fx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}

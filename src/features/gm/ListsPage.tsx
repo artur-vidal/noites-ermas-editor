@@ -1,0 +1,476 @@
+import { useState, type FormEvent } from 'react';
+import { DICE } from '../../rules/statuses';
+import { listsApi, useGameLists, useListRows } from '../campaign/gameListsContext';
+import { slugKey, type ListItemRow } from '../campaign/gameLists';
+import { ElementIcon } from '../sheet/ElementIcon';
+import type { ElementIconKey } from '../sheet/elements';
+import '../sheet/sheet.css';
+import './lists.css';
+
+type Kind = ListItemRow['kind'];
+const KINDS: { kind: Kind; label: string }[] = [
+  { kind: 'classe', label: 'Classes' },
+  { kind: 'tipo', label: 'Tipos' },
+  { kind: 'status', label: 'Status' },
+];
+const ICON_KEYS: ElementIconKey[] = [
+  'physical',
+  'gun',
+  'fire',
+  'ice',
+  'electric',
+  'wind',
+  'psy',
+  'nuclear',
+  'bless',
+  'curse',
+  'almighty',
+  'ailment',
+  'healing',
+  'assist',
+  'passive',
+];
+const ATTRS = ['FOR', 'TEC', 'VIT', 'MAG', 'AGI', 'SOR'] as const;
+
+/** GM: the book lists plus the table's own entries; hide book items, add/edit/remove custom ones. */
+export function ListsPage() {
+  const [kind, setKind] = useState<Kind>('status');
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ListItemRow | null>(null);
+
+  async function run(fn: () => Promise<void>) {
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  return (
+    <>
+      <header>
+        <h1 className="page-title">Listas</h1>
+        <p className="hint">
+          As listas do livro vêm prontas. Esconda o que a mesa não usa e crie itens próprios.
+        </p>
+      </header>
+      <div className="tabs" role="tablist" aria-label="Listas">
+        {KINDS.map((k) => (
+          <button
+            key={k.kind}
+            type="button"
+            role="tab"
+            aria-selected={kind === k.kind}
+            className={`tab ${kind === k.kind ? 'on' : ''}`}
+            onClick={() => {
+              setKind(k.kind);
+              setEditing(null);
+            }}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="cols">
+        <div className="col col-main">
+          <ListTable kind={kind} run={run} onEdit={setEditing} />
+        </div>
+        <div className="col col-side">
+          <ItemForm
+            key={`${kind}-${editing?.id ?? 'new'}`}
+            kind={kind}
+            editing={editing}
+            run={run}
+            onDone={() => setEditing(null)}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function SourceBadge({ source }: { source: 'livro' | 'mesa' }) {
+  return <span className={`src-badge ${source}`}>{source === 'livro' ? 'Livro' : 'Mesa'}</span>;
+}
+
+function ListTable({
+  kind,
+  run,
+  onEdit,
+}: {
+  kind: Kind;
+  run: (fn: () => Promise<void>) => void;
+  onEdit: (row: ListItemRow) => void;
+}) {
+  const lists = useGameLists();
+  const rows = useListRows();
+  const rowFor = (key: string) => rows.find((r) => r.kind === kind && r.key === key && r.custom);
+
+  const items: {
+    key: string;
+    name: string;
+    source: 'livro' | 'mesa';
+    hidden: boolean;
+    detail: React.ReactNode;
+  }[] =
+    kind === 'classe'
+      ? lists.all.classes.map((c) => ({
+          ...c,
+          detail:
+            c.maxPersonas === null ? 'Personas: sem limite' : `Personas: até ${c.maxPersonas}`,
+        }))
+      : kind === 'tipo'
+        ? lists.all.types.map((t) => ({
+            ...t,
+            detail: <ElementIcon icon={t.icon} label={t.icon ? t.name : 'sem ícone'} />,
+          }))
+        : lists.all.statuses.map((s) => ({
+            key: s.key,
+            name: s.nome,
+            source: s.source,
+            hidden: s.hidden,
+            detail: `${s.categoria} · ${s.recuperacao === null ? 'automática' : `${s.recuperacao}%`} — ${s.resumo}`,
+          }));
+
+  return (
+    <section className="card">
+      <table className="table list-table">
+        <tbody>
+          {items.map((it) => {
+            const row = rowFor(it.key);
+            return (
+              <tr key={it.key} className={it.hidden ? 'is-hidden' : ''}>
+                <td className="list-name">
+                  {it.name} <SourceBadge source={it.source} />
+                  {it.hidden && <span className="hint"> (escondido)</span>}
+                </td>
+                <td className="list-detail">{it.detail}</td>
+                <td className="table-actions">
+                  {row && (
+                    <button type="button" className="btn-ghost" onClick={() => onEdit(row)}>
+                      Editar
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() =>
+                      run(() => listsApi.setHidden(kind, it.key, it.source === 'mesa', !it.hidden))
+                    }
+                  >
+                    {it.hidden ? 'Mostrar' : 'Esconder'}
+                  </button>
+                  {row && (
+                    <button
+                      type="button"
+                      className="btn-ghost danger"
+                      aria-label={`Apagar ${it.name}`}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Apagar "${it.name}"? Fichas que usam continuam com o nome.`,
+                          )
+                        ) {
+                          run(() => listsApi.removeCustom(row.id));
+                        }
+                      }}
+                    >
+                      Apagar
+                    </button>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+const num = (v: string): number | null => {
+  const n = Number(v.replace(',', '.'));
+  return v.trim() === '' || !Number.isFinite(n) ? null : n;
+};
+const str = (v: unknown) => (v === null || v === undefined ? '' : String(v));
+
+function ItemForm({
+  kind,
+  editing,
+  run,
+  onDone,
+}: {
+  kind: Kind;
+  editing: ListItemRow | null;
+  run: (fn: () => Promise<void>) => void;
+  onDone: () => void;
+}) {
+  const data = (editing?.data ?? {}) as Record<string, unknown>;
+  const fx = (data.efeitos ?? {}) as Record<string, unknown>;
+  const fxAttr = (fx.attr ?? {}) as Record<string, unknown>;
+
+  const [nome, setNome] = useState(str(data.nome));
+  const [maxPersonas, setMaxPersonas] = useState(str(data.maxPersonas));
+  const [icon, setIcon] = useState(str(data.icon));
+  const [categoria, setCategoria] = useState(str(data.categoria) || 'Outro');
+  const [recuperacao, setRecuperacao] = useState(str(data.recuperacao));
+  const [resumo, setResumo] = useState(str(data.resumo));
+  const [attr, setAttr] = useState<Record<string, string>>(
+    Object.fromEntries(ATTRS.map((a) => [a, str(fxAttr[a])])),
+  );
+  const [acertoQtd, setAcertoQtd] = useState(str(fx.acertoQtd));
+  const [acertoDado, setAcertoDado] = useState(str(fx.acertoDado));
+  const [esquivaQtd, setEsquivaQtd] = useState(str(fx.esquivaQtd));
+  const [esquivaDado, setEsquivaDado] = useState(str(fx.esquivaDado));
+  const [semEsquiva, setSemEsquiva] = useState(fx.semEsquiva === true);
+  const [movMeio, setMovMeio] = useState(fx.movimentoMult === 0.5);
+  const [dano, setDano] = useState(str(fx.danoPorTurnoPct));
+
+  function build(): Record<string, unknown> {
+    if (kind === 'classe') return { nome: nome.trim(), maxPersonas: num(maxPersonas) };
+    if (kind === 'tipo') return { nome: nome.trim(), icon: icon || null };
+    const attrOut = Object.fromEntries(
+      ATTRS.map((a) => [a, num(attr[a] ?? '')]).filter(([, v]) => v),
+    );
+    return {
+      nome: nome.trim(),
+      categoria,
+      recuperacao: num(recuperacao),
+      resumo: resumo.trim(),
+      efeitos: {
+        attr: attrOut,
+        acertoQtd: num(acertoQtd),
+        acertoDado: num(acertoDado),
+        esquivaQtd: num(esquivaQtd),
+        esquivaDado: num(esquivaDado),
+        semEsquiva,
+        movimentoMult: movMeio ? 0.5 : 1,
+        danoPorTurnoPct: num(dano),
+      },
+    };
+  }
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!nome.trim()) return;
+    const payload = build();
+    run(async () => {
+      if (editing) await listsApi.updateCustom(editing.id, payload);
+      else await listsApi.addCustom(kind, slugKey(nome), payload);
+      onDone();
+    });
+  }
+
+  const label = KINDS.find((k) => k.kind === kind)!.label.toLowerCase();
+  const dieSteps = [-2, -1, 1, 2];
+
+  return (
+    <form className="card" onSubmit={submit} aria-label={editing ? 'Editar item' : 'Novo item'}>
+      <h2 className="card-title">{editing ? `Editar ${nome || 'item'}` : `Novo em ${label}`}</h2>
+      <div>
+        <label className="label" htmlFor="li-nome">
+          Nome
+        </label>
+        <input
+          id="li-nome"
+          className="input"
+          value={nome}
+          onChange={(e) => setNome(e.target.value)}
+          required
+        />
+      </div>
+
+      {kind === 'classe' && (
+        <div>
+          <label className="label" htmlFor="li-max">
+            Limite de Personas (vazio = sem limite)
+          </label>
+          <input
+            id="li-max"
+            className="input num"
+            inputMode="numeric"
+            value={maxPersonas}
+            onChange={(e) => setMaxPersonas(e.target.value)}
+          />
+        </div>
+      )}
+
+      {kind === 'tipo' && (
+        <div>
+          <label className="label" htmlFor="li-icon">
+            Ícone
+          </label>
+          <select
+            id="li-icon"
+            className="input"
+            value={icon}
+            onChange={(e) => setIcon(e.target.value)}
+          >
+            <option value="">Sem ícone</option>
+            {ICON_KEYS.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+          {icon && (
+            <p className="hint">
+              <ElementIcon icon={icon as ElementIconKey} label={icon} />
+            </p>
+          )}
+        </div>
+      )}
+
+      {kind === 'status' && (
+        <>
+          <div className="row-wrap">
+            <div style={{ flex: '1 1 120px' }}>
+              <label className="label" htmlFor="li-cat">
+                Categoria
+              </label>
+              <select
+                id="li-cat"
+                className="input"
+                value={categoria}
+                onChange={(e) => setCategoria(e.target.value)}
+              >
+                {['Mental', 'Nervoso', 'Misto', 'Outro'].map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+            <div style={{ flex: '1 1 120px' }}>
+              <label className="label" htmlFor="li-rec">
+                Recuperação % (vazio = automática)
+              </label>
+              <input
+                id="li-rec"
+                className="input num"
+                inputMode="numeric"
+                value={recuperacao}
+                onChange={(e) => setRecuperacao(e.target.value)}
+              />
+            </div>
+          </div>
+          <div>
+            <label className="label" htmlFor="li-resumo">
+              Resumo
+            </label>
+            <textarea
+              id="li-resumo"
+              className="input"
+              rows={2}
+              value={resumo}
+              onChange={(e) => setResumo(e.target.value)}
+            />
+          </div>
+          <fieldset className="fx">
+            <legend className="label">Efeitos automáticos</legend>
+            <div className="fx-attrs">
+              {ATTRS.map((a) => (
+                <label key={a} className="fx-field">
+                  <span>{a}</span>
+                  <input
+                    className="input num input-sm"
+                    inputMode="numeric"
+                    value={attr[a] ?? ''}
+                    onChange={(e) => setAttr({ ...attr, [a]: e.target.value })}
+                  />
+                </label>
+              ))}
+            </div>
+            <div className="fx-attrs">
+              <label className="fx-field">
+                <span>Dados de acerto</span>
+                <input
+                  className="input num input-sm"
+                  value={acertoQtd}
+                  onChange={(e) => setAcertoQtd(e.target.value)}
+                />
+              </label>
+              <label className="fx-field">
+                <span>Dado de acerto</span>
+                <select
+                  className="input input-sm"
+                  value={acertoDado}
+                  onChange={(e) => setAcertoDado(e.target.value)}
+                >
+                  <option value="">—</option>
+                  {dieSteps.map((s) => (
+                    <option key={s} value={s}>
+                      {s > 0 ? `+${s}` : s} ({DICE[2 + s]})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="fx-field">
+                <span>Dados de esquiva</span>
+                <input
+                  className="input num input-sm"
+                  value={esquivaQtd}
+                  onChange={(e) => setEsquivaQtd(e.target.value)}
+                />
+              </label>
+              <label className="fx-field">
+                <span>Dado de esquiva</span>
+                <select
+                  className="input input-sm"
+                  value={esquivaDado}
+                  onChange={(e) => setEsquivaDado(e.target.value)}
+                >
+                  <option value="">—</option>
+                  {dieSteps.map((s) => (
+                    <option key={s} value={s}>
+                      {s > 0 ? `+${s}` : s} ({DICE[2 + s]})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="fx-field">
+                <span>Dano/turno (% PV máx.)</span>
+                <input
+                  className="input num input-sm"
+                  value={dano}
+                  onChange={(e) => setDano(e.target.value)}
+                />
+              </label>
+            </div>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={semEsquiva}
+                onChange={(e) => setSemEsquiva(e.target.checked)}
+              />
+              <span>Não pode esquivar</span>
+            </label>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={movMeio}
+                onChange={(e) => setMovMeio(e.target.checked)}
+              />
+              <span>Movimento pela metade</span>
+            </label>
+          </fieldset>
+        </>
+      )}
+
+      <div className="row-actions">
+        <button type="submit" className="btn">
+          {editing ? 'Salvar' : 'Adicionar'}
+        </button>
+        {editing && (
+          <button type="button" className="btn-ghost" onClick={onDone}>
+            Cancelar
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
