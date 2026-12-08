@@ -1,0 +1,88 @@
+import { useState } from 'react';
+import type { AudioChannel } from './audioEngine';
+import { useMedia, useMediaController } from './mediaContext';
+import './media.css';
+
+const CHANNELS: { key: AudioChannel; label: string }[] = [
+  { key: 'music', label: 'Música' },
+  { key: 'ambience', label: 'Ambiente' },
+  { key: 'sfx', label: 'Efeitos' },
+  { key: 'video', label: 'Cutscenes' },
+];
+
+/** Bottom-right dock: join the session (unlocks audio), now playing, personal volumes. */
+export function MediaDock() {
+  const controller = useMediaController();
+  const media = useMedia();
+  const [open, setOpen] = useState(false);
+  const [joining, setJoining] = useState(false);
+  if (!controller) return null;
+
+  const titleOf = (id: string | null | undefined) =>
+    media.assets.find((a) => a.id === id)?.title ?? '—';
+  const music = media.rows.music;
+  const ambience = media.rows.ambience;
+  const somethingOn = [music, ambience, media.rows.video].some((r) => r && r.status !== 'idle');
+
+  async function join() {
+    setJoining(true);
+    try {
+      await controller!.join();
+    } finally {
+      setJoining(false);
+    }
+  }
+
+  if (!media.joined) {
+    return (
+      <div className={`media-dock ${somethingOn ? 'attention' : ''}`}>
+        <button type="button" className="btn" disabled={joining} onClick={() => void join()}>
+          {joining ? 'Entrando…' : '🔊 Entrar na sessão'}
+        </button>
+        {somethingOn && <span className="media-dock-hint">O mestre está tocando algo</span>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="media-dock" aria-label="Som da sessão">
+      <button
+        type="button"
+        className="media-dock-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="online-dot on" aria-hidden />
+        {music?.status === 'playing' ? `♪ ${titleOf(music.asset_id)}` : 'Som da sessão'}
+        {(media.loading.music || media.loading.video) && (
+          <span className="media-dock-hint"> · carregando…</span>
+        )}
+      </button>
+      {open && (
+        <div className="media-dock-panel">
+          <p className="hint">
+            Música: {music?.status === 'playing' ? titleOf(music.asset_id) : 'parada'}
+            <br />
+            Ambiente: {ambience?.status === 'playing' ? titleOf(ambience.asset_id) : 'parado'}
+          </p>
+          {CHANNELS.map((c) => (
+            <label key={c.key} className="vol">
+              <span>{c.label}</span>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={media.localVolume[c.key]}
+                aria-label={`Volume: ${c.label}`}
+                onChange={(e) => controller.setLocalVolume(c.key, Number(e.target.value))}
+              />
+            </label>
+          ))}
+          <p className="hint">O volume vale só para você.</p>
+        </div>
+      )}
+      {media.error && <p className="field-error">{media.error}</p>}
+    </div>
+  );
+}
