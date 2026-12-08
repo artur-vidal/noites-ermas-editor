@@ -75,6 +75,19 @@ export async function resetPlayerSheet() {
     headers,
     body: JSON.stringify({ data: {}, name: 'Ficha da Ana' }),
   });
+  // Media: stop every channel and forget the library rows.
+  await fetch(`${url}/rest/v1/playback_state?channel=neq.__none__`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({
+      status: 'idle',
+      asset_id: null,
+      token: null,
+      started_at: null,
+      offset_ms: 0,
+    }),
+  });
+  await fetch(`${url}/rest/v1/media_assets?kind=neq.__none__`, { method: 'DELETE', headers });
   // GM notes removed.
   await fetch(`${url}/rest/v1/gm_notes?character_id=not.is.null`, { method: 'DELETE', headers });
   // GM list changes removed.
