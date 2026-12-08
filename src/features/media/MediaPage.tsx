@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { MediaAsset, MediaKind } from './controller';
 import { useMedia, useMediaController } from './mediaContext';
+import { detectVideoCodec, mobileWarning } from './videoFormat';
 import { positionAt, readiness, type Channel, type PlaybackRow } from './timeline';
 import './media.css';
 
@@ -338,6 +339,7 @@ function UploadCard() {
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [warn, setWarn] = useState<string[]>([]);
   const accept = KINDS.find((k) => k.kind === kind)!.accept;
 
   async function submit(e: FormEvent) {
@@ -345,11 +347,17 @@ function UploadCard() {
     if (!supabase || files.length === 0) return;
     setBusy(true);
     setMsg(null);
+    setWarn([]);
     const done: string[] = [];
+    const warnings: string[] = [];
     try {
       for (const file of files) {
         if (file.size > MAX_BYTES) throw new Error(`"${file.name}" passa de 50 MB.`);
         const duration = await mediaDuration(file);
+        if (kind === 'video') {
+          const warning = mobileWarning(detectVideoCodec(new Uint8Array(await file.arrayBuffer())));
+          if (warning) warnings.push(`Atenção: "${file.name}" ${warning}`);
+        }
         const ext = file.name.split('.').pop()?.toLowerCase() ?? 'bin';
         const path = `${kind}/${crypto.randomUUID()}.${ext}`;
         const up = await supabase.storage
@@ -374,6 +382,7 @@ function UploadCard() {
         `Erro: ${(err as Error).message}${done.length ? ` (enviados antes: ${done.join(', ')})` : ''}`,
       );
     } finally {
+      setWarn(warnings);
       setBusy(false);
     }
   }
@@ -412,6 +421,11 @@ function UploadCard() {
         />
       </div>
       {msg && <p className={msg.startsWith('Erro') ? 'form-error' : 'form-notice'}>{msg}</p>}
+      {warn.map((w) => (
+        <p key={w} className="form-error" role="alert">
+          {w}
+        </p>
+      ))}
       <button type="submit" className="btn" disabled={busy || files.length === 0}>
         {busy ? 'Enviando…' : 'Enviar'}
       </button>

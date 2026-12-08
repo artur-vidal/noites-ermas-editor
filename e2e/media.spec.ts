@@ -169,6 +169,15 @@ test('cutscenes open full screen for everyone, in sync', async ({ browser }) => 
   const ana = await login(browser, E2E_USERS.player);
   await joinSession(gm);
   await joinSession(ana);
+  // Ana runs on a 4× slower CPU and must still play without a seek storm. (Slow seeks on real
+  // phones are covered by the simulation in videoFollower.test.ts.)
+  const cdp = await ana.context().newCDPSession(ana);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await ana.evaluate(() => {
+    const w = window as unknown as { __seeks: number };
+    w.__seeks = 0;
+    document.addEventListener('seeking', () => w.__seeks++, true);
+  });
 
   await gm.getByRole('link', { name: 'Mídia' }).click();
   await upload(gm, 'video', 'cutscene.mp4', 'video/mp4', readFileSync(CUTSCENE));
@@ -182,7 +191,7 @@ test('cutscenes open full screen for everyone, in sync', async ({ browser }) => 
       timeout: 20_000,
     });
   }
-  await gm.waitForTimeout(2500);
+  await gm.waitForTimeout(5000);
   const time = (p: Page) =>
     p.evaluate(() => {
       const v = document.querySelector('.cutscene-video') as HTMLVideoElement;
@@ -193,6 +202,9 @@ test('cutscenes open full screen for everyone, in sync', async ({ browser }) => 
   expect(a.paused).toBe(false);
   expect(b.paused).toBe(false);
   expect(Math.abs(a.t - b.t - (a.now - b.now))).toBeLessThan(120);
+  expect(
+    await ana.evaluate(() => (window as unknown as { __seeks: number }).__seeks),
+  ).toBeLessThanOrEqual(2);
 
   // Players can't close it; the GM stops it for everyone.
   await expect(ana.getByRole('button', { name: 'Parar cutscene' })).toHaveCount(0);

@@ -28,8 +28,8 @@ export interface MediaSnapshot {
   clients: ClientState[];
   /** Channels whose current media is still downloading on this device. */
   loading: Partial<Record<Channel, boolean>>;
-  /** Cutscene to show (object URL) when the video channel is active. */
-  video: { row: PlaybackRow; url: string | null; asset: MediaAsset | null } | null;
+  /** Cutscene to show when the video channel is active; `loaded` once it can play here. */
+  video: { row: PlaybackRow; loaded: boolean; asset: MediaAsset | null } | null;
   localVolume: Record<AudioChannel, number>;
   error: string | null;
 }
@@ -67,7 +67,9 @@ export class MediaController {
   private assets = new Map<string, MediaAsset>();
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private videoUrls = new Map<string, Promise<string>>();
-  private videoUrlReady = new Map<string, string>();
+  private videoEl: HTMLVideoElement | null = null;
+  /** Asset currently loaded (and decodable) in the video element. */
+  private videoLoaded: string | null = null;
   private ready: Partial<Record<Channel, string | null>> = {};
   private loading: Partial<Record<Channel, boolean>> = {};
   private clients: ClientState[] = [];
@@ -123,7 +125,7 @@ export class MediaController {
       video: videoActive
         ? {
             row: v,
-            url: this.videoUrlReady.get(v.asset_id!) ?? null,
+            loaded: this.videoLoaded === v.asset_id,
             asset: this.assets.get(v.asset_id!) ?? null,
           }
         : null,
@@ -208,6 +210,7 @@ export class MediaController {
     teardown = Promise.all([teardown, ...channels.map((c) => this.client.removeChannel(c))]);
     this.engine.stop('music', 0.05);
     this.engine.stop('ambience', 0.05);
+    this.releaseVideo();
     this.joined = false;
     this.ready = {};
     this.emit();
@@ -247,6 +250,7 @@ export class MediaController {
 
   /** "Entrar na sessão": unlocks audio (needs a click) and starts following playback. */
   async join(): Promise<void> {
+    this.unlockVideo(); // must run synchronously inside the click
     await this.engine.unlock();
     this.joined = true;
     this.emit();
@@ -320,11 +324,7 @@ export class MediaController {
   private videoUrl(asset: MediaAsset): Promise<string> {
     let p = this.videoUrls.get(asset.id);
     if (!p) {
-      p = this.download(asset).then((b) => {
-        const url = URL.createObjectURL(b);
-        this.videoUrlReady.set(asset.id, url);
-        return url;
-      });
+      p = this.download(asset).then((b) => URL.createObjectURL(b));
       p.catch(() => this.videoUrls.delete(asset.id));
       this.videoUrls.set(asset.id, p);
     }
@@ -384,6 +384,7 @@ export class MediaController {
       Boolean(asset && (row.status === 'playing' || row.status === 'preparing')),
     );
     if (!asset || row.status === 'idle') {
+      this.releaseVideo();
       this.setReady('video', null);
       this.emit();
       return;
@@ -391,14 +392,96 @@ export class MediaController {
     this.loading.video = true;
     this.emit();
     try {
-      await this.videoUrl(asset);
-      this.loading.video = false;
-      this.setReady('video', row.token);
+      const url = await this.videoUrl(asset);
+      if (this.rows.video?.asset_id !== asset.id) return; // changed while downloading
+      await this.primeVideo(url);
+      this.videoLoaded = asset.id;
     } catch (e) {
-      this.loading.video = false;
       this.error = `Falha ao carregar "${asset.title}": ${(e as Error).message}`;
+    } finally {
+      this.loading.video = false;
     }
+    // Ready even on failure: one device that can't play the video must not block everyone.
+    if (this.rows.video?.token === row.token) this.setReady('video', row.token);
     this.emit();
+  }
+
+  /**
+   * The one <video> used for every cutscene. Mobile browsers only let a media element play
+   * with sound if it was touched during a user gesture, so it is created once and unlocked
+   * in the "Entrar na sessão" click, then reused.
+   */
+  videoElement(): HTMLVideoElement {
+    if (!this.videoEl) {
+      const el = document.createElement('video');
+      el.className = 'cutscene-video';
+      el.playsInline = true;
+      el.setAttribute('playsinline', '');
+      el.setAttribute('webkit-playsinline', '');
+      el.preload = 'auto';
+      el.disablePictureInPicture = true;
+      this.videoEl = el;
+    }
+    return this.videoEl;
+  }
+
+  private unlockVideo(): void {
+    const el = this.videoElement();
+    if (el.getAttribute('src')) return;
+    // play() inside the gesture is what marks the element as allowed; it has nothing to play.
+    void el.play()?.catch(() => {});
+    el.pause();
+  }
+
+  /** Loads the cutscene into the element and waits until it can play through. */
+  private primeVideo(url: string): Promise<void> {
+    const el = this.videoElement();
+    if (el.getAttribute('src') !== url) {
+      el.src = url;
+      el.load();
+    }
+    if (el.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      let grace: ReturnType<typeof setTimeout> | undefined;
+      const done = () => {
+        clearTimeout(timeout);
+        clearTimeout(grace);
+        el.removeEventListener('canplay', onReady);
+        el.removeEventListener('canplaythrough', onReady);
+        el.removeEventListener('loadedmetadata', onMeta);
+        el.removeEventListener('error', onError);
+      };
+      const onReady = () => {
+        done();
+        resolve();
+      };
+      // iOS doesn't buffer media until play() is called; the file is already in memory, so a
+      // decodable header is enough there.
+      const onMeta = () => {
+        grace = setTimeout(onReady, 1500);
+      };
+      const onError = () => {
+        done();
+        reject(
+          new Error('este aparelho não conseguiu reproduzir o vídeo (formato não suportado?)'),
+        );
+      };
+      const timeout = setTimeout(onReady, 15_000);
+      el.addEventListener('canplay', onReady);
+      el.addEventListener('canplaythrough', onReady);
+      el.addEventListener('loadedmetadata', onMeta);
+      el.addEventListener('error', onError);
+      if (el.readyState >= HTMLMediaElement.HAVE_METADATA) onMeta();
+    });
+  }
+
+  private releaseVideo(): void {
+    this.videoLoaded = null;
+    const el = this.videoEl;
+    if (!el || !el.getAttribute('src')) return;
+    el.pause();
+    el.removeAttribute('src');
+    el.load(); // frees the decoder
   }
 
   private setReady(channel: Channel, token: string | null): void {

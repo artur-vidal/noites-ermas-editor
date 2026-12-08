@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { driftCorrection, estimateOffset, positionAt, readiness } from './timeline';
+import { estimateOffset, positionAt, readiness } from './timeline';
 
 describe('estimateOffset', () => {
   it('uses the sample with the smallest round trip', () => {
@@ -43,17 +43,6 @@ describe('positionAt', () => {
     });
     expect(positionAt({ ...playing, status: 'idle' }, 20_000, 60_000).active).toBe(false);
     expect(positionAt({ ...playing, status: 'preparing' }, 20_000, 60_000).active).toBe(false);
-  });
-});
-
-describe('driftCorrection', () => {
-  it.each([
-    [10_000, 10_010, null, 1], // in sync
-    [10_000, 10_100, null, 0.94], // ahead → slow down
-    [10_000, 9_900, null, 1.06], // behind → speed up
-    [10_000, 10_400, 10_000, 1], // far off → jump
-  ])('expected %i, actual %i', (expected, actual, seekTo, rate) => {
-    expect(driftCorrection(expected, actual)).toEqual({ seekTo, rate });
   });
 });
 

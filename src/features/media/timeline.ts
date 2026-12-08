@@ -81,26 +81,6 @@ export function positionAt(
 }
 
 // ---------------------------------------------------------------------------
-// Video drift correction: nudge the playback rate for small drift, jump for large drift.
-// ---------------------------------------------------------------------------
-
-export const DRIFT_SEEK_MS = 250;
-export const DRIFT_NUDGE_MS = 35;
-export const DRIFT_RATE = 0.06;
-
-/** expected/actual positions in ms → what to do with the <video>. */
-export function driftCorrection(
-  expectedMs: number,
-  actualMs: number,
-): { seekTo: number | null; rate: number } {
-  const ahead = actualMs - expectedMs; // > 0: video is ahead of where it should be
-  if (Math.abs(ahead) >= DRIFT_SEEK_MS) return { seekTo: expectedMs, rate: 1 };
-  if (Math.abs(ahead) >= DRIFT_NUDGE_MS)
-    return { seekTo: null, rate: ahead > 0 ? 1 - DRIFT_RATE : 1 + DRIFT_RATE };
-  return { seekTo: null, rate: 1 };
-}
-
-// ---------------------------------------------------------------------------
 // Readiness: who still has to finish loading before the GM can start.
 // ---------------------------------------------------------------------------
 
