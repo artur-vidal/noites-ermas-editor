@@ -169,7 +169,9 @@ test('social buffs raise the Grau, not the points', async ({ browser }) => {
   await expect(ana.getByLabel('Charme pontos')).toHaveValue('5');
 });
 
-test('confidants are shared: the GM edits, players see them live', async ({ browser }) => {
+test('confidants are shared: the GM edits on the GM page, players see them live', async ({
+  browser,
+}) => {
   const ana = await login(browser, E2E_USERS.player);
   const gm = await login(browser, E2E_USERS.gm);
   await ana.getByRole('link', { name: 'Minha ficha' }).click();
@@ -179,11 +181,14 @@ test('confidants are shared: the GM edits, players see them live', async ({ brow
     await page.getByRole('tab', { name: 'Vínculos' }).click();
   }
 
-  // Players can't edit confidants.
+  // On sheets, confidants are read-only for everyone (the GM gets a link to the GM page).
   await expect(ana.getByRole('textbox', { name: 'Confidente de O Louco' })).toHaveCount(0);
   await expect(ana.getByLabel('Confidente de O Louco')).toHaveText('—');
+  await expect(gm.getByRole('textbox', { name: 'Confidente de O Louco' })).toHaveCount(0);
+  await gm.getByRole('link', { name: 'Editar no painel do mestre →' }).click();
+  await expect(gm.getByRole('heading', { name: 'Confidentes', level: 1 })).toBeVisible();
 
-  // The GM edits; the player sees it without reloading.
+  // The GM edits on the GM page; the player sees it on her sheet without reloading.
   await gm.getByLabel('Confidente de O Louco').fill('Igor');
   await gm.getByLabel('Rank de O Louco').fill('3');
   await expect(ana.getByLabel('Confidente de O Louco')).toHaveText('Igor');
