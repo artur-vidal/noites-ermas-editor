@@ -61,9 +61,7 @@ function ImportCard({ onDone }: { onDone: () => void }) {
     <section className="card">
       <h2 className="card-title">Importar compêndio</h2>
       <p className="hint">
-        O conteúdo dos livros não fica no código do site (o repositório é público). Gere o arquivo
-        no seu PC com <code>python private/compendium/build.py</code> e escolha{' '}
-        <code>private/compendium/compendium.json</code> aqui. Importar de novo atualiza as entradas.
+        Escolha o arquivo JSON do compêndio. Importar de novo atualiza as entradas.
       </p>
       <label className="btn-ghost comp-file">
         {busy ? 'Importando…' : 'Escolher arquivo JSON'}
