@@ -42,7 +42,11 @@ export function useNpcs() {
         });
     const channel = client
       .channel('npcs')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'npcs' }, () => void load())
+      // Every NPC change bumps codex_state.rev (also when an NPC gets hidden, which players
+      // would never hear about from the npcs table itself).
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'codex_state' }, () => {
+        void load();
+      })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') void load();
       });

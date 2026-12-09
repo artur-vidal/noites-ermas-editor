@@ -239,14 +239,41 @@ function NewNpc({ onCreated }: { onCreated: (n: Npc) => void }) {
   );
 }
 
-/** A text field saved when it loses focus. */
+/**
+ * A text field saved as you type (after a short pause) and when it loses focus, so players
+ * see the change live. While typing, the field keeps your text even if an update arrives.
+ */
 function useDraft(value: string, save: (v: string) => void) {
   const [draft, setDraft] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pending = useRef<string | null>(null);
+  const saveRef = useRef(save);
+  useEffect(() => {
+    saveRef.current = save;
+  });
+
+  const flush = () => {
+    clearTimeout(timer.current);
+    if (pending.current !== null) {
+      const v = pending.current;
+      pending.current = null;
+      saveRef.current(v);
+    }
+  };
+  // Switching to another NPC (unmount) still saves what was typed.
+  useEffect(() => flush, []);
+
   return {
     value: draft ?? value,
-    onChange: (e: { target: { value: string } }) => setDraft(e.target.value),
+    onChange: (e: { target: { value: string } }) => {
+      const v = e.target.value;
+      setDraft(v);
+      pending.current = v;
+      clearTimeout(timer.current);
+      timer.current = setTimeout(flush, 600);
+    },
     onBlur: () => {
-      if (draft !== null && draft !== value) save(draft);
+      flush();
       setDraft(null);
     },
   };

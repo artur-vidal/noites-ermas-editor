@@ -1,7 +1,7 @@
 -- NPC codex: hidden NPCs and secrets are the GM's; a revealed Confidant names its Arcana.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'mestre@noites-ermas.local', '{"username":"mestre"}'),
@@ -31,6 +31,8 @@ select is((select count(*)::int from public.npcs where oculto), 0, 'the player s
 select ok(exists(select 1 from public.npcs where nome = 'Hana'), 'the player sees the revealed one');
 select is((select count(*)::int from public.npc_secrets), 0, 'the player cannot read secrets');
 select throws_ok($$insert into public.npcs (nome) values ('x')$$, '42501', null, 'the player cannot add NPCs');
+
+select ok((select rev from public.codex_state) > 0, 'NPC changes bump the codex revision');
 
 select * from finish();
 rollback;
