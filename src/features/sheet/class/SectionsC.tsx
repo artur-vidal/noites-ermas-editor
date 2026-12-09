@@ -1,5 +1,5 @@
 import { SABRE_TIPOS, sabreDano } from '../../../rules/classes';
-import { useDerived, useSheetActions, useSheetSnapshot } from '../context';
+import { useDerived, useSheetActions, useSheet } from '../context';
 import { TextField } from '../fields';
 import { ElementIcon } from '../ElementIcon';
 import { RESISTANCE_ICONS } from '../elements';
@@ -8,7 +8,7 @@ import { ClassEntryList } from './ClassCards';
 
 /** Carta Q: one Sub Persona (not the Initial) lends its Natural Ability plus spells or affinities. */
 export function SubPersonaSection() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const cs = sheet.ficha.classe;
   const base = ['ficha', 'classe'];
@@ -136,7 +136,7 @@ export function SubPersonaSection() {
 
 /** Desconvidado: two independent Initial Personas sharing the Arcana. */
 export function DesconvidadoSection() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const initials = sheet.personas.map((p, i) => ({ p, i })).filter(({ p }) => p.inicial);
   const active = sheet.ficha.personaAtiva;
@@ -192,7 +192,7 @@ export function DesconvidadoSection() {
 
 /** Devil Summoner: COMP and Tyrant shards (each takes 2 stock slots). */
 export function DevilSummonerSection() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const d = useDerived();
   const cs = sheet.ficha.classe;
   const used = sheet.personas.length + cs.shards.length * 2;
@@ -227,7 +227,7 @@ export function DevilSummonerSection() {
 
 /** Atendente: Compendium pages from fallen Users (Última Página). */
 export function AtendenteSection() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   return (
     <section className="card">
       <div>
@@ -249,7 +249,7 @@ export function AtendenteSection() {
 
 /** Nahobino: Sabre da Calamidade and Shadow essences. */
 export function NahobinoSection() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const d = useDerived();
   const cs = sheet.ficha.classe;

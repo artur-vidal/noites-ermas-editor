@@ -6,7 +6,7 @@ import {
   personaWarnings,
 } from '../../rules/persona';
 import { useGameLists } from '../campaign/gameListsContext';
-import { useDerived, useSheetActions, useSheetSnapshot } from './context';
+import { useDerived, useSheetActions, useSheet } from './context';
 import { CheckboxField, ComboField, NumberField, SelectField, TextArea, TextField } from './fields';
 import { ElementIcon } from './ElementIcon';
 import { RESISTANCE_ICONS } from './elements';
@@ -25,7 +25,7 @@ import {
 } from './schema';
 
 export function PersonaTab({ characterId }: { characterId: string }) {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const [selected, setSelected] = useState(0);
   const personas = sheet.personas;
@@ -319,7 +319,7 @@ export function SpellsCard({
   title?: string;
 }) {
   const { set } = useSheetActions();
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const d = useDerived();
   const typeNames = useGameLists().types.map((t) => t.name);
   const [notice, setNotice] = useState<string | null>(null);

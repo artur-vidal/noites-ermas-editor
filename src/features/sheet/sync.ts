@@ -65,6 +65,8 @@ export class SheetSync {
   private snapshot: SheetSnapshot;
   /** Stored document with pending edits applied, before normalization. */
   private raw: unknown = {};
+  private rawJson = '';
+  private sheet: Sheet = normalizeSheet({});
   private disposed = false;
 
   constructor(
@@ -235,10 +237,17 @@ export class SheetSync {
     const ordered = [...this.pending.values()].sort((a, b) => a.seq - b.seq);
     for (const change of ordered) data = setAt(data, change.path, change.value);
     this.raw = data;
+    // Same content (e.g. the server confirming what we already show) → same sheet object, so
+    // components reading it don't re-render.
+    const json = JSON.stringify(data);
+    if (json !== this.rawJson) {
+      this.rawJson = json;
+      this.sheet = normalizeSheet(data);
+    }
 
     this.snapshot = {
       status: this.status(),
-      sheet: normalizeSheet(data),
+      sheet: this.sheet,
       row: this.server,
       error: this.error,
     };

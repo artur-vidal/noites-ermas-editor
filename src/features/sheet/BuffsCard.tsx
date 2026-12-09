@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { useSheetActions, useSheetSnapshot } from './context';
+import { useSheetActions, useSheet } from './context';
 import { NumberField, TextField } from './fields';
 import { BUFF_TARGETS, buffTargetLabel, newBuff } from './schema';
+import { Toggle } from '../../ui/LocalFirstInputs';
 
 const GROUPS = [...new Set(BUFF_TARGETS.map((t) => t.group))];
 
@@ -12,7 +13,7 @@ function signed(n: number | null): string {
 
 /** Active buffs: quick add, toggle, rounds left, remove. Feeds the attribute "bônus" boxes. */
 export function BuffsCard() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const buffs = sheet.ficha.buffs;
 
@@ -116,11 +117,10 @@ export function BuffsCard() {
             return (
               <li key={b.id || i} className={`buff ${b.ativo ? '' : 'is-off'}`}>
                 <label className="buff-toggle" title={b.ativo ? 'Desativar' : 'Ativar'}>
-                  <input
-                    type="checkbox"
+                  <Toggle
                     checked={b.ativo}
                     aria-label={`Ativo: ${label}`}
-                    onChange={(e) => set([...base, 'ativo'], e.target.checked)}
+                    onChecked={(v) => set([...base, 'ativo'], v)}
                   />
                 </label>
                 <div className="buff-main">

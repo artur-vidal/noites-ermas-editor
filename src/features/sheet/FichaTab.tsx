@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router';
-import { useDerived, useField, useSheetSnapshot } from './context';
+import { useDerived, useField, useSheet } from './context';
 import { DerivedRow } from './DerivedRow';
 import { explain, TIER_LABELS } from './derived';
 import { CheckboxField, ComboField, NumberField, TextField } from './fields';
@@ -9,7 +9,7 @@ import { ARCANAS, COMBAT_ATTRS, SOCIAL_SKILLS } from './schema';
 import { useGameLists } from '../campaign/gameListsContext';
 
 export function FichaTab() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const lists = useGameLists();
   const { id } = useParams();
   const d = useDerived();

@@ -1,12 +1,12 @@
 import { RESET_LABEL, usesMax, type ClassDef } from '../../../rules/classes';
-import { useDerived, useSheetActions, useSheetSnapshot } from '../context';
+import { useDerived, useSheetActions, useSheet } from '../context';
 import { spendUsePatch, usesLeft } from '../classUses';
 import { CheckboxField, NumberField, TextField } from '../fields';
 import { emptyClassEntry, type ClassEntry } from '../schema';
 
 /** Limited-use powers (dots + Usar/Devolver) and point pools (+/−). */
 export function ClassUsesCard({ def }: { def: ClassDef }) {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const d = useDerived();
   if (def.uses.length === 0 && def.pools.length === 0) return null;

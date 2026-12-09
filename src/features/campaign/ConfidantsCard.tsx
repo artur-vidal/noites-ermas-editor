@@ -87,10 +87,18 @@ export function ConfidantsCard({ editable = false }: { editable?: boolean }) {
   );
 }
 
+function parseRank(text: string): number | null | undefined {
+  const t = text.trim();
+  if (t === '') return null;
+  const n = Number(t);
+  return Number.isInteger(n) && n >= 0 && n <= 99 ? n : undefined;
+}
+
 /** Editable cells with a local draft, saved shortly after typing stops (or on blur). */
 function GmCells({ row, arcanaName }: { row: Confidant; arcanaName: string }) {
   const [nome, setNome] = useState<string | null>(null);
   const [rank, setRank] = useState<string | null>(null);
+  const [focused, setFocused] = useState<'nome' | 'rank' | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Changes not sent yet. Name and rank edits are merged so one never cancels the other.
@@ -104,7 +112,12 @@ function GmCells({ row, arcanaName }: { row: Confidant; arcanaName: string }) {
     if (Object.keys(changes).length === 0) return;
     updateConfidant(arcana, changes)
       .then(() => setFailed(null))
-      .catch((e: Error) => setFailed(e.message));
+      .catch((e: Error) => {
+        setFailed(e.message);
+        // Show what the server really has.
+        setNome(null);
+        setRank(null);
+      });
   }, [arcana]);
 
   // Send whatever is left when the table unmounts (e.g. switching tabs).
@@ -122,12 +135,10 @@ function GmCells({ row, arcanaName }: { row: Confidant; arcanaName: string }) {
     timer.current = setTimeout(flush, delay);
   }
 
-  function parseRank(text: string): number | null | undefined {
-    const t = text.trim();
-    if (t === '') return null;
-    const n = Number(t);
-    return Number.isInteger(n) && n >= 0 && n <= 99 ? n : undefined;
-  }
+  // Optimistic: after leaving a field its draft stays on screen until the server has the same
+  // value (instead of flashing the old one while the save travels).
+  if (focused !== 'nome' && nome !== null && nome === row.nome) setNome(null);
+  if (focused !== 'rank' && rank !== null && parseRank(rank) === row.rank) setRank(null);
 
   return (
     <>
@@ -137,14 +148,17 @@ function GmCells({ row, arcanaName }: { row: Confidant; arcanaName: string }) {
           aria-label={`Confidente de ${arcanaName}`}
           value={nome ?? row.nome}
           maxLength={80}
-          onFocus={() => setNome(row.nome)}
+          onFocus={() => {
+            setFocused('nome');
+            setNome(nome ?? row.nome);
+          }}
           onChange={(e) => {
             setNome(e.target.value);
             save({ nome: e.target.value });
           }}
           onBlur={() => {
+            setFocused(null);
             if (nome !== null && nome !== row.nome) save({ nome }, 0);
-            setNome(null);
           }}
         />
         {failed && <p className="field-error">{failed}</p>}
@@ -155,13 +169,21 @@ function GmCells({ row, arcanaName }: { row: Confidant; arcanaName: string }) {
           inputMode="numeric"
           aria-label={`Rank de ${arcanaName}`}
           value={rank ?? (row.rank === null ? '' : String(row.rank))}
-          onFocus={() => setRank(row.rank === null ? '' : String(row.rank))}
+          onFocus={() => {
+            setFocused('rank');
+            setRank(rank ?? (row.rank === null ? '' : String(row.rank)));
+          }}
           onChange={(e) => {
             setRank(e.target.value);
             const r = parseRank(e.target.value);
             if (r !== undefined) save({ rank: r });
           }}
-          onBlur={() => setRank(null)}
+          onBlur={() => {
+            setFocused(null);
+            // Invalid text (e.g. "abc") isn't saved: show the stored rank again.
+            if (rank !== null && parseRank(rank) === undefined) setRank(null);
+            else flush();
+          }}
         />
       </td>
     </>

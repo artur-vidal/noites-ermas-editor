@@ -2,9 +2,19 @@ import { createContext, useContext } from 'react';
 import { supabase } from '../../lib/supabase';
 import { BOOK_LISTS, type GameLists, type ListItemRow } from './gameLists';
 
-export const GameListsContext = createContext<{ lists: GameLists; rows: ListItemRow[] }>({
+export interface GameListsValue {
+  lists: GameLists;
+  rows: ListItemRow[];
+  /** Change the rows locally right away (optimistic); the realtime reload replaces them. */
+  patchRows: (fn: (rows: ListItemRow[]) => ListItemRow[]) => void;
+  reload: () => void;
+}
+
+export const GameListsContext = createContext<GameListsValue>({
   lists: BOOK_LISTS,
   rows: [],
+  patchRows: () => {},
+  reload: () => {},
 });
 
 /** Book lists merged with the GM's additions/hidden items. */
@@ -14,6 +24,46 @@ export function useGameLists(): GameLists {
 
 export function useListRows(): ListItemRow[] {
   return useContext(GameListsContext).rows;
+}
+
+/** Hide/show a list item: shows at once, saves in the background, reverts if it fails. */
+export function useSetHidden() {
+  const { patchRows, reload } = useContext(GameListsContext);
+  return async (kind: ListItemRow['kind'], key: string, custom: boolean, hidden: boolean) => {
+    patchRows((rows) => applyHidden(rows, kind, key, custom, hidden));
+    try {
+      await listsApi.setHidden(kind, key, custom, hidden);
+    } catch (e) {
+      reload();
+      throw e;
+    }
+  };
+}
+
+/** The rows as they will be after hiding/showing an item (mirrors listsApi.setHidden). */
+export function applyHidden(
+  rows: ListItemRow[],
+  kind: ListItemRow['kind'],
+  key: string,
+  custom: boolean,
+  hidden: boolean,
+): ListItemRow[] {
+  const match = (r: ListItemRow) => r.kind === kind && r.key === key && r.custom === custom;
+  if (custom) return rows.map((r) => (match(r) ? { ...r, hidden } : r));
+  const rest = rows.filter((r) => !match(r));
+  if (!hidden) return rest;
+  return [
+    ...rest,
+    {
+      id: `local:${kind}:${key}`,
+      kind,
+      key,
+      custom: false,
+      hidden: true,
+      data: {},
+      updated_at: '',
+    },
+  ];
 }
 
 function client() {
