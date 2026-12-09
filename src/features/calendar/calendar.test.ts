@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addDays,
+  blockOf,
   longDate,
   monthGrid,
   nextPeriod,
@@ -49,5 +50,14 @@ describe('periods', () => {
       periodo: 'apos_escola',
     });
     expect(nextPeriod('2026-04-10', 'noite')).toEqual({ hoje: '2026-04-11', periodo: 'madrugada' });
+  });
+});
+
+describe('note blocks', () => {
+  it('Almoço and Após a Escola belong to the afternoon', () => {
+    expect(blockOf('almoco')).toBe('tarde');
+    expect(blockOf('apos_escola')).toBe('tarde');
+    expect(blockOf('madrugada')).toBe('madrugada');
+    expect(blockOf('noite')).toBe('noite');
   });
 });

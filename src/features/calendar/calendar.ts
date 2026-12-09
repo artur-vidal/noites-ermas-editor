@@ -13,6 +13,23 @@ export const PERIODS = [
 ] as const;
 export type Period = (typeof PERIODS)[number]['key'];
 
+/** The book's four blocks of a normal day, used for the GM's notes. */
+export const NOTE_BLOCKS = [
+  { key: 'madrugada', label: 'Madrugada' },
+  { key: 'manha', label: 'Manhã' },
+  { key: 'tarde', label: 'Tarde' },
+  { key: 'noite', label: 'Noite' },
+] as const;
+export type NoteBlock = (typeof NOTE_BLOCKS)[number]['key'];
+
+/** Which of the four blocks a scene period falls in (Almoço and Após a Escola are afternoon). */
+export function blockOf(p: Period): NoteBlock {
+  return p === 'almoco' || p === 'apos_escola' ? 'tarde' : p;
+}
+
+/** The campaign takes place in 2024. */
+export const CAMPAIGN_START = { y: 2024, m: 1 };
+
 export const MARK_COLORS = ['verde', 'azul', 'amarelo', 'vermelho', 'roxo'] as const;
 export type MarkColor = (typeof MARK_COLORS)[number];
 

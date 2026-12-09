@@ -3,14 +3,14 @@
 
 create table public.calendar_state (
   id          integer primary key default 1 check (id = 1),
-  -- The in-game "today"; null until the GM sets it.
-  hoje        date,
+  -- The in-game "today". The campaign starts in January 2024.
+  hoje        date default '2024-01-01',
   periodo     text not null default 'manha'
               check (periodo in ('madrugada', 'manha', 'almoco', 'tarde', 'apos_escola', 'noite')),
   updated_at  timestamptz not null default now()
 );
 
-insert into public.calendar_state (id) values (1);
+insert into public.calendar_state (id, hoje, periodo) values (1, '2024-01-01', 'manha');
 
 alter table public.calendar_state enable row level security;
 
@@ -50,11 +50,12 @@ create policy "calendar_marks: gm writes"
 
 revoke all on public.calendar_marks from anon;
 
--- The GM's notes: what happened on a day (periodo = 'dia') or in one of its periods.
+-- The GM's notes: what happened on a day (periodo = 'dia') or in one of the day's four blocks
+-- (Madrugada, Manhã, Tarde, Noite). Time itself moves through the six scene periods.
 create table public.calendar_notes (
   dia         date not null,
   periodo     text not null
-              check (periodo in ('dia', 'madrugada', 'manha', 'almoco', 'tarde', 'apos_escola', 'noite')),
+              check (periodo in ('dia', 'madrugada', 'manha', 'tarde', 'noite')),
   texto       text not null default '' check (char_length(texto) <= 20000),
   updated_at  timestamptz not null default now(),
   primary key (dia, periodo)

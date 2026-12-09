@@ -2,7 +2,11 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { supabase } from '../../lib/supabase';
 import {
+  blockOf,
+  CAMPAIGN_START,
   longDate,
+  NOTE_BLOCKS,
+  type NoteBlock,
   MARK_COLORS,
   MONTHS,
   monthGrid,
@@ -32,10 +36,7 @@ const COLOR_LABEL: Record<MarkColor, string> = {
 export function CalendarPage() {
   const isGm = useAuth().profile?.role === 'gm';
   const { state, marks } = useCalendar();
-  const realToday = new Date();
-  const start = state?.hoje
-    ? parts(state.hoje)
-    : { y: realToday.getFullYear(), m: realToday.getMonth() + 1, d: 1 };
+  const start = state?.hoje ? parts(state.hoje) : CAMPAIGN_START;
   const [view, setView] = useState<{ y: number; m: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const shown = view ?? { y: start.y, m: start.m };
@@ -402,10 +403,10 @@ function MarkForm({ day }: { day: string }) {
   );
 }
 
-type NoteKey = 'dia' | Period;
+type NoteKey = 'dia' | NoteBlock;
 const NOTE_FIELDS: { key: NoteKey; label: string }[] = [
   { key: 'dia', label: 'O dia todo' },
-  ...PERIODS.map((p) => ({ key: p.key as NoteKey, label: p.label })),
+  ...NOTE_BLOCKS.map((b) => ({ key: b.key as NoteKey, label: b.label })),
 ];
 
 /** GM-only notes for a day: one for the whole day and one per period. Saved as you type. */
@@ -474,7 +475,7 @@ function DayNotes({ day, onChanged }: { day: string; onChanged: () => void }) {
         NOTE_FIELDS.map((f) => (
           <label
             key={f.key}
-            className={`label cal-note ${state?.hoje === day && state.periodo === f.key ? 'is-now' : ''}`}
+            className={`label cal-note ${state?.hoje === day && blockOf(state.periodo) === f.key ? 'is-now' : ''}`}
           >
             {f.label}
             <textarea
