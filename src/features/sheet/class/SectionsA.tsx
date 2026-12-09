@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { classDef, PLUMA_EFFECTS } from '../../../rules/classes';
 import { parseTier } from '../../../rules/persona';
-import { useDerived, useSheetActions, useSheetSnapshot } from '../context';
+import { useDerived, useSheetActions, useSheet } from '../context';
 import { spendUsePatch, usesLeft } from '../classUses';
 import { NumberField, TextArea } from '../fields';
 import { SpellsCard } from '../PersonaTab';
@@ -12,7 +12,7 @@ const FRENZY_ATTRS = ['FOR', 'MAG', 'TEC', 'AGI'] as const;
 
 /** Supressor (Modo Orguia) / Inocente (Poder dos Monolitos): activate and end the frenzy. */
 export function FrenesiSection({ variant }: { variant: 'orguia' | 'monolitos' }) {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const d = useDerived();
   const def = classDef(sheet.ficha.identidade.classe);
@@ -107,7 +107,7 @@ export function TrocaPontosSection() {
 
 /** Emergente: Cartas de Magia (2 × Tier PM each) and PM → social points. */
 export function CartasMagiaSection() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const persona = sheet.personas[0];
   const pm = persona?.pm ?? 0;
@@ -233,7 +233,7 @@ export function CartasMagiaSection() {
 
 /** Sombra: Essência Cognitiva — Natural Ability, PM de Sombra and a deck of its own. */
 export function EssenciaSombraSection() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const d = useDerived();
   const base = ['ficha', 'classe', 'sombra'];
   return (
@@ -267,7 +267,7 @@ export function EssenciaSombraSection() {
 
 /** Tocha: Pluma Coalescente — one effect at creation, another at levels 5/10/15/20. */
 export function PlumaSection() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const d = useDerived();
   const chosen = sheet.ficha.classe.pluma;

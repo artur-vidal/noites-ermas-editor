@@ -1,5 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { SheetSnapshot, SheetSync } from './sync';
+import type { Sheet } from './schema';
+import type { StatusDef } from '../../rules/statuses';
 import { useGameLists } from '../campaign/gameListsContext';
 import { derive, type Derived } from './derived';
 import { getAt, type Path } from './path';
@@ -17,11 +19,26 @@ export function useSheetSnapshot(): SheetSnapshot {
   return useSyncExternalStore(sync.subscribe, sync.getSnapshot);
 }
 
-/** Read and write one field of the sheet. */
+/** One derived piece of the snapshot; re-renders only when it changes (compare with Object.is). */
+export function useSheetSelect<T>(select: (s: SheetSnapshot) => T): T {
+  const sync = useSync();
+  return useSyncExternalStore(sync.subscribe, () => select(sync.getSnapshot()));
+}
+
+/**
+ * The sheet only. Unlike useSheetSnapshot(), it doesn't re-render when just the save status
+ * changes ("Salvando…" → "Salvo"), which on a phone means a whole-sheet render per change.
+ */
+export function useSheet(): Sheet {
+  const sync = useSync();
+  return useSyncExternalStore(sync.subscribe, () => sync.getSnapshot().sheet);
+}
+
+/** Read and write one field of the sheet (re-renders only when this field changes). */
 export function useField<T>(path: Path): [T, (value: T, delay?: number) => void] {
   const sync = useSync();
-  const { sheet } = useSyncExternalStore(sync.subscribe, sync.getSnapshot);
-  return [getAt(sheet, path) as T, (value, delay) => sync.set(path, value, delay)];
+  const value = useSyncExternalStore(sync.subscribe, () => getAt(sync.getSnapshot().sheet, path));
+  return [value as T, (v, delay) => sync.set(path, v, delay)];
 }
 
 export function useSheetActions() {
@@ -32,9 +49,16 @@ export function useSheetActions() {
   };
 }
 
+// Many components ask for the derived values of the same sheet in one render: compute once.
+const derivedCache = new WeakMap<Sheet, { statuses: StatusDef[]; derived: Derived }>();
+
 /** Computed values for the current sheet, including the table's custom statuses. */
 export function useDerived(): Derived {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { statuses } = useGameLists();
-  return derive(sheet, statuses);
+  const hit = derivedCache.get(sheet);
+  if (hit && hit.statuses === statuses) return hit.derived;
+  const derived = derive(sheet, statuses);
+  derivedCache.set(sheet, { statuses, derived });
+  return derived;
 }

@@ -1,14 +1,15 @@
 import { useState, type FormEvent } from 'react';
 import type { StatusDef } from '../../rules/statuses';
-import { useSheetActions, useSheetSnapshot } from './context';
+import { useSheetActions, useSheet } from './context';
 import { NumberField, TextArea } from './fields';
 import { newStatus } from './schema';
+import { Toggle } from '../../ui/LocalFirstInputs';
 
 const CATEGORIES = ['Mental', 'Nervoso', 'Misto', 'Outro'] as const;
 
 /** Active status afflictions: numeric effects are applied to the sheet automatically. */
 export function StatusCard({ defs, danoPorTurno }: { defs: StatusDef[]; danoPorTurno: number }) {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const list = sheet.ficha.status;
   const byKey = new Map(defs.map((d) => [d.key, d]));
@@ -88,11 +89,10 @@ export function StatusCard({ defs, danoPorTurno }: { defs: StatusDef[]; danoPorT
             return (
               <li key={st.id || i} className={`buff status ${st.ativo ? '' : 'is-off'}`}>
                 <label className="buff-toggle">
-                  <input
-                    type="checkbox"
+                  <Toggle
                     checked={st.ativo}
                     aria-label={`Ativa: ${name}`}
-                    onChange={(e) => set(['ficha', 'status', String(i), 'ativo'], e.target.checked)}
+                    onChecked={(v) => set(['ficha', 'status', String(i), 'ativo'], v)}
                   />
                 </label>
                 <div className="buff-main">

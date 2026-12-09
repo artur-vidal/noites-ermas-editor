@@ -5,7 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../app/auth/context';
 import { useSidebarSlot } from '../../app/sidebarSlot';
 import { GmNotes } from '../gm/GmNotes';
-import { SheetContext, useDerived, useSheetSnapshot } from './context';
+import { SheetContext, useDerived, useSheet, useSheetSelect } from './context';
 import { ClasseTab } from './class/ClasseTab';
 import { CombateTab } from './CombateTab';
 import { FichaTab } from './FichaTab';
@@ -70,17 +70,18 @@ export function SheetPage() {
 }
 
 function SheetView({ id, tab }: { id: string; tab: Tab }) {
-  const { status, sheet, row, error } = useSheetSnapshot();
+  const sheet = useSheet();
   const d = useDerived();
   const isGm = useAuth().profile?.role === 'gm';
   const slot = useSidebarSlot();
   const ident = sheet.ficha.identidade;
 
-  if (status === 'error' && !row) {
+  const unavailable = useUnavailable();
+  if (unavailable !== null) {
     return (
       <section className="card">
         <h1 className="card-title">Ficha indisponível</h1>
-        <p className="hint">Ela não existe ou você não tem acesso. ({error})</p>
+        <p className="hint">Ela não existe ou você não tem acesso. ({unavailable})</p>
       </section>
     );
   }
@@ -118,10 +119,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
           <GmNotes characterId={id} />
         </div>
       )}
-      <p className={`sync-status is-${status}`} role="status" aria-live="polite">
-        <span className="sync-dot" aria-hidden />
-        {STATUS_TEXT[status]}
-      </p>
+      <SaveStatus />
     </div>
   );
 
@@ -134,6 +132,22 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
       {tab === 'informacoes' && <InformacoesTab />}
       {tab === 'persona' && <PersonaTab characterId={id} />}
     </>
+  );
+}
+
+/** Load error message when the sheet couldn't be opened at all, else null. */
+function useUnavailable(): string | null {
+  return useSheetSelect((s) => (s.status === 'error' && !s.row ? (s.error ?? '') : null));
+}
+
+/** Own component: status changes ("Salvando…") re-render only this, not the whole sheet. */
+function SaveStatus() {
+  const status = useSheetSelect((s) => s.status);
+  return (
+    <p className={`sync-status is-${status}`} role="status" aria-live="polite">
+      <span className="sync-dot" aria-hidden />
+      {STATUS_TEXT[status]}
+    </p>
   );
 }
 

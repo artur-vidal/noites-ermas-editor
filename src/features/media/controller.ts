@@ -1,6 +1,7 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { AudioEngine, type AudioChannel } from './audioEngine';
 import { ServerClock } from './clock';
+import * as cmd from './commands';
 import {
   positionAt,
   readiness,
@@ -35,7 +36,7 @@ export interface MediaSnapshot {
 }
 
 const ROW_COLUMNS =
-  'channel, asset_id, status, token, started_at, offset_ms, loop, volume, updated_at';
+  'channel, asset_id, status, token, started_at, offset_ms, loop, volume, fade_in_ms, fade_out_ms, transition, start_with, rev, updated_at';
 const VOLUME_KEY = 'vagalumes:volume';
 const TICK_MS = 1000;
 const TRACK_DEBOUNCE_MS = 150;
@@ -63,7 +64,17 @@ function loadVolumes(): Record<AudioChannel, number> {
 export class MediaController {
   readonly engine = new AudioEngine();
   readonly clock: ServerClock;
+  /** What we show and play: the server rows with our unconfirmed changes on top. */
   private rows: Partial<Record<Channel, PlaybackRow>> = {};
+  /** Latest rows confirmed by the server (highest `rev` wins). */
+  private serverRows: Partial<Record<Channel, PlaybackRow>> = {};
+  /** GM changes shown right away (optimistic) until the server confirms them. */
+  private local: Partial<Record<Channel, PlaybackRow>> = {};
+  /** GM changes waiting to be sent; merged while a request is in flight. */
+  private outbox: Partial<Record<Channel, PlaybackRow>> = {};
+  private sending = false;
+  /** A previous music is still audible while the new one loads (for "fade out, then in"). */
+  private musicAudible = false;
   private assets = new Map<string, MediaAsset>();
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private videoUrls = new Map<string, Promise<string>>();
@@ -146,10 +157,7 @@ export class MediaController {
       .channel('playback')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'playback_state' }, (p) => {
         const row = p.new as PlaybackRow;
-        if (row?.channel) {
-          this.rows[row.channel] = row;
-          void this.apply();
-        }
+        if (row?.channel && this.receive(row)) void this.apply();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'media_assets' }, () => {
         void this.loadAssets();
@@ -222,7 +230,7 @@ export class MediaController {
     if (error) {
       this.error = error.message;
     } else {
-      for (const r of data as PlaybackRow[]) this.rows[r.channel] = r;
+      for (const r of data as PlaybackRow[]) this.receive(r);
     }
     await this.apply();
   }
@@ -345,9 +353,13 @@ export class MediaController {
     this.engine.setGmVolume(channel, row.volume);
     if (row.status !== 'idle' && this.missing(row.asset_id)) return;
     const asset = row.asset_id ? this.assets.get(row.asset_id) : undefined;
-    if (!asset || row.status === 'idle' || row.status === 'paused') {
-      this.engine.stop(channel);
-      if (row.status === 'idle') this.setReady(channel, null);
+    if (!asset || row.status === 'idle') {
+      this.engine.stop(channel, row.fade_out_ms / 1000);
+      this.setReady(channel, null);
+      return;
+    }
+    if (row.status === 'paused') {
+      this.engine.pause(channel);
       return;
     }
     this.loading[channel] = true;
@@ -362,6 +374,7 @@ export class MediaController {
         this.engine.play(
           channel,
           `${asset.id}|${row.token}|${row.started_at}|${row.offset_ms}|${row.loop}`,
+          asset.id,
           buffer,
           row,
           this.clock.now(),
@@ -380,8 +393,10 @@ export class MediaController {
     this.engine.setGmVolume('video', row.volume);
     if (row.status !== 'idle' && this.missing(row.asset_id)) return;
     const asset = row.asset_id ? this.assets.get(row.asset_id) : undefined;
+    // Music chosen for this cutscene is part of it: no ducking then.
     this.engine.setDucked(
-      Boolean(asset && (row.status === 'playing' || row.status === 'preparing')),
+      Boolean(asset && (row.status === 'playing' || row.status === 'preparing')) &&
+        !cmd.musicLinkedToVideo(this.rows),
     );
     if (!asset || row.status === 'idle') {
       this.releaseVideo();
@@ -501,6 +516,8 @@ export class MediaController {
       });
     }
     this.maybeAutoStart();
+    // The GM closes a finished cutscene for everyone (its music, if any, keeps going).
+    if (this.user.isGm && cmd.videoEnded(this.rows, this.commandContext())) void this.stop('video');
   }
 
   // ----- GM: start when everyone is ready -----
@@ -511,7 +528,14 @@ export class MediaController {
       const row = this.rows[ch];
       if (!row || row.status !== 'preparing' || !row.token || this.autoStarted.has(row.token))
         continue;
-      if (readiness(this.clients, ch, row.token).allReady) {
+      // Music chosen for a cutscene starts with it, once both are loaded everywhere.
+      if (ch === 'music' && cmd.musicWaitsForVideo(this.rows)) continue;
+      const allReady =
+        readiness(this.clients, ch, row.token).allReady &&
+        (ch !== 'video' ||
+          !cmd.musicWaitsForVideo(this.rows) ||
+          readiness(this.clients, 'music', this.rows.music!.token).allReady);
+      if (allReady) {
         this.autoStarted.add(row.token);
         void this.startNow(ch);
       }
@@ -542,77 +566,124 @@ export class MediaController {
 
   // ----- GM controls (RLS: only the GM can update playback_state) -----
 
-  private async update(channel: Channel, values: Partial<PlaybackRow>): Promise<void> {
-    const { error } = await this.client
-      .from('playback_state')
-      .update(values)
-      .eq('channel', channel);
-    if (error) {
-      this.error = error.message;
-      this.emit();
-    }
+  // ----- optimistic state -----
+
+  /** A server row (realtime, load or our own write's answer). False if it was stale. */
+  private receive(row: PlaybackRow): boolean {
+    const known = this.serverRows[row.channel];
+    if (known && row.rev < known.rev) return false;
+    this.serverRows[row.channel] = row;
+    this.recompute();
+    return true;
   }
 
-  /** Music / cutscene: everyone loads first; playback starts when all joined clients are ready. */
-  prepare(channel: 'music' | 'video', assetId: string, loop: boolean): Promise<void> {
-    return this.update(channel, {
-      asset_id: assetId,
-      status: 'preparing',
-      token: crypto.randomUUID(),
-      started_at: null,
-      offset_ms: 0,
-      loop,
-    });
+  private recompute(): void {
+    const rows: Partial<Record<Channel, PlaybackRow>> = { ...this.serverRows };
+    for (const [ch, row] of Object.entries(this.local)) rows[ch as Channel] = row;
+    this.rows = rows;
+    this.emit();
+  }
+
+  /** Apply GM changes now (everything reacts at once) and send them in the background. */
+  private commit(changes: cmd.Changes): Promise<void> {
+    for (const [ch, values] of Object.entries(changes) as [Channel, Partial<PlaybackRow>][]) {
+      const base = this.rows[ch];
+      if (!base || !values) continue;
+      const next = { ...base, ...values };
+      this.local[ch] = next;
+      this.outbox[ch] = next;
+    }
+    this.recompute();
+    void this.apply();
+    return this.flush();
+  }
+
+  /** One request at a time, in order; changes made meanwhile go together in the next one. */
+  private async flush(): Promise<void> {
+    if (this.sending) return;
+    const batch = Object.values(this.outbox);
+    if (batch.length === 0) return;
+    this.outbox = {};
+    this.sending = true;
+    try {
+      const { data, error } = await this.client.rpc('set_playback', { p_rows: batch });
+      if (error) throw new Error(error.message);
+      for (const r of (data ?? []) as PlaybackRow[]) this.receive(r);
+      this.error = null;
+    } catch (e) {
+      this.error = (e as Error).message;
+    } finally {
+      // Confirmed (or failed → back to the server's version), unless changed again meanwhile.
+      for (const sent of batch) {
+        if (this.local[sent.channel] === sent) delete this.local[sent.channel];
+      }
+      this.sending = false;
+      this.recompute();
+      void this.apply();
+    }
+    await this.flush();
+  }
+
+  private commandContext(): cmd.CommandContext {
+    return {
+      now: this.clock.now(),
+      durationOf: (id) => (id ? (this.assets.get(id)?.duration_ms ?? null) : null),
+      newToken: () => crypto.randomUUID(),
+      lead: START_LEAD_MS,
+      musicAudible: this.musicAudible,
+    };
+  }
+
+  // ----- GM controls (RLS: only the GM can change playback_state) -----
+
+  /** Music: everyone loads first; playback starts when all joined clients are ready. */
+  prepareMusic(assetId: string): Promise<void> {
+    const m = this.rows.music;
+    this.musicAudible = m?.status === 'playing' || (m?.status === 'preparing' && this.musicAudible);
+    return this.commit(cmd.prepareMusic(this.rows, this.commandContext(), assetId));
+  }
+
+  /** Cutscene, optionally with a music that starts on the same instant and outlives it. */
+  prepareVideo(assetId: string, musicAssetId: string | null = null): Promise<void> {
+    if (musicAssetId) this.musicAudible = this.rows.music?.status === 'playing';
+    return this.commit(cmd.prepareVideo(this.rows, this.commandContext(), assetId, musicAssetId));
   }
 
   /** Start (or resume) on the shared clock, a little in the future so everyone gets it in time. */
   startNow(channel: Channel): Promise<void> {
-    const row = this.rows[channel];
-    return this.update(channel, {
-      status: 'playing',
-      started_at: this.clock.now() + START_LEAD_MS,
-      offset_ms: row?.status === 'paused' ? row.offset_ms : 0,
-    });
+    const ctx = this.commandContext();
+    if (channel === 'music') return this.commit(cmd.startMusic(this.rows, ctx));
+    if (channel === 'video') return this.commit(cmd.startVideo(this.rows, ctx));
+    return Promise.resolve();
   }
 
   /** Ambience doesn't wait for anyone. */
-  playAmbience(assetId: string, loop: boolean): Promise<void> {
-    return this.update('ambience', {
-      asset_id: assetId,
-      status: 'playing',
-      token: crypto.randomUUID(),
-      started_at: this.clock.now() + 300,
-      offset_ms: 0,
-      loop,
-    });
+  playAmbience(assetId: string): Promise<void> {
+    return this.commit(cmd.playAmbience(this.rows, this.commandContext(), assetId));
   }
 
   pause(channel: Channel): Promise<void> {
-    const row = this.rows[channel];
-    if (!row) return Promise.resolve();
-    const asset = row.asset_id ? this.assets.get(row.asset_id) : undefined;
-    const pos = positionAt(row, this.clock.now(), asset?.duration_ms ?? null);
-    return this.update(channel, { status: 'paused', offset_ms: pos.positionMs });
+    return this.commit(cmd.pause(this.rows, this.commandContext(), channel));
   }
 
   stop(channel: Channel): Promise<void> {
-    return this.update(channel, { status: 'idle', started_at: null, offset_ms: 0 });
+    return this.commit(cmd.stop(this.rows, channel));
   }
 
-  /** Loop changes keep the current position (restart the timeline from here). */
   setLoop(channel: Channel, loop: boolean): Promise<void> {
-    const row = this.rows[channel];
-    if (row?.status === 'playing') {
-      const asset = row.asset_id ? this.assets.get(row.asset_id) : undefined;
-      const now = this.clock.now();
-      const pos = positionAt(row, now, asset?.duration_ms ?? null);
-      return this.update(channel, { loop, started_at: now + 200, offset_ms: pos.positionMs + 200 });
-    }
-    return this.update(channel, { loop });
+    return this.commit(cmd.setLoop(this.rows, this.commandContext(), channel, loop));
+  }
+
+  /** Volume, fades and transition style of a channel. */
+  setSettings(
+    channel: Channel,
+    values: Partial<Pick<PlaybackRow, 'volume' | 'fade_in_ms' | 'fade_out_ms' | 'transition'>>,
+  ): Promise<void> {
+    return this.commit({ [channel]: values });
   }
 
   setGmVolume(channel: Channel, volume: number): Promise<void> {
-    return this.update(channel, { volume });
+    return this.setSettings(channel, { volume });
   }
 
   async playSfx(assetId: string): Promise<void> {

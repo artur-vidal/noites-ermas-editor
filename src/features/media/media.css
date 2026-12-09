@@ -161,3 +161,22 @@
 .sfx-btn {
   min-height: 48px;
 }
+
+.fade-settings {
+  margin: 4px 0 8px;
+}
+.fade-settings summary {
+  cursor: pointer;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+.fade-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 16px;
+  margin: 8px 0 4px;
+}
+.with-music {
+  display: block;
+  margin: 8px 0;
+}

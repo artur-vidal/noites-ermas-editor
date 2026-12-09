@@ -6,13 +6,14 @@ import {
   oraculo,
   REALIZACAO,
 } from '../../../rules/classes';
-import { useDerived, useSheetActions, useSheetSnapshot } from '../context';
+import { useDerived, useSheetActions, useSheet } from '../context';
 import { CheckboxField, NumberField, TextField } from '../fields';
 import { COMBAT_ATTRS, SOCIAL_SKILLS, type BanqueteEntry } from '../schema';
+import { Toggle } from '../../../ui/LocalFirstInputs';
 
 /** Usuário Artificial: Berserk bonuses, each costing 10% of max PV (down to 50%). */
 export function BerserkSection() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const d = useDerived();
   const active = sheet.ficha.classe.berserk;
@@ -51,11 +52,10 @@ export function BerserkSection() {
           return (
             <li key={b.key} className="use">
               <label className="check">
-                <input
-                  type="checkbox"
+                <Toggle
                   checked={Boolean(cur)}
                   disabled={!cur && active.length >= 5}
-                  onChange={(e) => toggle(b.key, e.target.checked)}
+                  onChecked={(v) => toggle(b.key, v)}
                 />
                 <span>{b.nome}</span>
               </label>
@@ -110,7 +110,7 @@ export function BerserkSection() {
 
 /** Marebito: Banquete das Sombras (copied bonuses, limit = level) and Inibidores. */
 export function BanqueteSection() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const d = useDerived();
   const list = sheet.ficha.classe.banquete;
@@ -230,7 +230,7 @@ export function RealizacaoSection() {
 
 /** Navi: Percepção (free, grows), Navi spells by Persona level, and the Oráculo roller. */
 export function NaviSection() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const persona = sheet.personas[0];
   const plv = persona?.nivel ?? 1;

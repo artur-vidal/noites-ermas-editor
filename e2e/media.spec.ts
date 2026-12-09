@@ -211,3 +211,111 @@ test('cutscenes open full screen for everyone, in sync', async ({ browser }) => 
   await gm.getByRole('button', { name: 'Parar cutscene' }).click();
   await expect(ana.getByRole('dialog', { name: /Cutscene/ })).toHaveCount(0);
 });
+
+type Rows = Record<
+  string,
+  { status: string; started_at: number | null; start_with: string | null }
+>;
+const rowsOf = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as { __media: { getSnapshot(): { rows: Rows } } }).__media.getSnapshot()
+        .rows,
+  );
+
+test('music and ambience never play together; controls respond at once', async ({ browser }) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await joinSession(gm);
+  await joinSession(ana);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  await upload(gm, 'music', 'tema-a.wav', 'audio/wav', toneWav(20, 440));
+  await upload(gm, 'ambience', 'chuva.wav', 'audio/wav', toneWav(20, 220));
+  const music = gm.getByRole('region', { name: 'Canal: Música' });
+  const ambience = gm.getByRole('region', { name: 'Canal: Ambiente' });
+
+  await ambience.getByRole('button', { name: 'Tocar chuva' }).click();
+  await expect(ambience.getByText('Tocando')).toBeVisible();
+  await music.getByRole('button', { name: 'Tocar tema a' }).click();
+  await expect(music.getByText('Tocando')).toBeVisible({ timeout: 20_000 });
+  await expect(ambience.getByText('Parado')).toBeVisible();
+  await expect.poll(async () => (await rowsOf(ana)).ambience?.status).toBe('idle');
+
+  await ambience.getByRole('button', { name: 'Tocar chuva' }).click();
+  await expect(music.getByText('Parado')).toBeVisible();
+  await expect.poll(async () => (await rowsOf(ana)).music?.status).toBe('idle');
+
+  // Optimistic controls: the checkbox flips before any server round trip…
+  await gm.route('**/rest/v1/rpc/set_playback', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  const loop = ambience.getByRole('checkbox', { name: 'Loop' });
+  const wasLooping = await loop.isChecked();
+  await loop.click();
+  await expect(loop).toBeChecked({ checked: !wasLooping, timeout: 300 });
+  // …and so does a fade slider, which is saved for everyone.
+  await music.getByText(/^Fades:/).click();
+  const fadeIn = music.getByRole('slider', { name: 'Fade de entrada: Música' });
+  await fadeIn.fill('4000');
+  await expect(music.getByText('Fade de entrada: 4 s')).toBeVisible({ timeout: 300 });
+  await gm.unroute('**/rest/v1/rpc/set_playback');
+  await expect
+    .poll(async () =>
+      ana.evaluate(
+        () =>
+          (
+            window as unknown as {
+              __media: { getSnapshot(): { rows: Record<string, { fade_in_ms: number }> } };
+            }
+          ).__media.getSnapshot().rows.music?.fade_in_ms,
+      ),
+    )
+    .toBe(4000);
+});
+
+test('a cutscene pauses the music, or starts its own music that outlives it', async ({
+  browser,
+}) => {
+  test.skip(!existsSync(CUTSCENE), 'needs private/media/cutscene.mp4 (not in the repo)');
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await joinSession(gm);
+  await joinSession(ana);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  await upload(gm, 'music', 'tema-b.wav', 'audio/wav', toneWav(30, 500));
+  await upload(gm, 'music', 'final.wav', 'audio/wav', toneWav(30, 600));
+  await upload(gm, 'video', 'cena.mp4', 'video/mp4', readFileSync(CUTSCENE));
+  const music = gm.getByRole('region', { name: 'Canal: Música' });
+  const video = gm.getByRole('region', { name: 'Canal: Cutscenes' });
+
+  await music.getByRole('button', { name: 'Tocar tema b' }).click();
+  await expect(music.getByText('Tocando')).toBeVisible({ timeout: 20_000 });
+
+  // A plain cutscene pauses the music.
+  await video.getByRole('button', { name: 'Exibir cena' }).click();
+  await expect(video.getByText('Tocando')).toBeVisible({ timeout: 20_000 });
+  await expect(music.getByText('Pausado')).toBeVisible();
+  await gm.getByRole('button', { name: 'Parar cutscene' }).click();
+  await expect(ana.getByRole('dialog', { name: /Cutscene/ })).toHaveCount(0);
+
+  // With a music: both load, then start on the same instant.
+  await video.getByLabel(/Música junto/).selectOption({ label: 'final' });
+  await video.getByRole('button', { name: 'Exibir cena' }).click();
+  await expect(video.getByText('Tocando')).toBeVisible({ timeout: 20_000 });
+  await expect(music.getByText('Tocando')).toBeVisible();
+  await expect(music.locator('.now-playing')).toContainText('final');
+  await expect.poll(async () => (await rowsOf(ana)).music?.status).toBe('playing');
+  const rows = await rowsOf(ana);
+  expect(rows.music!.started_at).toBe(rows.video!.started_at);
+  expect(rows.music!.start_with).toBe('video');
+
+  // The cutscene ends; its music carries on, controllable as usual.
+  await gm.getByRole('button', { name: 'Parar cutscene' }).click();
+  await expect(ana.getByRole('dialog', { name: /Cutscene/ })).toHaveCount(0);
+  await expect(music.getByText('Tocando')).toBeVisible();
+  await gm.waitForTimeout(800);
+  expect((await debug(ana)).actual).not.toBeNull();
+  await music.getByRole('button', { name: 'Pausar' }).click();
+  await expect(music.getByText('Pausado')).toBeVisible();
+});

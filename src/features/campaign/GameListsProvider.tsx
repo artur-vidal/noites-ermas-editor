@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../app/auth/context';
 import { GameListsContext } from './gameListsContext';
@@ -10,6 +10,8 @@ const COLUMNS = 'id, kind, key, custom, hidden, data, updated_at';
 export function GameListsProvider({ children }: { children: ReactNode }) {
   const { session } = useAuth();
   const [rows, setRows] = useState<ListItemRow[]>([]);
+  const [reloads, setReloads] = useState(0);
+  const reload = useCallback(() => setReloads((n) => n + 1), []);
 
   useEffect(() => {
     const client = supabase;
@@ -38,8 +40,11 @@ export function GameListsProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       void client.removeChannel(channel);
     };
-  }, [session]);
+  }, [session, reloads]);
 
-  const value = useMemo(() => ({ lists: mergeLists(rows), rows }), [rows]);
+  const value = useMemo(
+    () => ({ lists: mergeLists(rows), rows, patchRows: setRows, reload }),
+    [rows, reload],
+  );
   return <GameListsContext.Provider value={value}>{children}</GameListsContext.Provider>;
 }

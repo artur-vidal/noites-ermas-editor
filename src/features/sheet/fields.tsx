@@ -2,6 +2,7 @@ import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { useField, useSheetActions } from './context';
 import type { Path } from './path';
 import type { Num } from './schema';
+import { Toggle } from '../../ui/LocalFirstInputs';
 
 interface BaseProps {
   path: Path;
@@ -252,11 +253,7 @@ export function CheckboxField({ path, label }: { path: Path; label: string }) {
   const [value, setValue] = useField<boolean>(path);
   return (
     <label className="check">
-      <input
-        type="checkbox"
-        checked={Boolean(value)}
-        onChange={(e) => setValue(e.target.checked, 0)}
-      />
+      <Toggle checked={Boolean(value)} onChecked={(v) => setValue(v, 0)} />
       <span>{label}</span>
     </label>
   );

@@ -48,6 +48,20 @@ describe('SheetSync', () => {
     expect(snap.sheet.ficha.combate.FOR).toEqual({ base: null });
   });
 
+  it('keeps the same sheet object when only the save status changes', async () => {
+    const t = fakeTransport(row({}));
+    const sync = new SheetSync('c1', t.transport);
+    await sync.start();
+    sync.set(['ficha', 'identidade', 'personagem'], 'Akira', 0);
+    const shown = sync.getSnapshot().sheet;
+    await vi.runAllTimersAsync(); // sent and confirmed
+    expect(sync.getSnapshot().status).toBe('saved');
+    // Same content → same object: components reading the sheet don't re-render.
+    expect(sync.getSnapshot().sheet).toBe(shown);
+    t.push(row({ ficha: { identidade: { personagem: 'Akira' } } }, 2)); // realtime echo
+    expect(sync.getSnapshot().sheet).toBe(shown);
+  });
+
   it('shows edits immediately and sends them after the delay, batched', async () => {
     const t = fakeTransport(row({}));
     const sync = new SheetSync('c1', t.transport);

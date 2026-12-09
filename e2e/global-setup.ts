@@ -85,6 +85,8 @@ export async function resetPlayerSheet() {
       token: null,
       started_at: null,
       offset_ms: 0,
+      start_with: null,
+      transition: 'crossfade',
     }),
   });
   await fetch(`${url}/rest/v1/media_assets?kind=neq.__none__`, { method: 'DELETE', headers });

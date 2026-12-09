@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ConfidantsCard } from '../campaign/ConfidantsCard';
-import { useDerived, useSheetActions, useSheetSnapshot } from './context';
+import { useDerived, useSheetActions, useSheet } from './context';
 import { FEAT_LEVELS } from '../../rules/tables';
 import { NumberField, SelectField, TextArea, TextField } from './fields';
 import { PageHeader } from './PageHeader';
@@ -49,7 +49,7 @@ const P = ['informacoes', 'progresso'];
 const fmtPR = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
 function Progresso() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const d = useDerived();
   const level = d.level;
   const w = d.work;
@@ -190,7 +190,7 @@ function AddButton({
 const I = ['informacoes', 'inventario'];
 
 function Inventario() {
-  const { sheet } = useSheetSnapshot();
+  const sheet = useSheet();
   const { set } = useSheetActions();
   const itens = sheet.informacoes.inventario.itens;
 

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { DICE } from '../../rules/statuses';
-import { listsApi, useGameLists, useListRows } from '../campaign/gameListsContext';
+import { listsApi, useGameLists, useListRows, useSetHidden } from '../campaign/gameListsContext';
 import { slugKey, type ListItemRow } from '../campaign/gameLists';
 import { ElementIcon } from '../sheet/ElementIcon';
 import type { ElementIconKey } from '../sheet/elements';
@@ -111,6 +111,7 @@ function ListTable({
 }) {
   const lists = useGameLists();
   const rows = useListRows();
+  const setHidden = useSetHidden();
   const rowFor = (key: string) => rows.find((r) => r.kind === kind && r.key === key && r.custom);
 
   const items: {
@@ -162,7 +163,7 @@ function ListTable({
                     type="button"
                     className="btn-ghost"
                     onClick={() =>
-                      run(() => listsApi.setHidden(kind, it.key, it.source === 'mesa', !it.hidden))
+                      run(() => setHidden(kind, it.key, it.source === 'mesa', !it.hidden))
                     }
                   >
                     {it.hidden ? 'Mostrar' : 'Esconder'}
