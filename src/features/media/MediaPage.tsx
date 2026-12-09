@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase';
 import type { MediaAsset, MediaKind } from './controller';
 import { useMedia, useMediaController } from './mediaContext';
 import { detectVideoCodec, mobileWarning } from './videoFormat';
+import { Slider, Toggle } from '../../ui/LocalFirstInputs';
 import { positionAt, readiness, type Channel, type PlaybackRow } from './timeline';
 import './media.css';
 
@@ -77,8 +78,8 @@ export function MediaPage() {
 
       <div className="cols">
         <div className="col col-main">
-          <SyncedChannel channel="music" title="Música" assets={byKind('music')} loopControl />
-          <SyncedChannel channel="video" title="Cutscenes" assets={byKind('video')} />
+          <MusicChannel assets={byKind('music')} />
+          <VideoChannel assets={byKind('video')} music={byKind('music')} />
         </div>
         <div className="col col-side">
           <AmbienceChannel assets={byKind('ambience')} />
@@ -90,12 +91,20 @@ export function MediaPage() {
   );
 }
 
-function ReadyList({ channel, row }: { channel: Channel; row: PlaybackRow }) {
+function ReadyList({
+  channel,
+  row,
+  label = 'Quem já carregou',
+}: {
+  channel: Channel;
+  row: PlaybackRow;
+  label?: string;
+}) {
   const media = useMedia();
   const r = readiness(media.clients, channel, row.token);
   if (r.joined.length === 0) return <p className="hint">Ninguém entrou na sessão ainda.</p>;
   return (
-    <ul className="ready-list" aria-label="Quem já carregou">
+    <ul className="ready-list" aria-label={label}>
       {r.joined.map((c) => (
         <li key={c.key} className={r.ready.includes(c) ? 'ok' : ''}>
           {r.ready.includes(c) ? '✓' : '…'} {c.username}
@@ -105,103 +114,249 @@ function ReadyList({ channel, row }: { channel: Channel; row: PlaybackRow }) {
   );
 }
 
-function SyncedChannel({
-  channel,
-  title,
-  assets,
-  loopControl = false,
-}: {
-  channel: 'music' | 'video';
-  title: string;
-  assets: MediaAsset[];
-  loopControl?: boolean;
-}) {
+function StatusBadge({ row }: { row: PlaybackRow }) {
+  return (
+    <span className={`badge ${row.status === 'playing' ? '' : 'badge-soft'}`}>
+      {STATUS[row.status]}
+    </span>
+  );
+}
+
+function NowPlaying({ row, asset }: { row: PlaybackRow; asset: MediaAsset | undefined }) {
   const controller = useMediaController()!;
-  const media = useMedia();
-  const row = media.rows[channel];
-  if (!row) return null;
-  const current = assets.find((a) => a.id === row.asset_id);
+  if (!asset || row.status === 'idle') return null;
   const pos =
     row.status === 'playing' || row.status === 'paused'
-      ? positionAt(row, controller.clock.now(), current?.duration_ms ?? null)
+      ? positionAt(row, controller.clock.now(), asset.duration_ms)
       : null;
-
   return (
-    <section className="card" aria-label={`Canal: ${title}`}>
-      <div className="card-head">
-        <h2 className="card-title">{title}</h2>
-        <span className={`badge ${row.status === 'playing' ? '' : 'badge-soft'}`}>
-          {STATUS[row.status]}
-        </span>
-      </div>
-      {current && row.status !== 'idle' && (
-        <div className="now-playing">
-          <strong>{current.title}</strong>
-          <span className="hint">
-            {fmt(pos?.positionMs ?? 0)} / {fmt(current.duration_ms)}
-          </span>
-        </div>
+    <div className="now-playing">
+      <strong>{asset.title}</strong>
+      <span className="hint">
+        {fmt(pos?.positionMs ?? 0)} / {fmt(asset.duration_ms)}
+      </span>
+    </div>
+  );
+}
+
+/** Start / pause / resume / stop for a synchronized channel. */
+function TransportButtons({ channel, row }: { channel: 'music' | 'video'; row: PlaybackRow }) {
+  const controller = useMediaController()!;
+  return (
+    <>
+      {row.status === 'preparing' && (
+        <button type="button" className="btn" onClick={() => void controller.startNow(channel)}>
+          Começar agora
+        </button>
       )}
-      {row.status === 'preparing' && <ReadyList channel={channel} row={row} />}
-      <div className="row-actions wrap">
-        {row.status === 'preparing' && (
-          <button type="button" className="btn" onClick={() => void controller.startNow(channel)}>
-            Começar agora
-          </button>
-        )}
-        {row.status === 'playing' && (
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={() => void controller.pause(channel)}
-          >
-            Pausar
-          </button>
-        )}
-        {row.status === 'paused' && (
-          <button type="button" className="btn" onClick={() => void controller.startNow(channel)}>
-            Continuar
-          </button>
-        )}
-        {row.status !== 'idle' && (
-          <button
-            type="button"
-            className="btn-ghost danger"
-            onClick={() => void controller.stop(channel)}
-          >
-            Parar
-          </button>
-        )}
-        {loopControl && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={row.loop}
-              onChange={(e) => void controller.setLoop(channel, e.target.checked)}
-            />
-            <span>Loop</span>
-          </label>
-        )}
-        <label className="vol inline">
-          <span>Volume</span>
-          <input
-            type="range"
+      {row.status === 'playing' && (
+        <button type="button" className="btn-ghost" onClick={() => void controller.pause(channel)}>
+          Pausar
+        </button>
+      )}
+      {row.status === 'paused' && (
+        <button type="button" className="btn" onClick={() => void controller.startNow(channel)}>
+          Continuar
+        </button>
+      )}
+      {row.status !== 'idle' && (
+        <button
+          type="button"
+          className="btn-ghost danger"
+          onClick={() => void controller.stop(channel)}
+        >
+          Parar
+        </button>
+      )}
+    </>
+  );
+}
+
+function VolumeSlider({
+  channel,
+  row,
+  title,
+}: {
+  channel: Channel;
+  row: PlaybackRow;
+  title: string;
+}) {
+  const controller = useMediaController()!;
+  return (
+    <label className="vol inline">
+      <span>Volume</span>
+      <Slider
+        min={0}
+        max={1}
+        step={0.05}
+        value={row.volume}
+        aria-label={`Volume do canal ${title}`}
+        onValue={(v) => void controller.setGmVolume(channel, v)}
+      />
+    </label>
+  );
+}
+
+function LoopToggle({ channel, row }: { channel: Channel; row: PlaybackRow }) {
+  const controller = useMediaController()!;
+  return (
+    <label className="check">
+      <Toggle checked={row.loop} onChecked={(v) => void controller.setLoop(channel, v)} />
+      <span>Loop</span>
+    </label>
+  );
+}
+
+const seconds = (ms: number) => `${(ms / 1000).toLocaleString('pt-BR')} s`;
+
+/** Fade in / fade out (and, for music, how one track replaces another). */
+function FadeSettings({
+  channel,
+  row,
+  title,
+  transition = false,
+}: {
+  channel: 'music' | 'ambience';
+  row: PlaybackRow;
+  title: string;
+  transition?: boolean;
+}) {
+  const controller = useMediaController()!;
+  return (
+    <details className="fade-settings">
+      <summary>
+        Fades: entrada {seconds(row.fade_in_ms)} · saída {seconds(row.fade_out_ms)}
+        {transition && ` · ${row.transition === 'crossfade' ? 'crossfade' : 'sai e depois entra'}`}
+      </summary>
+      <div className="fade-grid">
+        <label className="vol">
+          <span>Fade de entrada: {seconds(row.fade_in_ms)}</span>
+          <Slider
             min={0}
-            max={1}
-            step={0.05}
-            value={row.volume}
-            aria-label={`Volume do canal ${title}`}
-            onChange={(e) => void controller.setGmVolume(channel, Number(e.target.value))}
+            max={10_000}
+            step={250}
+            value={row.fade_in_ms}
+            aria-label={`Fade de entrada: ${title}`}
+            onValue={(v) => void controller.setSettings(channel, { fade_in_ms: v })}
           />
         </label>
+        <label className="vol">
+          <span>Fade de saída: {seconds(row.fade_out_ms)}</span>
+          <Slider
+            min={0}
+            max={10_000}
+            step={250}
+            value={row.fade_out_ms}
+            aria-label={`Fade de saída: ${title}`}
+            onValue={(v) => void controller.setSettings(channel, { fade_out_ms: v })}
+          />
+        </label>
+        {transition && (
+          <label>
+            <span className="label">Ao trocar de música</span>
+            <select
+              className="input"
+              value={row.transition}
+              aria-label="Transição entre músicas"
+              onChange={(e) =>
+                void controller.setSettings(channel, {
+                  transition: e.target.value as PlaybackRow['transition'],
+                })
+              }
+            >
+              <option value="crossfade">Crossfade (uma entra enquanto a outra sai)</option>
+              <option value="sequence">Sai e depois entra</option>
+            </select>
+          </label>
+        )}
       </div>
+      <p className="hint">
+        A entrada vale no começo da faixa; a saída ao parar, no fim de uma faixa sem loop e quando
+        outra música a substitui.
+      </p>
+    </details>
+  );
+}
+
+function MusicChannel({ assets }: { assets: MediaAsset[] }) {
+  const controller = useMediaController()!;
+  const media = useMedia();
+  const row = media.rows.music;
+  if (!row) return null;
+  const current = assets.find((a) => a.id === row.asset_id);
+  const waitsForVideo = row.start_with === 'video' && row.status === 'preparing';
+  return (
+    <section className="card" aria-label="Canal: Música">
+      <div className="card-head">
+        <h2 className="card-title">Música</h2>
+        <StatusBadge row={row} />
+      </div>
+      <NowPlaying row={row} asset={current} />
+      {waitsForVideo ? (
+        <p className="hint">Começa junto com a cutscene.</p>
+      ) : (
+        row.status === 'preparing' && <ReadyList channel="music" row={row} />
+      )}
+      {row.start_with === 'video' && row.status === 'playing' && (
+        <p className="hint">Começou com a cutscene e continua depois dela.</p>
+      )}
+      <div className="row-actions wrap">
+        <TransportButtons channel="music" row={row} />
+        <LoopToggle channel="music" row={row} />
+        <VolumeSlider channel="music" row={row} title="Música" />
+      </div>
+      <FadeSettings channel="music" row={row} title="Música" transition />
+      <p className="hint">Tocar uma música interrompe o ambiente.</p>
       <AssetList
         assets={assets}
         activeId={row.status !== 'idle' ? row.asset_id : null}
-        actionLabel={channel === 'video' ? 'Exibir' : 'Tocar'}
-        onAction={(a) =>
-          void controller.prepare(channel, a.id, channel === 'music' ? row.loop : false)
-        }
+        actionLabel="Tocar"
+        onAction={(a) => void controller.prepareMusic(a.id)}
+      />
+    </section>
+  );
+}
+
+function VideoChannel({ assets, music }: { assets: MediaAsset[]; music: MediaAsset[] }) {
+  const controller = useMediaController()!;
+  const media = useMedia();
+  const [withMusic, setWithMusic] = useState('');
+  const row = media.rows.video;
+  if (!row) return null;
+  const current = assets.find((a) => a.id === row.asset_id);
+  const musicRow = media.rows.music;
+  const linked = musicRow?.start_with === 'video' && musicRow.status === 'preparing';
+  return (
+    <section className="card" aria-label="Canal: Cutscenes">
+      <div className="card-head">
+        <h2 className="card-title">Cutscenes</h2>
+        <StatusBadge row={row} />
+      </div>
+      <NowPlaying row={row} asset={current} />
+      {row.status === 'preparing' && <ReadyList channel="video" row={row} />}
+      {row.status === 'preparing' && linked && musicRow && (
+        <ReadyList channel="music" row={musicRow} label="Quem já carregou a música" />
+      )}
+      <div className="row-actions wrap">
+        <TransportButtons channel="video" row={row} />
+        <VolumeSlider channel="video" row={row} title="Cutscenes" />
+      </div>
+      <label className="with-music">
+        <span className="label">Música junto (começa com a cutscene e continua depois)</span>
+        <select className="input" value={withMusic} onChange={(e) => setWithMusic(e.target.value)}>
+          <option value="">Nenhuma (pausa a música atual)</option>
+          {music.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <AssetList
+        assets={assets}
+        activeId={row.status !== 'idle' ? row.asset_id : null}
+        actionLabel="Exibir"
+        onAction={(a) => void controller.prepareVideo(a.id, withMusic || null)}
       />
     </section>
   );
@@ -216,9 +371,7 @@ function AmbienceChannel({ assets }: { assets: MediaAsset[] }) {
     <section className="card" aria-label="Canal: Ambiente">
       <div className="card-head">
         <h2 className="card-title">Ambiente</h2>
-        <span className={`badge ${row.status === 'playing' ? '' : 'badge-soft'}`}>
-          {STATUS[row.status]}
-        </span>
+        <StatusBadge row={row} />
       </div>
       <div className="row-actions wrap">
         {row.status !== 'idle' && (
@@ -230,32 +383,16 @@ function AmbienceChannel({ assets }: { assets: MediaAsset[] }) {
             Parar
           </button>
         )}
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={row.loop}
-            onChange={(e) => void controller.setLoop('ambience', e.target.checked)}
-          />
-          <span>Loop</span>
-        </label>
-        <label className="vol inline">
-          <span>Volume</span>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={row.volume}
-            aria-label="Volume do canal Ambiente"
-            onChange={(e) => void controller.setGmVolume('ambience', Number(e.target.value))}
-          />
-        </label>
+        <LoopToggle channel="ambience" row={row} />
+        <VolumeSlider channel="ambience" row={row} title="Ambiente" />
       </div>
+      <FadeSettings channel="ambience" row={row} title="Ambiente" />
+      <p className="hint">Tocar um ambiente interrompe a música.</p>
       <AssetList
         assets={assets}
         activeId={row.status !== 'idle' ? row.asset_id : null}
         actionLabel="Tocar"
-        onAction={(a) => void controller.playAmbience(a.id, row.loop)}
+        onAction={(a) => void controller.playAmbience(a.id)}
       />
     </section>
   );

@@ -15,6 +15,15 @@ export interface PlaybackRow {
   offset_ms: number;
   loop: boolean;
   volume: number;
+  /** Fade at the start of the track / at stop, natural end, or when replaced (ms). */
+  fade_in_ms: number;
+  fade_out_ms: number;
+  /** How a new music replaces the one playing: overlap, or fade out first and then in. */
+  transition: 'crossfade' | 'sequence';
+  /** Music started together with the cutscene (continues after it ends). */
+  start_with: 'video' | null;
+  /** Bumped by the server on every change; older realtime echoes are ignored. */
+  rev: number;
   updated_at: string;
 }
 

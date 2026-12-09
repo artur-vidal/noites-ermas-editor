@@ -2,15 +2,24 @@ import { positionAt, type PlaybackRow } from './timeline';
 
 export type AudioChannel = 'music' | 'ambience' | 'sfx' | 'video';
 
-const FADE_IN_S = 0.04;
-const CROSSFADE_S = 0.8;
+/** Shortest ramp: avoids clicks when a sound starts or stops. */
+const DECLICK_S = 0.04;
+/** Re-scheduling the same track (drift fix, loop toggle): a quick, inaudible swap. */
+const SWAP_S = 0.05;
+const PAUSE_FADE_S = 0.3;
 const DRIFT_RESYNC_MS = 45;
 const DUCK_LEVEL = 0.2;
 /** Minimum time between scheduling and starting a sound. */
 const SCHEDULE_MARGIN_S = 0.05;
 
+type FadeRow = Pick<
+  PlaybackRow,
+  'status' | 'started_at' | 'offset_ms' | 'loop' | 'fade_in_ms' | 'fade_out_ms' | 'transition'
+>;
+
 interface Voice {
   key: string;
+  assetId: string;
   source: AudioBufferSourceNode;
   gain: GainNode;
   /** AudioContext time at which media position `offsetMs` played. */
@@ -70,8 +79,9 @@ export class AudioEngine {
   play(
     channel: 'music' | 'ambience',
     key: string,
+    assetId: string,
     buffer: AudioBuffer,
-    row: Pick<PlaybackRow, 'status' | 'started_at' | 'offset_ms' | 'loop'>,
+    row: FadeRow,
     serverNow: number,
   ): void {
     if (!this.ctx || !this.out) return;
@@ -114,14 +124,43 @@ export class AudioEngine {
     source.loop = row.loop;
     source.connect(gain);
 
+    // Fade in, from the shared timeline: everyone (late joiners too, and re-schedules) gets the
+    // same level at the same moment. Measured on the unwrapped position, so loops don't re-fade.
+    const serverAtWhen = serverNow + (when - now + L) * 1000;
+    const sinceStart = row.offset_ms + (serverAtWhen - (row.started_at ?? serverAtWhen));
+    const fadeIn = row.fade_in_ms;
+    let fadeInEnd = when + DECLICK_S;
     gain.gain.setValueAtTime(0, when);
-    gain.gain.linearRampToValueAtTime(1, when + FADE_IN_S);
+    if (fadeIn > 0 && sinceStart < fadeIn) {
+      gain.gain.setValueAtTime(Math.max(0, sinceStart) / fadeIn, when);
+      fadeInEnd = when + (fadeIn - Math.max(0, sinceStart)) / 1000;
+    }
+    gain.gain.linearRampToValueAtTime(1, fadeInEnd);
+    // Fade out at the natural end of a non-looping track.
+    if (!row.loop && row.fade_out_ms > 0) {
+      const endAt = when + (durationMs - offsetMs) / 1000;
+      const fadeFrom = Math.max(fadeInEnd, endAt - row.fade_out_ms / 1000);
+      if (fadeFrom < endAt) {
+        gain.gain.setValueAtTime(1, fadeFrom);
+        gain.gain.linearRampToValueAtTime(0, endAt);
+      }
+    }
     source.start(when, offsetMs / 1000);
 
-    if (current)
-      this.fadeOut(current, current.loop && channel === 'music' ? CROSSFADE_S : FADE_IN_S * 3);
+    if (current) {
+      if (current.assetId !== assetId) {
+        // A different track replaces this one: crossfade from the new start, or (sequence)
+        // fade out so it's silent exactly when the new one starts.
+        const out = Math.max(SWAP_S, row.fade_out_ms / 1000);
+        const from = row.transition === 'sequence' ? Math.max(now, when - out) : when;
+        this.fadeOut(current, out, from);
+      } else {
+        this.fadeOut(current, SWAP_S, when);
+      }
+    }
     this.voices[channel] = {
       key,
+      assetId,
       source,
       gain,
       ctxStart: when,
@@ -134,21 +173,32 @@ export class AudioEngine {
     };
   }
 
-  stop(channel: 'music' | 'ambience', fadeS = CROSSFADE_S): void {
+  /** Stop a channel, fading out over `fadeS` seconds (the row's fade-out when stopped). */
+  stop(channel: 'music' | 'ambience', fadeS = DECLICK_S): void {
     const v = this.voices[channel];
     if (!v) return;
-    this.fadeOut(v, fadeS);
+    this.fadeOut(v, Math.max(DECLICK_S, fadeS));
     delete this.voices[channel];
   }
 
-  private fadeOut(v: Voice, seconds: number): void {
+  /** Pausing: short fade, the position was already captured. */
+  pause(channel: 'music' | 'ambience'): void {
+    this.stop(channel, PAUSE_FADE_S);
+  }
+
+  /** Fade a voice to silence over `seconds`, starting at ctx time `from` (default: now). */
+  private fadeOut(v: Voice, seconds: number, from?: number): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
+    const start = Math.max(t, from ?? t);
+    // Hold the level it has now (cancelScheduledValues alone would jump to the last set value).
+    const level = v.gain.gain.value;
     v.gain.gain.cancelScheduledValues(t);
-    v.gain.gain.setValueAtTime(v.gain.gain.value, t);
-    v.gain.gain.linearRampToValueAtTime(0, t + seconds);
+    v.gain.gain.setValueAtTime(level, t);
+    v.gain.gain.setValueAtTime(level, start);
+    v.gain.gain.linearRampToValueAtTime(0, start + seconds);
     try {
-      v.source.stop(t + seconds + 0.05);
+      v.source.stop(start + seconds + 0.05);
     } catch {
       // already stopped
     }
@@ -190,9 +240,8 @@ export class AudioEngine {
     const d = this.drift(channel, row, serverNow);
     if (d === null || Math.abs(d) < DRIFT_RESYNC_MS) return false;
     const v = this.voices[channel]!;
-    delete this.voices[channel];
-    this.play(channel, `${v.key}#${Math.round(serverNow)}`, buffer, row, serverNow);
-    this.fadeOut(v, 0.05);
+    // Same asset → play() swaps the voices quickly (no fade-in replay: it's timeline-based).
+    this.play(channel, `${v.key}#${Math.round(serverNow)}`, v.assetId, buffer, row, serverNow);
     return true;
   }
 
