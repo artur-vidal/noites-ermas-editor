@@ -1,0 +1,208 @@
+/* Handout overlay: dark backdrop, card slides left → center, then center → right. */
+
+.handout-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  overflow: hidden;
+  background: rgb(3 8 11 / 0.78);
+  animation: handout-fade-in 400ms ease-out both;
+  cursor: wait;
+  outline: none;
+}
+.handout-overlay.can-close {
+  cursor: pointer;
+}
+.handout-overlay.is-leaving {
+  animation: handout-fade-out 650ms ease-in forwards;
+}
+
+.handout-card {
+  width: min(980px, 100%);
+  max-height: calc(100vh - 120px);
+  display: grid;
+  grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
+  gap: 28px;
+  padding: 24px;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow:
+    0 24px 80px rgb(0 0 0 / 0.6),
+    0 0 40px rgb(99 212 38 / 0.12);
+  animation: handout-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.handout-card.no-image {
+  grid-template-columns: 1fr;
+  width: min(680px, 100%);
+}
+.is-leaving .handout-card {
+  animation: handout-out 650ms cubic-bezier(0.6, 0, 0.84, 0.3) forwards;
+}
+
+.handout-image {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.handout-image img {
+  max-width: 100%;
+  max-height: calc(100vh - 170px);
+  object-fit: contain;
+  border-radius: var(--radius);
+}
+.handout-text {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.handout-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 0 0 14px rgb(99 212 38 / 0.3);
+}
+.handout-desc {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+.handout-hint {
+  min-height: 20px;
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  animation: handout-fade-in 500ms ease-out both;
+}
+.is-leaving .handout-hint {
+  visibility: hidden;
+}
+
+@keyframes handout-in {
+  from {
+    transform: translateX(-110vw);
+  }
+}
+@keyframes handout-out {
+  to {
+    transform: translateX(110vw);
+  }
+}
+@keyframes handout-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes handout-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .handout-card {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  .handout-title {
+    font-size: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .handout-card,
+  .is-leaving .handout-card {
+    animation-duration: 1ms;
+  }
+}
+
+/* GM page */
+.handout-form {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 20px;
+}
+@media (max-width: 760px) {
+  .handout-form {
+    grid-template-columns: 1fr;
+  }
+}
+.handout-form-image {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.handout-form-image img,
+.handout-form-image > .hint {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border: 1px dashed var(--border-input);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+.handout-form-image > .hint {
+  display: grid;
+  place-items: center;
+}
+.handout-file input {
+  display: none;
+}
+.handout-file {
+  display: inline-flex;
+  align-items: center;
+}
+.handout-form-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.handout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.handout-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+.handout-thumb {
+  flex: none;
+  width: 64px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+.handout-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.handout-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}

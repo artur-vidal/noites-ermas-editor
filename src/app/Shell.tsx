@@ -61,6 +61,9 @@ export function Shell() {
                 <NavLink to="/mestre/combate" className="nav">
                   Rastreador de combate
                 </NavLink>
+                <NavLink to="/mestre/handouts" className="nav">
+                  Handouts
+                </NavLink>
                 <NavLink to="/mestre/acoes" className="nav">
                   Ações
                 </NavLink>

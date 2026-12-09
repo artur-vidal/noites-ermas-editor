@@ -1,0 +1,79 @@
+import { expect, test, type Browser, type BrowserContext } from '@playwright/test';
+import { E2E_USERS } from './global-setup';
+
+const openContexts: BrowserContext[] = [];
+test.afterEach(async () => {
+  await Promise.all(openContexts.splice(0).map((c) => c.close()));
+});
+
+async function login(browser: Browser, user: { username: string; password: string }) {
+  const context = await browser.newContext();
+  openContexts.push(context);
+  const page = await context.newPage();
+  await page.goto('/entrar');
+  await page.getByLabel('Usuário').fill(user.username);
+  await page.getByLabel('Senha').fill(user.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /Olá|Grupo/ })).toBeVisible();
+  return page;
+}
+
+// A 2×2 PNG.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+test.beforeEach(async () => {
+  const url = process.env.E2E_SUPABASE_URL!;
+  const key = process.env.E2E_SUPABASE_SECRET_KEY!;
+  await fetch(`${url}/rest/v1/handouts?id=not.is.null`, {
+    method: 'DELETE',
+    headers: { apikey: key, Authorization: `Bearer ${key}` },
+  });
+});
+
+test('a handout pops up for players, blocks the app, and closes after 3 s', async ({ browser }) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await gm.getByRole('link', { name: 'Handouts' }).click();
+
+  // A draft never reaches the players.
+  await gm.getByLabel('Título').fill('Rascunho secreto');
+  await gm.getByRole('button', { name: 'Salvar sem enviar' }).click();
+  await expect(gm.getByRole('status')).toContainText('guardado');
+
+  // The real one, with an image.
+  await gm.locator('input[type=file]').setInputFiles({
+    name: 'carta.png',
+    mimeType: 'image/png',
+    buffer: PNG,
+  });
+  await gm.getByLabel('Título').fill('Carta anônima');
+  await gm.getByLabel('Descrição').fill('Encontrada no armário da escola.');
+  await gm.getByRole('button', { name: 'Enviar agora' }).click();
+
+  const dialog = ana.getByRole('dialog', { name: 'Handout: Carta anônima' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Encontrada no armário da escola.');
+  await expect(dialog.locator('img')).toBeVisible();
+
+  // Blocks the app: the sidebar can't be used, and an early click does nothing.
+  await ana.getByRole('link', { name: 'Minha ficha' }).click({ force: true });
+  await expect(ana).not.toHaveURL(/\/ficha/);
+  await dialog.click();
+  await expect(dialog).toBeVisible();
+
+  // After 3 s it can be closed.
+  await expect(dialog).toContainText('Clique para fechar', { timeout: 5000 });
+  await dialog.click();
+  await expect(dialog).toBeHidden();
+  await expect(ana.getByRole('dialog', { name: /Rascunho/ })).toHaveCount(0);
+
+  // Sending it again shows it again.
+  await gm
+    .getByRole('listitem', { name: 'Carta anônima' })
+    .getByRole('button', { name: 'Reenviar' })
+    .click();
+  await expect(dialog).toBeVisible();
+});
