@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router';
 import { useAuth } from './auth/context';
 import { useDice } from '../features/dice/diceContext';
 import { CombatBanner } from '../features/combat/CombatBanner';
+import { CalendarBadge } from '../features/calendar/CalendarBadge';
 import { SidebarSlotContext } from './sidebarSlot';
 import './shell.css';
 
@@ -19,6 +20,7 @@ export function Shell() {
           <div className="brand">
             <span className="brand-name">Vagalumes</span>
             <span className="brand-sub">Grimório do Coração</span>
+            <CalendarBadge />
           </div>
 
           <nav className="nav-list" aria-label="Principal">
@@ -30,6 +32,9 @@ export function Shell() {
                 Minha ficha
               </NavLink>
             )}
+            <NavLink to="/calendario" className="nav">
+              📅 Calendário
+            </NavLink>
             <NavLink to="/compendio" className="nav">
               📖 Compêndio
             </NavLink>

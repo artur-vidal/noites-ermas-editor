@@ -1,0 +1,217 @@
+/* In-game calendar. */
+
+.cal-controls {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.cal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .cal-layout {
+    grid-template-columns: 1fr;
+  }
+}
+.cal-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cal-title {
+  margin: 0;
+  min-width: 180px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.cal-today-btn {
+  margin-left: auto;
+}
+.cal-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 4px;
+  table-layout: fixed;
+}
+.cal-grid th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  padding-bottom: 4px;
+}
+.cal-grid td {
+  vertical-align: top;
+  padding: 0;
+}
+.cal-day {
+  position: relative;
+  width: 100%;
+  min-height: 86px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  color: var(--text-soft);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cal-day:hover {
+  border-color: var(--border-hover);
+}
+.cal-day.is-selected {
+  border-color: var(--text-muted);
+  background: var(--surface);
+}
+.cal-day.is-today {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 0 14px rgb(99 212 38 / 0.25);
+}
+.cal-day.is-today .cal-num {
+  color: var(--accent-light);
+}
+.cal-num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cal-noted {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.cal-marks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cal-mark {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #071117;
+}
+.cal-mark.is-hidden {
+  opacity: 0.55;
+  outline: 1px dashed currentColor;
+}
+.cor-verde {
+  --mark: #63d426;
+}
+.cor-azul {
+  --mark: #4f9be8;
+}
+.cor-amarelo {
+  --mark: #e7c14a;
+}
+.cor-vermelho {
+  --mark: #e0566a;
+}
+.cor-roxo {
+  --mark: #b67ce8;
+}
+.cal-mark {
+  background: var(--mark);
+}
+
+.cal-day-panel {
+  gap: 14px;
+}
+.cal-day-title {
+  text-transform: none;
+  font-size: 20px;
+}
+.cal-mark-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cal-mark-item {
+  padding: 8px 10px;
+  border-left: 4px solid var(--mark);
+  border-radius: var(--radius-sm);
+  background: var(--bg-sunken);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cal-mark-item.is-hidden {
+  border-left-style: dashed;
+}
+.cal-mark-desc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-soft);
+}
+.cal-mark-form,
+.cal-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.cal-mark-form .sub,
+.cal-notes .sub {
+  margin: 0;
+}
+.cal-colors {
+  display: flex;
+  gap: 8px;
+}
+.cal-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--mark);
+  cursor: pointer;
+}
+.cal-swatch[aria-checked='true'] {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.cal-notes-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.cal-note.is-now {
+  color: var(--accent-light);
+}
+.cal-note textarea {
+  resize: vertical;
+}
+
+/* sidebar badge */
+.cal-badge {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-soft);
+  text-decoration: none;
+}
+.cal-badge:hover {
+  color: var(--text);
+}

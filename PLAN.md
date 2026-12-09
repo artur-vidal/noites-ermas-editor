@@ -256,8 +256,9 @@ Each phase ends with something your group can actually use. Every step is a Conv
   - Próximo turno / Voltar; the turn that ends counts down its buffs and conditions (book recovery chances shown in the log)
   - Encerrar combate: temporary Luck removed, "por combate" powers back, enemy list cleared
   - everyone sees a banner with round, whose turn ("É a sua vez!") and the public order (no enemy PV, no hidden enemies)
-- ✅ Tests: 235 unit, 93 database, 32 e2e
-- Handouts (push an image to everyone), in-game calendar, NPC/Confidant codex
+- ✅ **Calendar (2026-12-09)**: page **Calendário** (month grid, Sunday first) and the in-game day + period in the sidebar for everyone. GM: set today, **Avançar período** (the book's scene periods: Madrugada, Manhã, Almoço, Tarde, Após a Escola, Noite; after Noite comes the next day), colored marks per day (can be hidden from players), and private notes per day and per period (autosaved; ✎ on days with notes)
+- Next: NPC/Confidant codex, then handouts (push an image to everyone)
+- ✅ Tests: 239 unit, 101 database, 33 e2e
 
 ## 9. Open questions
 
