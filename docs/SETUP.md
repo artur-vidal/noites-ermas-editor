@@ -109,7 +109,7 @@ Optional: **Authentication → Providers → Email → Minimum password length =
 **Weekly, automatic.** The `Weekly backup` workflow dumps the production database every Sunday at 06:00 UTC (03:00 in Brasília): the schema plus the data of every table (sheets, edit history, lists, confidants, GM notes, media library, accounts and their password hashes; not sessions or tokens). The dump is **encrypted** before it is stored, because the repository is public, and kept as a workflow artifact for 90 days.
 
 1. Pick a long backup passphrase and keep it in your password manager. **Without it a backup cannot be opened.**
-2. Add it as a repository secret (same place as §4): `BACKUP_PASSPHRASE`. The workflow also uses `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` from §5.
+2. Add it as a repository secret (same place as §4): `BACKUP_PASSPHRASE`. The workflow also uses `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF` and `SUPABASE_DB_PASSWORD` from §5.
 3. Run it once by hand to check it: **Actions → Weekly backup → Run workflow**. A green run leaves an artifact named `noites-ermas-YYYY-MM-DD` with a `.tar.gz.enc` file inside.
 
 **Restore** (into a new Supabase project, e.g. if the old one is lost):
