@@ -202,3 +202,29 @@
   flex-direction: column;
   min-width: 0;
 }
+.handout-recipients {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.handout-recipient-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.handout-resend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.handout-row-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

@@ -7,10 +7,17 @@ export interface Handout {
   descricao: string;
   imagem: string | null;
   sent_at: string | null;
+  /** Player ids it was sent to; null = everyone. */
+  destinatarios: string[] | null;
   created_at: string;
 }
 
-export const HANDOUT_COLUMNS = 'id, titulo, descricao, imagem, sent_at, created_at';
+export interface Player {
+  id: string;
+  nome: string;
+}
+
+export const HANDOUT_COLUMNS = 'id, titulo, descricao, imagem, sent_at, destinatarios, created_at';
 const BUCKET = 'handout-images';
 /** Handouts are read on screen, so they keep more detail than portraits. */
 const MAX_SIDE = 1600;
@@ -27,10 +34,32 @@ export async function listHandouts(): Promise<Handout[]> {
   return (data ?? []) as Handout[];
 }
 
+/** The players (not the GM), for choosing who gets a handout. */
+export async function listPlayers(): Promise<Player[]> {
+  if (!supabase) return [];
+  const { data } = await supabase
+    .from('profiles')
+    .select('id, username, display_name')
+    .eq('role', 'player')
+    .order('username');
+  return ((data ?? []) as { id: string; username: string; display_name: string }[]).map((p) => ({
+    id: p.id,
+    nome: p.display_name || p.username,
+  }));
+}
+
+/** "todos" or "Ana, Bia". */
+export function recipientsLabel(ids: string[] | null, players: Player[]): string {
+  if (ids === null) return 'todos';
+  const names = ids.map((id) => players.find((p) => p.id === id)?.nome ?? '?');
+  return names.join(', ') || 'ninguém';
+}
+
 export async function createHandout(
   h: { titulo: string; descricao: string },
   image: File | null,
   send: boolean,
+  destinatarios: string[] | null = null,
 ): Promise<Handout> {
   if (!supabase) throw new Error('Sem conexão');
   const { data, error } = await supabase
@@ -50,7 +79,10 @@ export async function createHandout(
     row = { ...row, imagem: path };
   }
   // Image and "sent" in one update, so players never get a handout without its image.
-  const changes = { imagem: row.imagem, ...(send ? { sent_at: new Date().toISOString() } : {}) };
+  const changes = {
+    imagem: row.imagem,
+    ...(send ? { sent_at: new Date().toISOString(), destinatarios } : {}),
+  };
   const { data: updated, error: err } = await supabase
     .from('handouts')
     .update(changes)
@@ -62,11 +94,14 @@ export async function createHandout(
 }
 
 /** Shows it (again) on every player's screen. */
-export async function sendHandout(id: string): Promise<Handout> {
+export async function sendHandout(
+  id: string,
+  destinatarios: string[] | null = null,
+): Promise<Handout> {
   if (!supabase) throw new Error('Sem conexão');
   const { data, error } = await supabase
     .from('handouts')
-    .update({ sent_at: new Date().toISOString() })
+    .update({ sent_at: new Date().toISOString(), destinatarios })
     .eq('id', id)
     .select(HANDOUT_COLUMNS)
     .single();

@@ -3,10 +3,14 @@ import {
   createHandout,
   deleteHandout,
   listHandouts,
+  listPlayers,
+  recipientsLabel,
   sendHandout,
   signedImageUrl,
   type Handout,
+  type Player,
 } from './handouts';
+import { RecipientPicker } from './RecipientPicker';
 import { useHandoutPreview } from './handoutContext';
 import './handouts.css';
 
@@ -29,10 +33,15 @@ export function HandoutsPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [para, setPara] = useState<string[] | null>(null);
 
   useEffect(() => {
     void listHandouts().then(setList);
+    void listPlayers().then(setPlayers);
   }, []);
+
+  const nobody = para !== null && para.length === 0;
 
   function pick(f: File | null) {
     if (localUrl) URL.revokeObjectURL(localUrl);
@@ -46,6 +55,7 @@ export function HandoutsPage() {
     descricao: descricao.trim(),
     imagem: null,
     sent_at: null,
+    destinatarios: para,
     created_at: new Date().toISOString(),
   });
 
@@ -58,12 +68,17 @@ export function HandoutsPage() {
         { titulo: titulo.trim(), descricao: descricao.trim() },
         file,
         send,
+        para,
       );
       setList((l) => [h, ...(l ?? [])]);
       setTitulo('');
       setDescricao('');
       pick(null);
-      setNotice(send ? `“${h.titulo}” enviado aos jogadores.` : `“${h.titulo}” guardado.`);
+      setNotice(
+        send
+          ? `“${h.titulo}” enviado para ${recipientsLabel(para, players)}.`
+          : `“${h.titulo}” guardado.`,
+      );
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -71,11 +86,11 @@ export function HandoutsPage() {
     }
   }
 
-  async function resend(h: Handout) {
+  async function resend(h: Handout, to: string[] | null) {
     try {
-      const updated = await sendHandout(h.id);
+      const updated = await sendHandout(h.id, to);
       setList((l) => l?.map((x) => (x.id === h.id ? updated : x)) ?? l);
-      setNotice(`“${h.titulo}” enviado aos jogadores.`);
+      setNotice(`“${h.titulo}” enviado para ${recipientsLabel(to, players)}.`);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -144,8 +159,9 @@ export function HandoutsPage() {
                 onChange={(e) => setDescricao(e.target.value)}
               />
             </label>
+            <RecipientPicker players={players} value={para} onChange={setPara} />
             <div className="row-wrap">
-              <button type="submit" className="btn" disabled={busy || !titulo.trim()}>
+              <button type="submit" className="btn" disabled={busy || !titulo.trim() || nobody}>
                 {busy ? 'Enviando…' : 'Enviar agora'}
               </button>
               <button
@@ -187,7 +203,8 @@ export function HandoutsPage() {
               <HandoutRow
                 key={h.id}
                 h={h}
-                onSend={() => void resend(h)}
+                players={players}
+                onSend={(to) => void resend(h, to)}
                 onPreview={() => preview(h)}
                 onDelete={async () => {
                   if (!confirm(`Apagar “${h.titulo}”?`)) return;
@@ -205,16 +222,20 @@ export function HandoutsPage() {
 
 function HandoutRow({
   h,
+  players,
   onSend,
   onPreview,
   onDelete,
 }: {
   h: Handout;
-  onSend: () => void;
+  players: Player[];
+  onSend: (to: string[] | null) => void;
   onPreview: () => void;
   onDelete: () => void;
 }) {
   const [thumb, setThumb] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [to, setTo] = useState<string[] | null>(h.destinatarios);
   useEffect(() => {
     if (!h.imagem) return;
     let cancelled = false;
@@ -225,28 +246,60 @@ function HandoutRow({
   }, [h.imagem]);
 
   return (
-    <li className="handout-row" aria-label={h.titulo}>
-      <div className="handout-thumb">{thumb ? <img src={thumb} alt="" /> : null}</div>
-      <div className="handout-row-text">
-        <strong>{h.titulo}</strong>
-        <span className="hint">{h.sent_at ? `Enviado ${time(h.sent_at)}` : 'Rascunho'}</span>
+    <li className="handout-row-wrap" aria-label={h.titulo}>
+      <div className="handout-row">
+        <div className="handout-thumb">{thumb ? <img src={thumb} alt="" /> : null}</div>
+        <div className="handout-row-text">
+          <strong>{h.titulo}</strong>
+          <span className="hint">
+            {h.sent_at
+              ? `Enviado ${time(h.sent_at)} para ${recipientsLabel(h.destinatarios, players)}`
+              : 'Rascunho'}
+          </span>
+        </div>
+        <div className="row-wrap">
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-expanded={choosing}
+            onClick={() => setChoosing((c) => !c)}
+          >
+            {h.sent_at ? 'Reenviar' : 'Enviar'}
+          </button>
+          <button type="button" className="btn-ghost btn-xs" onClick={onPreview}>
+            Pré-visualizar
+          </button>
+          <button
+            type="button"
+            className="btn-ghost btn-xs danger"
+            aria-label={`Apagar ${h.titulo}`}
+            onClick={onDelete}
+          >
+            Apagar
+          </button>
+        </div>
       </div>
-      <div className="row-wrap">
-        <button type="button" className="btn btn-sm" onClick={onSend}>
-          {h.sent_at ? 'Reenviar' : 'Enviar'}
-        </button>
-        <button type="button" className="btn-ghost btn-xs" onClick={onPreview}>
-          Pré-visualizar
-        </button>
-        <button
-          type="button"
-          className="btn-ghost btn-xs danger"
-          aria-label={`Apagar ${h.titulo}`}
-          onClick={onDelete}
-        >
-          Apagar
-        </button>
-      </div>
+      {choosing && (
+        <div className="handout-resend">
+          <RecipientPicker players={players} value={to} onChange={setTo} />
+          <div className="row-wrap">
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={to !== null && to.length === 0}
+              onClick={() => {
+                onSend(to);
+                setChoosing(false);
+              }}
+            >
+              Enviar para {recipientsLabel(to, players)}
+            </button>
+            <button type="button" className="btn-ghost btn-xs" onClick={() => setChoosing(false)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
     </li>
   );
 }

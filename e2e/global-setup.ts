@@ -5,6 +5,8 @@
 export const E2E_USERS = {
   gm: { username: 'e2e-mestre', password: 'senha-e2e-mestre' },
   player: { username: 'e2e-ana', password: 'senha-e2e-ana' },
+  /** A second player without a sheet (e.g. to check what she must NOT receive). */
+  player2: { username: 'e2e-bia', password: 'senha-e2e-bia' },
 };
 
 export default async function globalSetup() {

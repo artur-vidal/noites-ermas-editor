@@ -71,9 +71,35 @@ test('a handout pops up for players, blocks the app, and closes after 3 s', asyn
   await expect(ana.getByRole('dialog', { name: /Rascunho/ })).toHaveCount(0);
 
   // Sending it again shows it again.
-  await gm
-    .getByRole('listitem', { name: 'Carta anônima' })
-    .getByRole('button', { name: 'Reenviar' })
-    .click();
+  const row = gm.getByRole('listitem', { name: 'Carta anônima' });
+  await row.getByRole('button', { name: 'Reenviar' }).click();
+  await row.getByRole('button', { name: 'Enviar para todos' }).click();
   await expect(dialog).toBeVisible();
+});
+
+test('a handout can go to chosen players only', async ({ browser }) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  const bia = await login(browser, E2E_USERS.player2);
+  await gm.getByRole('link', { name: 'Handouts' }).click();
+  await gm.getByLabel('Título').fill('Bilhete para a Ana');
+  await gm.getByRole('radio', { name: 'Escolher jogadores' }).click();
+  // Nobody chosen yet: can't send.
+  await expect(gm.getByRole('button', { name: 'Enviar agora' })).toBeDisabled();
+  await gm.getByRole('checkbox', { name: 'e2e-ana' }).check();
+  await gm.getByRole('button', { name: 'Enviar agora' }).click();
+  await expect(gm.getByRole('status')).toContainText('enviado para e2e-ana');
+
+  await expect(ana.getByRole('dialog', { name: 'Handout: Bilhete para a Ana' })).toBeVisible();
+  // Give Bia's screen time to (not) receive it.
+  await bia.waitForTimeout(2000);
+  await expect(bia.getByRole('dialog')).toHaveCount(0);
+
+  // Resent to everyone: now Bia gets it too.
+  const row = gm.getByRole('listitem', { name: 'Bilhete para a Ana' });
+  await expect(row).toContainText('para e2e-ana');
+  await row.getByRole('button', { name: 'Reenviar' }).click();
+  await row.getByRole('radio', { name: 'Todos' }).click();
+  await row.getByRole('button', { name: 'Enviar para todos' }).click();
+  await expect(bia.getByRole('dialog', { name: 'Handout: Bilhete para a Ana' })).toBeVisible();
 });
