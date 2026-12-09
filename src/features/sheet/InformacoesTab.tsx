@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ConfidantsCard } from '../campaign/ConfidantsCard';
-import { useDerived, useSheetActions, useSheet } from './context';
+import { useDerived, useSheetActions, useSheet, useGmOnlyLock } from './context';
 import { FEAT_LEVELS } from '../../rules/tables';
 import { NumberField, SelectField, TextArea, TextField } from './fields';
 import { PageHeader } from './PageHeader';
@@ -49,6 +49,7 @@ const P = ['informacoes', 'progresso'];
 const fmtPR = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
 function Progresso() {
+  const gmOnly = useGmOnlyLock();
   const sheet = useSheet();
   const d = useDerived();
   const level = d.level;
@@ -59,7 +60,12 @@ function Progresso() {
         <section className="card">
           <h2 className="card-title">Experiência</h2>
           <div className="row-wrap">
-            <NumberField path={[...P, 'exp']} label="EXP" style={{ flex: '1 1 120px' }} />
+            <NumberField
+              path={[...P, 'exp']}
+              label="EXP"
+              style={{ flex: '1 1 120px' }}
+              locked={gmOnly}
+            />
             <NumberField
               path={[...P, 'pr']}
               label="PR (Pontos de Recurso)"

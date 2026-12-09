@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { CharacterRow, Transport } from './sync';
+import { PatchRejectedError, type CharacterRow, type Transport } from './sync';
 
 const COLUMNS = 'id, owner_id, name, data, version, updated_by';
 
@@ -20,6 +20,7 @@ export function supabaseTransport(client: SupabaseClient): Transport {
         p_id: id,
         p_patches: patches,
       });
+      if (error?.code === '42501') throw new PatchRejectedError(error.message);
       if (error) throw new Error(error.message);
       return data as number;
     },

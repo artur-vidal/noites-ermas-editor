@@ -1,7 +1,7 @@
 -- Field-level saving, edit history and image storage rules.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(19);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'mestre@noites-ermas.local', '{"username":"mestre"}'),
@@ -49,6 +49,24 @@ select is((select count(*)::int from public.characters where data ? 'x'), 0,
   'unchanged values are not re-saved');
 
 update public.characters set data = '{}' where id = '00000000-0000-0000-0000-00000000aaaa';
+-- Level and EXP: GM only, whichever path the change comes through; the batch is refused whole.
+select throws_ok(
+  $$select public.patch_character('00000000-0000-0000-0000-00000000aaaa',
+    '[{"path":["ficha","identidade","nivel"],"value":5}]')$$,
+  '42501', 'Só o mestre altera o nível e a EXP.', 'players cannot change their level');
+select throws_ok(
+  $$select public.patch_character('00000000-0000-0000-0000-00000000aaaa',
+    '[{"path":["ficha","identidade","personagem"],"value":"Ren"},
+      {"path":["informacoes"],"value":{"progresso":{"exp":900}}}]')$$,
+  '42501', null, 'nor their EXP, not even by replacing a parent object');
+select is((select data #>> '{ficha,identidade,personagem}' from public.characters
+  where id = '00000000-0000-0000-0000-00000000aaaa'), 'Akira',
+  'a refused batch changes nothing');
+select lives_ok(
+  $$select public.patch_character('00000000-0000-0000-0000-00000000aaaa',
+    '[{"path":["ficha","identidade"],"value":{"personagem":"Akira","jogador":"Ana"}}]')$$,
+  'replacing a parent that keeps level and EXP as they are is fine');
+
 reset role;
 select isnt((select data from public.characters where id = '00000000-0000-0000-0000-00000000aaaa'),
   '{}'::jsonb, 'players cannot bypass patch_character with a direct UPDATE');
@@ -65,11 +83,15 @@ select is((select new_value from public.character_log where path = '{bio}'), '"O
   'and the latest new value');
 select is((select count(*)::int from public.character_log
   where character_id = '00000000-0000-0000-0000-00000000aaaa'),
-  4, 'GM reads the full history (name, VIT, AGI, bio)');
+  5, 'GM reads the full history (name, VIT, AGI, bio, identidade)');
 
 select lives_ok(
   $$select public.patch_character('00000000-0000-0000-0000-00000000bbbb', '[{"path":["gm"],"value":true}]')$$,
   'GM can patch any character');
+select lives_ok(
+  $$select public.patch_character('00000000-0000-0000-0000-00000000bbbb',
+    '[{"path":["ficha","identidade","nivel"],"value":4},{"path":["informacoes","progresso","exp"],"value":300}]')$$,
+  'the GM changes level and EXP');
 
 select * from finish();
 rollback;

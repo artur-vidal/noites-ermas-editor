@@ -23,6 +23,9 @@ export interface Transport {
   subscribe(id: string, onRow: (row: CharacterRow) => void, onReconnect: () => void): () => void;
 }
 
+/** The server refused the change itself (not allowed): retrying won't help. */
+export class PatchRejectedError extends Error {}
+
 export type SyncStatus = 'loading' | 'saved' | 'pending' | 'saving' | 'offline' | 'error';
 
 export interface SheetSnapshot {
@@ -204,9 +207,18 @@ export class SheetSync {
       this.error = null;
       this.retryMs = RETRY_MIN_MS;
     } catch (e) {
-      this.failed = true;
       this.error = (e as Error).message;
-      this.retryMs = Math.min(this.retryMs * 2, RETRY_MAX_MS);
+      if (e instanceof PatchRejectedError) {
+        // Drop the refused changes (unless edited again meanwhile) and show the server's copy.
+        for (const sent of batch) {
+          const key = pathKey(sent.path);
+          if (this.pending.get(key)?.seq === sent.seq) this.pending.delete(key);
+        }
+        void this.reload();
+      } else {
+        this.failed = true;
+        this.retryMs = Math.min(this.retryMs * 2, RETRY_MAX_MS);
+      }
     } finally {
       this.sending = false;
       this.emit();

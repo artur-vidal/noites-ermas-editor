@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router';
-import { useDerived, useField, useSheet } from './context';
+import { useDerived, useField, useGmOnlyLock, useSheet } from './context';
 import { DerivedRow } from './DerivedRow';
 import { explain, TIER_LABELS } from './derived';
 import { CheckboxField, ComboField, NumberField, TextField } from './fields';
@@ -9,6 +9,7 @@ import { ARCANAS, COMBAT_ATTRS, SOCIAL_SKILLS } from './schema';
 import { useGameLists } from '../campaign/gameListsContext';
 
 export function FichaTab() {
+  const gmOnly = useGmOnlyLock();
   const sheet = useSheet();
   const lists = useGameLists();
   const { id } = useParams();
@@ -53,6 +54,7 @@ export function FichaTab() {
             path={['ficha', 'identidade', 'nivel']}
             label="Nível"
             auto={d.levelFromExp}
+            locked={gmOnly}
             style={{ flex: '0 1 110px' }}
           />
         </div>
