@@ -11,7 +11,7 @@
   gap: 18px;
   padding: 24px;
   overflow: hidden;
-  background: rgb(3 8 11 / 0.78);
+  background: rgb(3 8 11 / 0.86);
   animation: handout-fade-in 400ms ease-out both;
   cursor: wait;
   outline: none;
@@ -28,14 +28,7 @@
   max-height: calc(100vh - 120px);
   display: grid;
   grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
-  gap: 28px;
-  padding: 24px;
-  border: 1px solid var(--border-hover);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow:
-    0 24px 80px rgb(0 0 0 / 0.6),
-    0 0 40px rgb(99 212 38 / 0.12);
+  gap: 40px;
   animation: handout-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .handout-card.no-image {
@@ -56,19 +49,21 @@
   max-height: calc(100vh - 170px);
   object-fit: contain;
   border-radius: var(--radius);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.6);
 }
 .handout-text {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  justify-content: center;
+  gap: 18px;
   min-height: 0;
   overflow-y: auto;
 }
 .handout-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 36px;
-  line-height: 1.1;
+  font-size: 60px;
+  line-height: 1.05;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--accent);
@@ -80,6 +75,7 @@
   line-height: 1.6;
   white-space: pre-wrap;
   color: var(--text);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
 }
 .handout-hint {
   min-height: 20px;
@@ -121,7 +117,7 @@
     overflow-y: auto;
   }
   .handout-title {
-    font-size: 28px;
+    font-size: 40px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
