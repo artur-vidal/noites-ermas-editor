@@ -104,14 +104,40 @@ They go to the public `game-assets` bucket; the app shows the name as text if an
 
 Optional: **Authentication → Providers → Email → Minimum password length = 8**, to match the app.
 
-## 8. What is public and what is secret
+## 8. Backups
 
-| Value                             | Where it may live                                                                                                                                            |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Project URL, publishable/anon key | `.env.local`, Cloudflare build variables, GitHub secrets. It also ends up in the browser bundle, which is fine because Row Level Security protects the data. |
-| `service_role` / secret key       | **Only** Supabase Edge Function env vars, which Supabase sets automatically. Never in git, `.env*`, Cloudflare or chat.                                      |
-| Database password, access tokens  | Password manager + GitHub secrets only                                                                                                                       |
-| Player passwords                  | Only Supabase Auth (stored hashed). Nobody can read them, not even the GM.                                                                                   |
-| Rulebook PDFs, compendium data    | `private/` (git-ignored)                                                                                                                                     |
+**Weekly, automatic.** The `Weekly backup` workflow dumps the production database every Sunday at 06:00 UTC (03:00 in Brasília): the schema plus the data of every table (sheets, edit history, lists, confidants, GM notes, media library, accounts and their password hashes; not sessions or tokens). The dump is **encrypted** before it is stored, because the repository is public, and kept as a workflow artifact for 90 days.
+
+1. Pick a long backup passphrase and keep it in your password manager. **Without it a backup cannot be opened.**
+2. Add it as a repository secret (same place as §4): `BACKUP_PASSPHRASE`. The workflow also uses `SUPABASE_ACCESS_TOKEN` and `SUPABASE_PROJECT_REF` from §5.
+3. Run it once by hand to check it: **Actions → Weekly backup → Run workflow**. A green run leaves an artifact named `noites-ermas-YYYY-MM-DD` with a `.tar.gz.enc` file inside.
+
+**Restore** (into a new Supabase project, e.g. if the old one is lost):
+
+```bash
+# 1. Download the artifact from the run page and unzip it, then decrypt:
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in noites-ermas-YYYY-MM-DD.tar.gz.enc   | tar -xzf -          # asks for the passphrase; gives schema.sql and restore.sql
+# 2. Link the repo to the new project and create the tables from the migrations:
+npx supabase link --project-ref <new-ref>
+npx supabase db push --remote
+# 3. Load the data (connection string: Supabase → Connect → Session pooler):
+psql "<connection string>" -v ON_ERROR_STOP=1 -1 -f restore.sql
+```
+
+`schema.sql` is the exact structure at backup time, for reference; the migrations recreate it. Then follow §3 to point the site at the new project. Logins keep working: accounts and password hashes are in the backup.
+
+**By hand, any time.** GM → **Backup → Baixar backup completo (JSON)** downloads every sheet, the lists, confidants, GM notes and the media list. On any sheet, **Exportar ficha (JSON)** saves just that sheet, and the GM can bring a sheet back with **Importar ficha (JSON)**, using either file. An import is recorded in the sheet's history, so it can be undone there.
+
+Media files and sheet images are not in either backup: keep the originals.
+
+## 9. What is public and what is secret
+
+| Value                                               | Where it may live                                                                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Project URL, publishable/anon key                   | `.env.local`, Cloudflare build variables, GitHub secrets. It also ends up in the browser bundle, which is fine because Row Level Security protects the data. |
+| `service_role` / secret key                         | **Only** Supabase Edge Function env vars, which Supabase sets automatically. Never in git, `.env*`, Cloudflare or chat.                                      |
+| Database password, access tokens, backup passphrase | Password manager + GitHub secrets only                                                                                                                       |
+| Player passwords                                    | Only Supabase Auth (stored hashed). Nobody can read them, not even the GM.                                                                                   |
+| Rulebook PDFs, compendium data                      | `private/` (git-ignored)                                                                                                                                     |
 
 CI runs **gitleaks** on every push and fails the build if something that looks like a secret is committed. If that ever happens, **rotate the key in Supabase first**, then clean the history.

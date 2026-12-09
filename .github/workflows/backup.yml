@@ -1,0 +1,79 @@
+name: Weekly backup
+
+# Every Sunday at 06:00 UTC (03:00 in Brasília), and on demand from the Actions tab.
+# Dumps the production database (schema + data: sheets, history, lists, confidants, notes,
+# media library, accounts), ENCRYPTS it with BACKUP_PASSPHRASE and keeps it as a workflow
+# artifact for 90 days. The repository is public, so nothing unencrypted is ever uploaded.
+# How to restore: docs/SETUP.md, "Backups".
+on:
+  schedule:
+    - cron: '0 6 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        run: |
+          missing=""
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF BACKUP_PASSPHRASE; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secrets:$missing (see docs/SETUP.md, Backups)."
+            exit 1
+          fi
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Dump the database
+        run: |
+          mkdir -p backup
+          supabase db dump --remote="$SUPABASE_PROJECT_REF" -f backup/schema.sql
+          # Accounts are kept (auth.users / auth.identities); sessions, tokens and logs are not.
+          supabase db dump --remote="$SUPABASE_PROJECT_REF" --data-only -s public,auth \
+            -x auth.sessions,auth.refresh_tokens,auth.audit_log_entries,auth.mfa_amr_claims,auth.flow_state,auth.one_time_tokens \
+            -f backup/data.sql
+          test -s backup/schema.sql && test -s backup/data.sql
+          grep -q 'public"."characters"' backup/data.sql || { echo "::error::No sheets in the dump"; exit 1; }
+          echo "Rows per table:"
+          grep -o 'INSERT INTO "[a-z_]*"\."[a-z_]*"' backup/data.sql | sort | uniq -c || true
+          # restore.sql: runs on a fresh project after the migrations, which pre-fill these two.
+          {
+            echo '-- Noites Ermas backup. Restore into a NEW project after the migrations:'
+            echo '--   psql "<connection string>" -v ON_ERROR_STOP=1 -1 -f restore.sql'
+            echo 'truncate public.confidants, public.playback_state;'
+            cat backup/data.sql
+          } > backup/restore.sql
+          rm backup/data.sql
+
+      - name: Encrypt
+        run: |
+          name="noites-ermas-$(date -u +%Y-%m-%d)"
+          tar -czf "$name.tar.gz" -C backup .
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+            -pass env:BACKUP_PASSPHRASE -in "$name.tar.gz" -out "$name.tar.gz.enc"
+          # Prove it decrypts before keeping it.
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+            -pass env:BACKUP_PASSPHRASE -in "$name.tar.gz.enc" | tar -tzf - > /dev/null
+          rm -rf backup "$name.tar.gz"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.tar.gz.enc
+          retention-days: 90
+          if-no-files-found: error
