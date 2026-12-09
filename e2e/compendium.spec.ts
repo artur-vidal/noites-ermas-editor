@@ -181,6 +181,8 @@ test('the GM imports a compendium file in the app', async ({ browser }) => {
       dados: { secao: 'Acessórios', efeito: '+1 SOR', custo: '1 PR', raridade: '1d4' },
     },
   ];
+  // A one-entry file: keep the rest of the compendium.
+  await gm.getByLabel(/Substituir o compêndio inteiro/).uncheck();
   await gm.locator('input[type=file]').setInputFiles({
     name: 'compendium.json',
     mimeType: 'application/json',

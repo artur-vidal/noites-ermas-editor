@@ -269,6 +269,7 @@ Each phase ends with something your group can actually use. Every step is a Conv
   - pages outside the sheet load on demand, and libraries ship in their own `vendor` file (app code 224 → 64 kB gzip; the 138 kB of libraries stay cached between deploys)
   - indexes on `dice_rolls.character_id` and `character_log.at`
   - accepted: a player could type a big modifier into their own roll (it shows on the roll card); the compendium's Personas (with resistances) are visible to players by design
+- ✅ **Compendium leftovers (2026-12-11)**: 966 entries. Oceano I p. 11 weapons (Granadas Strega, Machado-Corrente, Idas, Lâmina Tenaz) and armors (Jaqueta do Profissional, Vestido Lolita, Cinto e Jeans) added; 22 bosses got their Arcana (it sits after the Nível/Disposição columns); three entries named after a column ("Disposição:", "Nível 13", "Nível 16") are Dionísio, Grinalda Envenenada and Frigid Wyrm; a mission page is no longer read as a Shadow. The 16 left without Arcana have none in the books (human enemies, summons, "Arcana Desconhecida"). **Importar arquivo** now replaces the whole compendium by default (entries missing from the file are deleted)
 
 ## 9. Open questions
 

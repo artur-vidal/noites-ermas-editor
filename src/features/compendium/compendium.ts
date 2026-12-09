@@ -179,12 +179,16 @@ export function parseImportFile(text: string): CompendiumEntry[] {
   });
 }
 
-/** GM: upsert entries in batches. Returns how many were saved. */
+/**
+ * GM: upsert entries in batches. With `replace`, entries missing from the file are deleted
+ * afterwards (the file is the whole compendium, so fixed or dropped entries go away).
+ */
 export async function importCompendium(
   entries: (CompendiumEntry & { busca?: string })[],
   onProgress?: (done: number) => void,
-): Promise<number> {
-  if (!supabase) return 0;
+  replace = false,
+): Promise<{ saved: number; removed: number }> {
+  if (!supabase) return { saved: 0, removed: 0 };
   let done = 0;
   for (let i = 0; i < entries.length; i += 200) {
     const batch = entries.slice(i, i + 200).map((e) => ({
@@ -206,7 +210,28 @@ export async function importCompendium(
     done += batch.length;
     onProgress?.(done);
   }
-  return done;
+  if (!replace) return { saved: done, removed: 0 };
+
+  const keep = new Set(entries.map((e) => e.id));
+  const stale: string[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase
+      .from('compendium')
+      .select('id')
+      .order('id')
+      .range(from, from + 999);
+    if (error) throw new Error(error.message);
+    for (const r of data as { id: string }[]) if (!keep.has(r.id)) stale.push(r.id);
+    if (data.length < 1000) break;
+  }
+  for (let i = 0; i < stale.length; i += 200) {
+    const { error } = await supabase
+      .from('compendium')
+      .delete()
+      .in('id', stale.slice(i, i + 200));
+    if (error) throw new Error(error.message);
+  }
+  return { saved: done, removed: stale.length };
 }
 
 // ---------------------------------------------------------------------------

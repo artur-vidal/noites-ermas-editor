@@ -38,16 +38,22 @@ function ImportCard({ onDone }: { onDone: () => void }) {
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [replace, setReplace] = useState(true);
 
   async function load(file: File) {
     setBusy(true);
     setError(null);
     try {
       const entries = parseImportFile(await file.text());
-      const n = await importCompendium(entries, (done) =>
-        setStatus(`Enviando… ${done}/${entries.length}`),
+      const { saved, removed } = await importCompendium(
+        entries,
+        (done) => setStatus(`Enviando… ${done}/${entries.length}`),
+        replace,
       );
-      setStatus(`${n} entradas importadas (as existentes foram atualizadas).`);
+      setStatus(
+        `${saved} entradas importadas (as existentes foram atualizadas)` +
+          (removed ? `; ${removed} que não estavam no arquivo foram apagadas.` : '.'),
+      );
       onDone();
     } catch (e) {
       setError((e as Error).message);
@@ -63,6 +69,15 @@ function ImportCard({ onDone }: { onDone: () => void }) {
       <p className="hint">
         Escolha o arquivo JSON do compêndio. Importar de novo atualiza as entradas.
       </p>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={replace}
+          disabled={busy}
+          onChange={(e) => setReplace(e.target.checked)}
+        />
+        Substituir o compêndio inteiro (apaga as entradas que não estão no arquivo)
+      </label>
       <label className="btn-ghost comp-file">
         {busy ? 'Importando…' : 'Escolher arquivo JSON'}
         <input
