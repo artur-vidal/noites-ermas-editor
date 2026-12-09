@@ -5,7 +5,7 @@ const BUCKET = 'sheet-images';
 const MAX_SIDE = 768;
 
 /** Shrinks an image in the browser and converts it to WebP before upload (saves storage). */
-async function shrink(file: File): Promise<Blob> {
+export async function shrink(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');

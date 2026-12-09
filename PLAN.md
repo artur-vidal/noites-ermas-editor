@@ -257,8 +257,9 @@ Each phase ends with something your group can actually use. Every step is a Conv
   - Encerrar combate: temporary Luck removed, "por combate" powers back, enemy list cleared
   - everyone sees a banner with round, whose turn ("É a sua vez!") and the public order (no enemy PV, no hidden enemies)
 - ✅ **Calendar (2026-12-09)**: page **Calendário** (month grid, Sunday first) and the in-game day + period in the sidebar for everyone. GM: set today, **Avançar período** (the book's scene periods: Madrugada, Manhã, Almoço, Tarde, Após a Escola, Noite; after Noite comes the next day), colored marks per day (can be hidden from players), and private notes for the whole day and for each of the four blocks (Madrugada, Manhã, Tarde, Noite; autosaved; ✎ on days with notes). The campaign takes place in 2024: the calendar starts on 2024-01-01
-- Next: NPC/Confidant codex, then handouts (push an image to everyone)
-- ✅ Tests: 240 unit, 101 database, 33 e2e
+- ✅ **NPC codex (2026-12-10)**: page **NPCs** for everyone. The GM creates NPCs (hidden until revealed; players never get hidden ones, not even their portraits), with portrait, group, optional Arcana and an optional "Confidente desta Arcana" link (one per Arcana; the shared Confidant row takes the NPC's name and keeps its Rank), a description players see, and secret notes only the GM sees. Search, group filter, "Só Confidentes"
+- Next: handouts (push an image to everyone)
+- ✅ Tests: 242 unit, 110 database, 34 e2e
 
 ## 9. Open questions
 

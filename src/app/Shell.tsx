@@ -35,6 +35,9 @@ export function Shell() {
             <NavLink to="/calendario" className="nav">
               📅 Calendário
             </NavLink>
+            <NavLink to="/npcs" className="nav">
+              📇 NPCs
+            </NavLink>
             <NavLink to="/compendio" className="nav">
               📖 Compêndio
             </NavLink>

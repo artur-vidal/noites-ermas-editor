@@ -10,6 +10,7 @@ import { CombatPage } from '../features/combat/CombatPage';
 import { CompendiumPage } from '../features/compendium/CompendiumPage';
 import { CalendarProvider } from '../features/calendar/CalendarProvider';
 import { CalendarPage } from '../features/calendar/CalendarPage';
+import { CodexPage } from '../features/codex/CodexPage';
 import { BackupPage } from '../features/gm/BackupPage';
 import { HistoryPage } from '../features/gm/HistoryPage';
 import { ListsPage } from '../features/gm/ListsPage';
@@ -43,6 +44,7 @@ export function App() {
                         <Route path="conta" element={<AccountPage />} />
                         <Route path="compendio" element={<CompendiumPage />} />
                         <Route path="calendario" element={<CalendarPage />} />
+                        <Route path="npcs" element={<CodexPage />} />
                         <Route path="mestre" element={<RequireGm />}>
                           <Route path="jogadores" element={<PlayersPage />} />
                           <Route path="confidentes" element={<ConfidantsPage />} />
