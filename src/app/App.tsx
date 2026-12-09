@@ -4,6 +4,7 @@ import { ConfidantsPage } from '../features/gm/ConfidantsPage';
 import { ActionsPage } from '../features/gm/ActionsPage';
 import { MediaPage } from '../features/media/MediaPage';
 import { MediaProvider } from '../features/media/MediaProvider';
+import { DiceProvider } from '../features/dice/DiceProvider';
 import { BackupPage } from '../features/gm/BackupPage';
 import { HistoryPage } from '../features/gm/HistoryPage';
 import { ListsPage } from '../features/gm/ListsPage';
@@ -24,27 +25,29 @@ export function App() {
       <GameListsProvider>
         <PresenceProvider>
           <MediaProvider>
-            <Routes>
-              <Route path="/entrar" element={<LoginPage />} />
-              <Route element={<RequireAuth />}>
-                <Route element={<Shell />}>
-                  <Route index element={<HomePage />} />
-                  <Route path="ficha" element={<MySheetRedirect />} />
-                  <Route path="ficha/:id/:tab?" element={<SheetPage />} />
-                  <Route path="conta" element={<AccountPage />} />
-                  <Route path="mestre" element={<RequireGm />}>
-                    <Route path="jogadores" element={<PlayersPage />} />
-                    <Route path="confidentes" element={<ConfidantsPage />} />
-                    <Route path="listas" element={<ListsPage />} />
-                    <Route path="acoes" element={<ActionsPage />} />
-                    <Route path="midia" element={<MediaPage />} />
-                    <Route path="historico/:id" element={<HistoryPage />} />
-                    <Route path="backup" element={<BackupPage />} />
+            <DiceProvider>
+              <Routes>
+                <Route path="/entrar" element={<LoginPage />} />
+                <Route element={<RequireAuth />}>
+                  <Route element={<Shell />}>
+                    <Route index element={<HomePage />} />
+                    <Route path="ficha" element={<MySheetRedirect />} />
+                    <Route path="ficha/:id/:tab?" element={<SheetPage />} />
+                    <Route path="conta" element={<AccountPage />} />
+                    <Route path="mestre" element={<RequireGm />}>
+                      <Route path="jogadores" element={<PlayersPage />} />
+                      <Route path="confidentes" element={<ConfidantsPage />} />
+                      <Route path="listas" element={<ListsPage />} />
+                      <Route path="acoes" element={<ActionsPage />} />
+                      <Route path="midia" element={<MediaPage />} />
+                      <Route path="historico/:id" element={<HistoryPage />} />
+                      <Route path="backup" element={<BackupPage />} />
+                    </Route>
+                    <Route path="*" element={<NotFoundPage />} />
                   </Route>
-                  <Route path="*" element={<NotFoundPage />} />
                 </Route>
-              </Route>
-            </Routes>
+              </Routes>
+            </DiceProvider>
           </MediaProvider>
         </PresenceProvider>
       </GameListsProvider>

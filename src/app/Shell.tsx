@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from './auth/context';
+import { useDice } from '../features/dice/diceContext';
 import { SidebarSlotContext } from './sidebarSlot';
 import './shell.css';
 
@@ -8,6 +9,7 @@ export function Shell() {
   const { profile, signOut } = useAuth();
   const isGm = profile?.role === 'gm';
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const dice = useDice();
 
   return (
     <SidebarSlotContext.Provider value={slot}>
@@ -27,6 +29,14 @@ export function Shell() {
                 Minha ficha
               </NavLink>
             )}
+            <button
+              type="button"
+              className={`nav dice-open-btn ${dice.open ? 'active' : ''}`}
+              aria-expanded={dice.open}
+              onClick={() => dice.setOpen(!dice.open)}
+            >
+              🎲 Dados
+            </button>
             {isGm && (
               <>
                 <span className="nav-section">Mestre</span>

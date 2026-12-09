@@ -236,7 +236,13 @@ Each phase ends with something your group can actually use. Every step is a Conv
 - ✅ **Backups (2026-12-08):** sheet export (everyone) / import (GM, from a sheet file or a full backup, recorded in the history); GM **Backup** page downloads everything as JSON; `Weekly backup` workflow dumps the database every Sunday, encrypted with `BACKUP_PASSPHRASE`, kept 90 days; restore tested end-to-end (docs/SETUP.md §8). PDF export dropped for now
 - ✅ Level (Nível) and EXP: only the GM changes them (enforced in `patch_character`; read-only for players). Trial — revert if the table doesn't like it
 - Compendium of spells/Personas seeded from `private/` (not committed)
-- **Next:** dice roller inspired by Google's (TECd6 hit, AGId6 dodge, risk dice d4/d6, Luck Charges) with a shared log
+- ✅ **Dice roller (2026-12-09)**, inspired by Google's: **Dados** button in the sidebar opens a drawer with
+  - a tray (d4–d20, d100, d2 drawn as shapes, modifier) or a typed formula (`FORd10 + 2` uses the open sheet's attributes)
+  - quick rolls for the open sheet: Acerto/Esquiva (die category ±, +1d6 per Luck Charge), Iniciativa, Acerto crítico (1d10 ≤ 2 + Margem, costs 1 Charge), skill tests (Grau or attribute + optional risk d4/d6, +1 per Charge, optional difficulty → "Sucesso por 3")
+  - Acerto/Esquiva/Iniciativa on the sheet are clickable
+  - dice are rolled by the database (`roll_dice`), so results can't be faked; Charges are taken from the sheet in the same transaction, and can also be spent after rolling (`add_luck_to_roll`, 15 min)
+  - shared live log for the table (notice when someone else rolls); secret rolls (GM) / "só o mestre vê" (player); the GM can clear the log
+- ✅ Tests: 195 unit, 79 database, 24 e2e
 - Combat tracker (initiative, turns, enemy HP, Death's Door counters)
 - Handouts (push an image to everyone), in-game calendar, NPC/Confidant codex
 

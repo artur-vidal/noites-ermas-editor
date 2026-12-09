@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../app/auth/context';
 import { useSidebarSlot } from '../../app/sidebarSlot';
 import { GmNotes } from '../gm/GmNotes';
+import { useDiceCharacter } from '../dice/diceContext';
 import { SheetFiles } from './SheetFiles';
 import { SheetContext, useDerived, useSheet, useSheetSelect } from './context';
 import { ClasseTab } from './class/ClasseTab';
@@ -78,6 +79,15 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
   const ident = sheet.ficha.identidade;
 
   const unavailable = useUnavailable();
+  // Quick rolls in the dice panel use this sheet while it is open.
+  const luck = sheet.ficha.vitais.cargasSorte ?? 0;
+  const name = ident.personagem || 'Novo personagem';
+  const diceCharacter = useMemo(
+    () => (unavailable === null ? { id, name, derived: d, luck } : null),
+    [unavailable, id, name, d, luck],
+  );
+  useDiceCharacter(diceCharacter);
+
   if (unavailable !== null) {
     return (
       <section className="card">
