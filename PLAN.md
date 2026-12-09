@@ -6,7 +6,7 @@ Web app for the **Noites Ermas** campaign (_Grimório do Coração_). It has:
 - a GM dashboard
 - a music and cutscene player that the GM controls and that plays on every player's device
 
-Status: **v2 (2026-12-07)**. Phase 0 is done; Phase 2 is deployed; Phase 5 is built; database deployed, site waiting for approval. Decisions not confirmed yet are marked ⚠️ and listed in §9.
+Status: **v3 (2026-12-08)**. Phases 0–5 are done and deployed; Phase 6 is next. Decisions not confirmed yet are marked ⚠️ and listed in §9.
 
 ---
 
@@ -222,7 +222,14 @@ Each phase ends with something your group can actually use. Every step is a Conv
 - ✅ "Entrar na sessão" dock with personal volumes per channel; GM **Mídia** page with upload (private `media` bucket, 50 MB/file), library and live controls
 - ✅ Fixes found while testing: controller no longer restarts on auth refresh; channel teardown/reuse race; coalesced presence updates (Realtime rate limit) with auto-reconnect
 - ✅ Tests: 144 unit, 55 database, 20 e2e (incl. two-browser sync: music < 60 ms apart, cutscene < 120 ms)
-- ⏳ Merge to `main` (site deploy) — waiting for approval
+- ✅ Deployed (2026-12-08). Follow-ups after testing with a phone on mobile data:
+  - Cutscenes: one gesture-unlocked `<video>`, rate-nudged follower that no longer seek-storms on slow devices, fits any screen; uploads warn when a video isn't H.264 (cutscenes must be H.264/AAC MP4)
+  - Rules: music and ambience never play together; a cutscene pauses the music, stops it (and the ambience) with "Parar música", or brings its own music that starts on the same instant and keeps playing afterwards
+  - Fade in/out per channel; crossfade or "fade out, then in" between musics, all on the shared clock
+  - Music follows the timeline with ≤0.3% playback-rate changes instead of restarts (devices' audio clocks drift); sync readout in the dock
+  - Optimistic controls everywhere (sheet checkboxes, GM media controls, list hide/show, confidants); a sheet click no longer re-renders the whole sheet several times
+- ✅ Tests: 175 unit, 58 database, 22 e2e
+- _Done when:_ the table plays music and cutscenes together without anyone noticing a delay.
 
 **Phase 6 — Polish and extras** (pick by priority)
 
@@ -238,8 +245,7 @@ Answer whenever you can. None of these block Phase 0–1. The full list is in `d
 
 1. ⚠️ Should players be able to **change their own Nível/EXP**, or only the GM? (You said "everything", so the default is yes, with history visible to the GM.)
 2. ⚠️ Is a dice roller (Phase 6) wanted at all, or do you roll physical dice / use Discord?
-3. ⚠️ Music: are two channels (Música + Ambiente) enough, or do you also want one-shot sound effects?
-4. ⚠️ Is _Oceano das Almas_ (supplement) content allowed, or only the Livro Base?
+3. ⚠️ Is _Oceano das Almas_ (supplement) content allowed, or only the Livro Base?
 
 Answered on 2026-12-07: the repo is public; Marcadores are the Portas da Morte counters; all book classes are allowed; players use PCs; there were no accounts yet, so `docs/SETUP.md` was written.
 
