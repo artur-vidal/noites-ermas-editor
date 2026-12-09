@@ -56,6 +56,28 @@ const ENTRIES = [
     busca: 'colete de teste',
   },
   {
+    id: 'persona:e2e:fada-de-teste',
+    kind: 'persona',
+    nome: 'Fada de Teste',
+    fonte: 'E2E',
+    pagina: 1,
+    dados: {
+      arcana: 'VI – Os Amantes',
+      nivel: 2,
+      pv: 40,
+      tipos: ['Raio', 'Cura'],
+      tipo: 'Raio / Cura',
+      atributos: { FOR: 1, MAG: 3, TEC: 2, AGI: 5, VIT: 2, SOR: 3 },
+      resistencias: { eletrico: 'Resiste', trevas: 'Fraco' },
+      habilidadeNatural: 'Voar baixinho.',
+      habilidades: [
+        { nome: 'Raio de Teste', texto: 'versão da Sombra', passiva: false },
+        { nome: 'Pele Dura (P)', texto: 'Resiste a quase tudo.', passiva: true },
+      ],
+    },
+    busca: 'fada de teste raio cura',
+  },
+  {
     id: 'item:e2e:pocao-de-teste',
     kind: 'item',
     nome: 'Poção de Teste',
@@ -168,4 +190,37 @@ test('the GM imports a compendium file in the app', async ({ browser }) => {
   await gm.getByRole('tab', { name: 'Acessórios' }).click();
   await gm.getByLabel('Buscar').fill('anel importado');
   await expect(gm.getByRole('button', { name: /Anel Importado/ })).toBeVisible();
+});
+
+test('a Persona from the compendium, and a Shadow from the bestiary in combat', async ({
+  browser,
+}) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await pick(ana, '📖 Persona do compêndio', 'fada', /^Adicionar: Fada de Teste/);
+  await expect(ana.getByLabel('Nome', { exact: true })).toHaveValue('Fada de Teste');
+  // Its skill that exists in the compendium came in as the full spell.
+  await expect(ana.getByLabel('Magia 1', { exact: true })).toHaveValue('Raio de Teste');
+  await expect(ana.getByLabel('Grau').first()).toHaveValue('II');
+  await expect(ana.getByLabel('Magia 2', { exact: true })).toHaveValue('Pele Dura');
+  await saved(ana);
+
+  // GM: the bestiary fills the enemy form; the enemy keeps its sheet.
+  const gm = await login(browser, E2E_USERS.gm);
+  const url = process.env.E2E_SUPABASE_URL!;
+  const key = process.env.E2E_SUPABASE_SECRET_KEY!;
+  const headers = { apikey: key, Authorization: `Bearer ${key}` };
+  await fetch(`${url}/rest/v1/combat_entries?id=not.is.null`, { method: 'DELETE', headers });
+  await gm.getByRole('link', { name: 'Rastreador de combate' }).click();
+  await pick(gm, '📖 Do bestiário', 'fada', /^Usar: Fada de Teste/);
+  const form = gm.locator('form.combat-enemy-form');
+  await expect(form.getByLabel('PV')).toHaveValue('40');
+  await expect(form.getByLabel('AGI')).toHaveValue('5');
+  await form.getByRole('button', { name: 'Adicionar' }).click();
+  const row = gm.getByRole('listitem', { name: 'Fada de Teste' });
+  await row.getByRole('button', { name: 'Ficha' }).click();
+  await expect(row).toContainText('Fraco Trevas');
+  await expect(row).toContainText('Pele Dura (P)');
 });

@@ -5,7 +5,10 @@ import { useDice } from '../dice/diceContext';
 import { derive } from '../sheet/derived';
 import { normalizeSheet } from '../sheet/schema';
 import { useParty, type PartyRow } from '../gm/useParty';
-import { markersLeft, sortEntries, type CombatEntry } from './combat';
+import { markersLeft, sortEntries, type CombatEntry, type EnemySheet } from './combat';
+import { CompendiumPicker } from '../compendium/CompendiumPicker';
+import type { CompendiumEntry } from '../compendium/compendium';
+import { RESISTANCE_KEYS } from '../sheet/schema';
 import { useCombat } from './combatContext';
 import { useCombatActions, type NewEnemy } from './useCombatActions';
 import '../sheet/sheet.css';
@@ -524,6 +527,8 @@ function NpcRow({
 }) {
   const { statuses } = useGameLists();
   const [statusKey, setStatusKey] = useState('');
+  const [showSheet, setShowSheet] = useState(false);
+  const sheetData = entry.data.ficha;
   const [rounds, setRounds] = useState('');
   const list = entry.data.status ?? [];
   const hp = entry.hp ?? entry.hp_max ?? 0;
@@ -563,6 +568,17 @@ function NpcRow({
             {entry.defeated ? ' · derrotado' : ''}
           </span>
         </div>
+        {sheetData && (
+          <button
+            type="button"
+            className="btn-ghost btn-xs combat-sheet-toggle"
+            aria-expanded={showSheet}
+            onClick={() => setShowSheet((x) => !x)}
+          >
+            {showSheet ? 'Esconder ficha' : 'Ficha'}
+          </button>
+        )}
+        {sheetData && showSheet && <EnemySheetView s={sheetData} />}
         {entry.hp_max !== null && (
           <HpBar value={hp} max={entry.hp_max} label={`PV de ${entry.name}`} />
         )}
@@ -675,7 +691,23 @@ function EnemyForm({ busy, onAdd }: { busy: boolean; onAdd: (e: NewEnemy) => voi
   const [nivel, setNivel] = useState('');
   const [count, setCount] = useState('1');
   const [hidden, setHidden] = useState(false);
+  const [ficha, setFicha] = useState<EnemySheet | undefined>(undefined);
   const num = (s: string) => (s.trim() === '' ? null : Number(s));
+
+  function fromBestiary(e: CompendiumEntry) {
+    if (e.kind !== 'persona') return;
+    const d = e.dados;
+    setName(e.nome);
+    setHp(d.pv !== undefined ? String(d.pv) : '');
+    setAgi(d.atributos?.AGI !== undefined ? String(d.atributos.AGI) : '');
+    setNivel(d.nivel !== undefined ? String(d.nivel) : '');
+    setFicha({
+      tipos: d.tipos ?? [],
+      resistencias: d.resistencias ?? {},
+      atributos: (d.atributos ?? {}) as Record<string, number>,
+      habilidades: (d.habilidades ?? []).map((h) => ({ nome: h.nome, texto: h.texto })),
+    });
+  }
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -687,8 +719,10 @@ function EnemyForm({ busy, onAdd }: { busy: boolean; onAdd: (e: NewEnemy) => voi
       agi: num(agi) ?? 0,
       nivel: num(nivel),
       hidden,
+      ficha,
     });
     setName('');
+    setFicha(undefined);
   }
 
   const digits = (set: (s: string) => void) => (e: { target: { value: string } }) =>
@@ -696,7 +730,23 @@ function EnemyForm({ busy, onAdd }: { busy: boolean; onAdd: (e: NewEnemy) => voi
 
   return (
     <section className="card">
-      <h2 className="card-title">Adicionar inimigos</h2>
+      <div className="combat-enemy-head">
+        <h2 className="card-title">Adicionar inimigos</h2>
+        <CompendiumPicker
+          kinds={['persona']}
+          label="Do bestiário"
+          title="Sombra do bestiário"
+          pickLabel="Usar"
+          closeOnPick
+          onPick={fromBestiary}
+        />
+      </div>
+      {ficha && (
+        <p className="hint">
+          Do bestiário: {ficha.tipos.join(', ') || 'sem Tipos'} · {ficha.habilidades.length}{' '}
+          habilidade(s). Ajuste a quantidade e clique em Adicionar.
+        </p>
+      )}
       <form className="combat-enemy-form" onSubmit={submit}>
         <label className="label">
           Nome
@@ -732,5 +782,41 @@ function EnemyForm({ busy, onAdd }: { busy: boolean; onAdd: (e: NewEnemy) => voi
         </button>
       </form>
     </section>
+  );
+}
+
+const RES_LABEL: Record<string, string> = Object.fromEntries(
+  RESISTANCE_KEYS.map((r) => [r.key, r.label]),
+);
+
+/** The bestiary data of an enemy: attributes, interactions, skills. */
+function EnemySheetView({ s }: { s: EnemySheet }) {
+  const res = Object.entries(s.resistencias);
+  return (
+    <div className="combat-sheet">
+      <div>
+        {Object.entries(s.atributos)
+          .map(([k, v]) => `${k} ${v}`)
+          .join(' · ')}
+        {s.tipos.length > 0 && ` · Tipos: ${s.tipos.join(', ')}`}
+      </div>
+      {res.length > 0 && (
+        <div>
+          {res.map(([k, v]) => (
+            <span key={k} className={`chip chip-res res-${v}`}>
+              {v} {RES_LABEL[k] ?? k}
+            </span>
+          ))}
+        </div>
+      )}
+      <ul className="plain-list">
+        {s.habilidades.map((h) => (
+          <li key={h.nome}>
+            <strong>{h.nome}</strong>
+            {h.texto ? `: ${h.texto}` : ''}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -47,6 +47,7 @@ export const TYPE_ICONS: Record<string, ElementIconKey> = {
 export const RESISTANCE_ICONS: Record<string, ElementIconKey> = {
   fogo: 'fire',
   fisico: 'physical',
+  arma: 'gun',
   gelo: 'ice',
   eletrico: 'electric',
   vento: 'wind',

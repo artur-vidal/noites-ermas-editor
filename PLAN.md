@@ -235,12 +235,13 @@ Each phase ends with something your group can actually use. Every step is a Conv
 
 - ✅ **Backups (2026-12-08):** sheet export (everyone) / import (GM, from a sheet file or a full backup, recorded in the history); GM **Backup** page downloads everything as JSON; `Weekly backup` workflow dumps the database every Sunday, encrypted with `BACKUP_PASSPHRASE`, kept 90 days; restore tested end-to-end (docs/SETUP.md §8). PDF export dropped for now
 - ✅ Level (Nível) and EXP: only the GM changes them (enforced in `patch_character`; read-only for players). Trial — revert if the table doesn't like it
-- 🔶 **Compendium (2026-12-09, part 1)**: table `compendium` (everyone reads, GM writes); page **Compêndio** with search and filters (Tipo/Tier)
+- ✅ **Compendium (2026-12-09)**: table `compendium` (everyone reads, GM writes); page **Compêndio** with search and filters (Tipo/Tier)
   - extracted from the PDFs on the GM's PC by `private/compendium/*.py` (PyMuPDF; never committed): 412 spells (book + Oceano I/III/IV/VIII: Navi, Água, Terra, Fusão), 89 weapons, 32 armors, 34 accessories, 64 items. Production gets the data through **Compêndio → Importar arquivo** (GM); locally `npm run compendium:seed`
   - "📖 do compêndio" in every spell list (Personas, Sombra deck), the equipment (arma, armadura, acessório, arma secundária) and the inventory (items keep their effect)
   - automatic: weapon damage formula → "🎲 Dano" (FOR/MAG/HAB, 2SOR…), armor RD formula (VIT + 2, 2VIT) into Red. de dano, bonuses written in equipment (+1 MAG, +10 PV, +2 Lim. Energia, Mover +2, +2 Pts. Charme, +2 Redução de Dano), "Requer N FOR" (too heavy → no RD, movement 1, warning)
   - left out for now: Oceano I p. 11 weapons/armor (garbled two-column layout)
-  - next: Personas/Shadows bestiary (import a Persona into the sheet; add a Shadow to the combat tracker)
+  - bestiary: 329 Personas/Shadows (book + Oceano I–IV) with Arcana, level, PV, attributes, types and resistances (read from the icon images: hash or visual match), skills, natural ability, disposition. **Persona do compêndio** adds one to the sheet (its skills become the compendium's full spells when the name matches); the combat tracker's **Do bestiário** fills an enemy and keeps its sheet (attributes, interactions, skills) at hand
+  - new resistance **Arma** (the book's Gun subtype) on every Persona
 - ✅ **Dice roller (2026-12-09)**, inspired by Google's: **Dados** button in the sidebar opens a drawer with
   - a tray (d4–d20, d100, d2 drawn as shapes, modifier) or a typed formula (`FORd10 + 2` uses the open sheet's attributes)
   - quick rolls for the open sheet: Acerto/Esquiva (die category ±, +1d6 per Luck Charge), Iniciativa, Acerto crítico (1d10 ≤ 2 + Margem, costs 1 Charge), skill tests (Grau or attribute + optional risk d4/d6, +1 per Charge, optional difficulty → "Sucesso por 3")
@@ -255,7 +256,7 @@ Each phase ends with something your group can actually use. Every step is a Conv
   - Próximo turno / Voltar; the turn that ends counts down its buffs and conditions (book recovery chances shown in the log)
   - Encerrar combate: temporary Luck removed, "por combate" powers back, enemy list cleared
   - everyone sees a banner with round, whose turn ("É a sua vez!") and the public order (no enemy PV, no hidden enemies)
-- ✅ Tests: 232 unit, 93 database, 31 e2e
+- ✅ Tests: 235 unit, 93 database, 32 e2e
 - Handouts (push an image to everyone), in-game calendar, NPC/Confidant codex
 
 ## 9. Open questions

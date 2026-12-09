@@ -13,6 +13,13 @@ export interface NpcStatus {
   rodadas: number | null;
 }
 
+export interface EnemySheet {
+  tipos: string[];
+  resistencias: Record<string, string>;
+  atributos: Record<string, number>;
+  habilidades: { nome: string; texto: string }[];
+}
+
 export interface CombatEntry {
   id: string;
   kind: 'pc' | 'npc';
@@ -25,7 +32,14 @@ export interface CombatEntry {
   hp_max: number | null;
   hidden: boolean;
   defeated: boolean;
-  data: { nivel?: number | null; notas?: string; status?: NpcStatus[]; sorteAntes?: number | null };
+  data: {
+    nivel?: number | null;
+    notas?: string;
+    status?: NpcStatus[];
+    sorteAntes?: number | null;
+    /** From the bestiary: what the GM needs at hand during the fight. */
+    ficha?: EnemySheet;
+  };
   created_at: string;
 }
 

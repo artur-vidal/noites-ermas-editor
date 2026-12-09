@@ -1,5 +1,5 @@
 import { CompendiumPicker } from '../compendium/CompendiumPicker';
-import { toSpell } from '../compendium/compendium';
+import { spellsFor, toPersona, toSpell } from '../compendium/compendium';
 import { useState } from 'react';
 import {
   isBonusLevel,
@@ -98,6 +98,24 @@ export function PersonaTab({ characterId }: { characterId: string }) {
           <button type="button" className="btn-ghost add-btn" onClick={add}>
             + Adicionar Persona
           </button>
+          <CompendiumPicker
+            kinds={['persona']}
+            label="Persona do compêndio"
+            title="Adicionar Persona do compêndio"
+            closeOnPick
+            onPick={(e) => {
+              if (e.kind !== 'persona') return;
+              void spellsFor(e).then((spells) => {
+                const p = toPersona(
+                  e,
+                  spells,
+                  lists.types.map((t) => t.name),
+                );
+                set(['personas'], [...personas, p]);
+                setSelected(personas.length);
+              });
+            }}
+          />
           {cls && (
             <p className={`hint ${overLimit ? 'warn-text' : ''}`}>
               {cls.maxPersonas == null

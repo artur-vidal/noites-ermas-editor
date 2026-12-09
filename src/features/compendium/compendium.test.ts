@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  matchArcana,
   parseImportFile,
+  parsePersonaBonus,
+  skillName,
+  toPersona,
   toArmor,
   toItem,
   toSpell,
@@ -85,5 +89,62 @@ describe('import file', () => {
   it('refuses anything else', () => {
     expect(() => parseImportFile('{}')).toThrow();
     expect(() => parseImportFile('[{"id":"x","nome":"y","kind":"nope"}]')).toThrow();
+  });
+});
+
+describe('Personas from the bestiary', () => {
+  const shadow = {
+    id: 'persona:x:fada',
+    kind: 'persona' as const,
+    nome: 'Fada de Teste',
+    fonte: 'Teste',
+    pagina: 1,
+    dados: {
+      arcana: 'VI – Os Amantes',
+      nivel: 2,
+      pv: 40,
+      bonus: '+2 MAG, +1 AGI',
+      tipos: ['Raio', 'Cura', 'Inventado'],
+      resistencias: { eletrico: 'Resiste', trevas: 'Fraco' },
+      habilidadeNatural: 'Voar baixinho.',
+      habilidades: [
+        { nome: 'Raio Teste', texto: 'versão da Sombra', passiva: false },
+        { nome: 'Pele Dura (P)', texto: 'Resiste a tudo.', passiva: true },
+      ],
+    },
+  };
+
+  it('maps arcana by numeral', () => {
+    expect(matchArcana('VI – Os Amantes')).toBe('VI · Os Enamorados');
+    expect(matchArcana('0 – O Tolo')).toBe('0 · O Louco');
+    expect(matchArcana('Aeon')).toBe('Aeon');
+  });
+
+  it('becomes a Persona: types, resistances, bonuses, spells from the compendium', () => {
+    const p = toPersona(
+      shadow,
+      [spell as Extract<CompendiumEntry, { kind: 'magia' }>],
+      ['Raio', 'Cura'],
+    );
+    expect(p.nome).toBe('Fada de Teste');
+    expect(p.arcana).toBe('VI · Os Enamorados');
+    expect(p.nivel).toBe(2);
+    expect(p.tipos).toEqual(['Raio', 'Cura']);
+    expect(p.resistencias.eletrico).toBe('Resiste');
+    expect(p.resistencias.trevas).toBe('Fraco');
+    expect(p.bonusCombate.MAG).toBe(2);
+    expect(p.bonusCombate.AGI).toBe(1);
+    // The first skill is a compendium spell (full text); the passive keeps the bestiary text.
+    expect(p.magias[0]).toMatchObject({ nome: 'Raio Teste', grau: 'II', usosMax: 1 });
+    expect(p.magias[1]).toMatchObject({
+      nome: 'Pele Dura',
+      efeito: 'Resiste a tudo.',
+      usosMax: null,
+    });
+  });
+
+  it('skill names without the (P)', () => {
+    expect(skillName('Pele Dura (P)')).toBe('Pele Dura');
+    expect(parsePersonaBonus('+3 FOR, −1 TEC')).toEqual({ FOR: 3, TEC: -1 });
   });
 });

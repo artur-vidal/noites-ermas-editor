@@ -19,14 +19,14 @@ export function CompendiumPage() {
       <header>
         <h1 className="page-title">Compêndio</h1>
         <p className="hint">
-          Magias, armas, armaduras, acessórios e itens do livro e do Oceano das Almas.
+          Magias, equipamentos, itens, Personas e Sombras do livro e do Oceano das Almas.
           {count !== null && ` ${count} entradas.`}
         </p>
       </header>
       <section className="card">
         <CompendiumBrowser
           key={reloads}
-          kinds={['magia', 'arma', 'armadura', 'acessorio', 'item']}
+          kinds={['magia', 'arma', 'armadura', 'acessorio', 'item', 'persona']}
         />
       </section>
       {isGm && <ImportCard onDone={() => setReloads((n) => n + 1)} />}

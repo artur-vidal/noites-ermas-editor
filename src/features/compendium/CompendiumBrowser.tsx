@@ -1,8 +1,10 @@
 import { useEffect, useId, useState } from 'react';
 import { TYPE_ICONS } from '../sheet/elements';
 import { ElementIcon } from '../sheet/ElementIcon';
+import { RESISTANCE_KEYS } from '../sheet/schema';
 import {
   KIND_LABEL,
+  type PersonaData,
   searchCompendium,
   type CompendiumEntry,
   type CompendiumKind,
@@ -73,6 +75,7 @@ export function EntryDetails({ e }: { e: CompendiumEntry }) {
           <Row label="Raridade" value={d.raridade} />
         </>
       )}
+      {e.kind === 'persona' && <PersonaDetails d={e.dados} />}
       {typeof d.descricao === 'string' && d.descricao && <p className="comp-desc">{d.descricao}</p>}
       <div className="hint">
         {typeof d.custo === 'string' && d.custo ? `${d.custo} · ` : ''}
@@ -80,6 +83,37 @@ export function EntryDetails({ e }: { e: CompendiumEntry }) {
         {e.pagina ? `, p. ${e.pagina}` : ''}
       </div>
     </div>
+  );
+}
+
+const RES_LABEL: Record<string, string> = Object.fromEntries(
+  RESISTANCE_KEYS.map((r) => [r.key, r.label]),
+);
+
+function PersonaDetails({ d }: { d: Partial<PersonaData> }) {
+  const res = Object.entries(d.resistencias ?? {});
+  return (
+    <>
+      <Row label="PV" value={d.pv !== undefined ? String(d.pv) : ''} />
+      <Row
+        label="Atributos"
+        value={Object.entries(d.atributos ?? {})
+          .map(([k, v]) => `${k} ${v}`)
+          .join(' · ')}
+      />
+      <Row label="Bônus de Habilidade" value={d.bonus} />
+      <Row label="Carta de Magia" value={d.carta} />
+      <Row label="Recompensa" value={d.recompensa} />
+      <Row label="Habilidade Natural" value={d.habilidadeNatural} />
+      <Row label="Disposição" value={d.disposicao} />
+      <Row
+        label="Interações"
+        value={res.map(([k, v]) => `${v} a ${RES_LABEL[k] ?? k}`).join(' · ')}
+      />
+      {(d.habilidades ?? []).map((h) => (
+        <Row key={h.nome} label={h.nome} value={h.texto || '—'} />
+      ))}
+    </>
   );
 }
 
@@ -92,6 +126,12 @@ function summary(e: CompendiumEntry): string {
       return [d.categoria, d.dano].filter(Boolean).join(' · ');
     case 'armadura':
       return d.reducao ? `RD ${d.reducao}` : '';
+    case 'persona': {
+      const p = e.dados;
+      return [p.arcana, p.nivel !== undefined && `Nv. ${p.nivel}`, p.tipo]
+        .filter(Boolean)
+        .join(' · ');
+    }
     default:
       return d.secao && d.secao !== 'Acessórios' ? d.secao : (d.efeito ?? '').slice(0, 60);
   }

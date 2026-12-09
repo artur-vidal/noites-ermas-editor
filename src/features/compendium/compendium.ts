@@ -3,7 +3,16 @@
  * Here: types, search, and how an entry becomes a piece of the sheet.
  */
 import { supabase } from '../../lib/supabase';
-import type { Item, Spell, Weapon } from '../sheet/schema';
+import {
+  ARCANAS,
+  emptyPersona,
+  emptySpell,
+  type CombatAttr,
+  type Item,
+  type Persona,
+  type Spell,
+  type Weapon,
+} from '../sheet/schema';
 
 export type CompendiumKind = 'magia' | 'arma' | 'armadura' | 'acessorio' | 'item' | 'persona';
 
@@ -56,7 +65,7 @@ export type CompendiumEntry =
   | Base<'armadura', ArmorData>
   | Base<'acessorio', ItemData>
   | Base<'item', ItemData>
-  | Base<'persona', Record<string, unknown>>;
+  | Base<'persona', PersonaData>;
 
 interface Base<K extends CompendiumKind, D> {
   id: string;
@@ -198,4 +207,116 @@ export async function importCompendium(
     onProgress?.(done);
   }
   return done;
+}
+
+// ---------------------------------------------------------------------------
+// Personas / Shadows
+// ---------------------------------------------------------------------------
+
+export interface PersonaSkill {
+  nome: string;
+  texto: string;
+  passiva: boolean;
+}
+export interface PersonaData {
+  arcana: string;
+  nivel: number;
+  pv: number;
+  carta: string;
+  recompensa: string;
+  bonus: string;
+  atributos: Partial<Record<CombatAttr, number>>;
+  disposicao: string;
+  habilidadeNatural: string;
+  resistencias: Record<string, string>;
+  tipos: string[];
+  tipo: string;
+  habilidades: PersonaSkill[];
+  descricao: string;
+}
+export type PersonaEntry = Base<'persona', PersonaData>;
+
+const ROMAN = /^\s*([0IVXL]+)\s*[–\-·]/;
+
+/** "VI – Os Amantes" → the sheet's "VI · Os Enamorados" (by numeral); unknown → as written. */
+export function matchArcana(text: string): string {
+  const m = ROMAN.exec(text ?? '');
+  if (!m) return text ?? '';
+  return ARCANAS.find((a) => a.startsWith(`${m[1]} ·`)) ?? text;
+}
+
+/** A skill name without "(P)" etc., to look it up in the spell list. */
+export function skillName(nome: string): string {
+  return nome.replace(/\s*\([^)]*\)\s*$/, '').trim();
+}
+
+/** "+3 FOR, +1 TEC" → Persona combat bonuses. */
+export function parsePersonaBonus(text: string): Partial<Record<CombatAttr, number>> {
+  const out: Partial<Record<CombatAttr, number>> = {};
+  for (const m of (text ?? '')
+    .replace(/[−–]/g, '-')
+    .matchAll(/([+-])\s?(\d+)\s*(FOR|MAG|TEC|AGI|VIT|SOR)\b/g)) {
+    const k = m[3] as CombatAttr;
+    out[k] = (out[k] ?? 0) + Number(m[1]! + m[2]!);
+  }
+  return out;
+}
+
+/**
+ * A Persona for the sheet. Its skills become spells: the compendium's full spell when one
+ * has that name (`spells`), else the bestiary's short text.
+ */
+export function toPersona(
+  e: PersonaEntry,
+  spells: Extract<CompendiumEntry, { kind: 'magia' }>[],
+  validTypes: string[],
+): Persona {
+  const d = e.dados;
+  const p = emptyPersona();
+  p.nome = e.nome;
+  p.arcana = matchArcana(s(d.arcana));
+  p.nivel = typeof d.nivel === 'number' ? d.nivel : null;
+  p.tipos = (d.tipos ?? []).filter((t) => validTypes.includes(t));
+  p.habilidadeNatural = s(d.habilidadeNatural);
+  for (const [k, v] of Object.entries(d.resistencias ?? {})) {
+    if (k in p.resistencias) p.resistencias[k as keyof Persona['resistencias']] = v;
+  }
+  for (const [k, v] of Object.entries(parsePersonaBonus(s(d.bonus)))) {
+    p.bonusCombate[k as CombatAttr] = v;
+  }
+  const byName = new Map(spells.map((x) => [fold(x.nome), x]));
+  p.magias = (d.habilidades ?? []).map((h) => {
+    const found = byName.get(fold(skillName(h.nome)));
+    if (found) return toSpell(found);
+    return {
+      ...emptySpell(),
+      nome: skillName(h.nome),
+      categoria: h.passiva ? '(P)' : '',
+      efeito: h.texto,
+      usosAtual: h.passiva ? null : 1,
+      usosMax: h.passiva ? null : 1,
+    };
+  });
+  p.notas = [
+    d.carta && `Carta de Magia: ${s(d.carta)}`,
+    d.disposicao && `Disposição: ${s(d.disposicao)}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return p;
+}
+
+/** The compendium spells that match a Persona's skill names (one query). */
+export async function spellsFor(
+  e: PersonaEntry,
+): Promise<Extract<CompendiumEntry, { kind: 'magia' }>[]> {
+  if (!supabase) return [];
+  const names = (e.dados.habilidades ?? []).map((h) => skillName(h.nome)).filter(Boolean);
+  if (names.length === 0) return [];
+  const { data } = await supabase
+    .from('compendium')
+    .select(COLUMNS)
+    .eq('kind', 'magia')
+    .in('nome', names);
+  return (data ?? []) as Extract<CompendiumEntry, { kind: 'magia' }>[];
 }

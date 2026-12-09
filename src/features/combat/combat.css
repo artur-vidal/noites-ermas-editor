@@ -263,3 +263,43 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+.combat-enemy-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.combat-enemy-head .card-title {
+  margin: 0;
+}
+.combat-sheet-toggle {
+  align-self: flex-start;
+}
+.combat-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--text-soft);
+}
+.combat-sheet .chip-res {
+  min-height: 24px;
+  margin-right: 4px;
+  padding: 2px 8px;
+  cursor: default;
+}
+.chip-res.res-Fraco {
+  border-color: #b3473f;
+  color: #f08a99;
+}
+.chip-res.res-Resiste,
+.chip-res.res-Anula,
+.chip-res.res-Reflete,
+.chip-res.res-Absorve {
+  border-color: var(--accent);
+  color: var(--accent-light);
+}

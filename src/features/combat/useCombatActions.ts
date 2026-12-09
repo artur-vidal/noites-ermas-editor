@@ -20,6 +20,7 @@ import {
   tickRounds,
   type CombatEntry,
   type CombatState,
+  type EnemySheet,
   type NpcStatus,
 } from './combat';
 import { useCombat } from './combatContext';
@@ -31,6 +32,7 @@ export interface NewEnemy {
   agi: number;
   nivel: number | null;
   hidden: boolean;
+  ficha?: EnemySheet;
 }
 
 function sheetOf(row: PartyRow, statuses: StatusDef[]): { sheet: Sheet; d: Derived; name: string } {
@@ -121,7 +123,7 @@ export function useCombatActions(party: PartyRow[] | null) {
       hp: e.hp,
       hp_max: e.hp,
       hidden: e.hidden,
-      data: { nivel: e.nivel, status: [] },
+      data: { nivel: e.nivel, status: [], ...(e.ficha ? { ficha: e.ficha } : {}) },
     }));
     const { data, error } = await supabase.from('combat_entries').insert(rows).select();
     if (error) return [`Erro: ${error.message}`];

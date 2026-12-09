@@ -114,6 +114,7 @@ export const PERSONA_TYPES = [
 export const RESISTANCE_KEYS = [
   { key: 'fogo', label: 'Fogo' },
   { key: 'fisico', label: 'Físico' },
+  { key: 'arma', label: 'Arma' },
   { key: 'gelo', label: 'Gelo' },
   { key: 'eletrico', label: 'Elétrico' },
   { key: 'vento', label: 'Vento' },
