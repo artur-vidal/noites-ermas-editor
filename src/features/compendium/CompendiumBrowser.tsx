@@ -1,9 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { TYPE_ICONS } from '../sheet/elements';
 import { ElementIcon } from '../sheet/ElementIcon';
 import { RESISTANCE_KEYS } from '../sheet/schema';
 import {
   KIND_LABEL,
+  PAGE_SIZE,
   type PersonaData,
   searchCompendium,
   type CompendiumEntry,
@@ -154,10 +155,13 @@ export function CompendiumBrowser({
   const [tipo, setTipo] = useState('');
   const [tier, setTier] = useState('');
   const [results, setResults] = useState<CompendiumEntry[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const id = useId();
+  const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -167,10 +171,12 @@ export function CompendiumBrowser({
         q,
         tipo: kind === 'magia' ? tipo : undefined,
         tier: kind === 'magia' ? tier : undefined,
+        page,
       })
         .then((r) => {
           if (!cancelled) {
-            setResults(r);
+            setResults(r.entries);
+            setTotal(r.total);
             setError(null);
           }
         })
@@ -180,10 +186,24 @@ export function CompendiumBrowser({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [kind, q, tipo, tier]);
+  }, [kind, q, tipo, tier, page]);
+
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  /** A new search or filter starts again from the first page. */
+  function filter<T>(set: (v: T) => void) {
+    return (v: T) => {
+      set(v);
+      setPage(0);
+    };
+  }
+  function goTo(p: number) {
+    setPage(p);
+    setOpen(null);
+    top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
 
   return (
-    <div className="comp-browser">
+    <div className="comp-browser" ref={top}>
       {kinds.length > 1 && (
         <div className="dice-segment" role="tablist" aria-label="Tipo de entrada">
           {kinds.map((k) => (
@@ -195,6 +215,7 @@ export function CompendiumBrowser({
               aria-selected={k === kind}
               onClick={() => {
                 setKind(k);
+                setPage(0);
                 setResults(null);
               }}
             >
@@ -212,14 +233,18 @@ export function CompendiumBrowser({
             value={q}
             placeholder="Nome, efeito, categoria…"
             autoFocus={autoFocus}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => filter(setQ)(e.target.value)}
           />
         </label>
         {kind === 'magia' && (
           <>
             <label className="label">
               Tipo
-              <select className="input" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+              <select
+                className="input"
+                value={tipo}
+                onChange={(e) => filter(setTipo)(e.target.value)}
+              >
                 <option value="">Todos</option>
                 {SPELL_TYPES.map((t) => (
                   <option key={t}>{t}</option>
@@ -228,7 +253,11 @@ export function CompendiumBrowser({
             </label>
             <label className="label">
               Tier
-              <select className="input" value={tier} onChange={(e) => setTier(e.target.value)}>
+              <select
+                className="input"
+                value={tier}
+                onChange={(e) => filter(setTier)(e.target.value)}
+              >
                 <option value="">Todos</option>
                 {TIERS.map((t) => (
                   <option key={t}>{t}</option>
@@ -290,10 +319,31 @@ export function CompendiumBrowser({
               </li>
             );
           })}
-          {results.length === 60 && (
-            <li className="hint">Mostrando 60. Refine a busca para ver outros.</li>
-          )}
         </ul>
+      )}
+      {results !== null && total > PAGE_SIZE && (
+        <nav className="comp-pager" aria-label="Páginas">
+          <button
+            type="button"
+            className="btn-ghost btn-xs"
+            disabled={page === 0}
+            onClick={() => goTo(page - 1)}
+          >
+            ← Anterior
+          </button>
+          <span className="hint" aria-live="polite">
+            Página {page + 1} de {pages} · {page * PAGE_SIZE + 1}–
+            {Math.min(total, (page + 1) * PAGE_SIZE)} de {total}
+          </span>
+          <button
+            type="button"
+            className="btn-ghost btn-xs"
+            disabled={page >= pages - 1}
+            onClick={() => goTo(page + 1)}
+          >
+            Próxima →
+          </button>
+        </nav>
       )}
     </div>
   );

@@ -108,3 +108,12 @@
   gap: 8px;
   align-items: center;
 }
+
+.comp-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}

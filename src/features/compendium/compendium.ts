@@ -88,12 +88,18 @@ export interface SearchOptions {
   q?: string;
   tipo?: string;
   tier?: string;
-  limit?: number;
+  /** 0-based page of `PAGE_SIZE` entries. */
+  page?: number;
 }
 
-export async function searchCompendium(o: SearchOptions): Promise<CompendiumEntry[]> {
-  if (!supabase) return [];
-  let query = supabase.from('compendium').select(COLUMNS).in('kind', o.kinds);
+export const PAGE_SIZE = 30;
+
+/** One page of results, plus how many match in total. */
+export async function searchCompendium(
+  o: SearchOptions,
+): Promise<{ entries: CompendiumEntry[]; total: number }> {
+  if (!supabase) return { entries: [], total: 0 };
+  let query = supabase.from('compendium').select(COLUMNS, { count: 'exact' }).in('kind', o.kinds);
   for (const word of fold(o.q ?? '')
     .split(/\s+/)
     .filter(Boolean)) {
@@ -102,9 +108,13 @@ export async function searchCompendium(o: SearchOptions): Promise<CompendiumEntr
   }
   if (o.tipo) query = query.eq('dados->>tipo', o.tipo);
   if (o.tier) query = query.eq('dados->>tier', o.tier);
-  const { data, error } = await query.order('nome').limit(o.limit ?? 60);
+  const from = (o.page ?? 0) * PAGE_SIZE;
+  const { data, error, count } = await query
+    .order('nome')
+    .order('id')
+    .range(from, from + PAGE_SIZE - 1);
   if (error) throw new Error(error.message);
-  return (data ?? []) as CompendiumEntry[];
+  return { entries: (data ?? []) as CompendiumEntry[], total: count ?? 0 };
 }
 
 export async function countCompendium(): Promise<number> {

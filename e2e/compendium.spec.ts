@@ -168,6 +168,51 @@ test('everyone can browse the compendium page', async ({ browser }) => {
   await expect(ana.getByText('Importar compêndio')).toBeHidden();
 });
 
+test('the compendium shows 30 entries per page', async ({ browser }) => {
+  const url = process.env.E2E_SUPABASE_URL!;
+  const key = process.env.E2E_SUPABASE_SECRET_KEY!;
+  const many = Array.from({ length: 35 }, (_, i) => {
+    const n = String(i + 1).padStart(2, '0');
+    return {
+      id: `item:e2e:paginado-${n}`,
+      kind: 'item',
+      nome: `Paginado ${n}`,
+      fonte: 'E2E',
+      dados: { secao: 'Consumíveis', efeito: 'Nada.' },
+      busca: `paginado ${n}`,
+    };
+  });
+  const res = await fetch(`${url}/rest/v1/compendium`, {
+    method: 'POST',
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates',
+    },
+    body: JSON.stringify(many),
+  });
+  if (!res.ok) throw new Error(await res.text());
+
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: '📖 Compêndio' }).click();
+  await ana.getByRole('tab', { name: 'Itens' }).click();
+  await ana.getByLabel('Buscar').fill('paginado');
+  const items = ana.getByRole('list', { name: 'Resultados' }).getByRole('listitem');
+  const pager = ana.getByRole('navigation', { name: 'Páginas' });
+  await expect(pager).toContainText('Página 1 de 2 · 1–30 de 35');
+  await expect(items).toHaveCount(30);
+  await expect(pager.getByRole('button', { name: '← Anterior' })).toBeDisabled();
+  await pager.getByRole('button', { name: 'Próxima →' }).click();
+  await expect(pager).toContainText('Página 2 de 2 · 31–35 de 35');
+  await expect(items).toHaveCount(5);
+  await expect(ana.getByRole('button', { name: /Paginado 35/ })).toBeVisible();
+  // A new search starts again from the first page.
+  await ana.getByLabel('Buscar').fill('paginado 0');
+  await expect(items).toHaveCount(12); // 01–09, 10, 20 and 30
+  await expect(pager).toBeHidden();
+});
+
 test('the GM imports a compendium file in the app', async ({ browser }) => {
   const gm = await login(browser, E2E_USERS.gm);
   await gm.getByRole('link', { name: '📖 Compêndio' }).click();
