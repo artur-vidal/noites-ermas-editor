@@ -7,6 +7,7 @@ import { MediaProvider } from '../features/media/MediaProvider';
 import { DiceProvider } from '../features/dice/DiceProvider';
 import { CombatProvider } from '../features/combat/CombatProvider';
 import { CombatPage } from '../features/combat/CombatPage';
+import { CompendiumPage } from '../features/compendium/CompendiumPage';
 import { BackupPage } from '../features/gm/BackupPage';
 import { HistoryPage } from '../features/gm/HistoryPage';
 import { ListsPage } from '../features/gm/ListsPage';
@@ -37,6 +38,7 @@ export function App() {
                       <Route path="ficha" element={<MySheetRedirect />} />
                       <Route path="ficha/:id/:tab?" element={<SheetPage />} />
                       <Route path="conta" element={<AccountPage />} />
+                      <Route path="compendio" element={<CompendiumPage />} />
                       <Route path="mestre" element={<RequireGm />}>
                         <Route path="jogadores" element={<PlayersPage />} />
                         <Route path="confidentes" element={<ConfidantsPage />} />

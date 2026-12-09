@@ -23,7 +23,8 @@
     "db:reset": "npx supabase db reset",
     "db:test": "npx supabase test db",
     "e2e": "playwright test",
-    "assets:upload": "node scripts/upload-assets.mjs"
+    "assets:upload": "node scripts/upload-assets.mjs",
+    "compendium:seed": "node scripts/seed-compendium.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

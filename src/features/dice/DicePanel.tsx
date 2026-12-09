@@ -325,6 +325,24 @@ function CharacterRolls({ c }: { c: DiceCharacter }) {
             <strong>{withModifier('1d12', d.iniciativa)}</strong>
           </button>
         </div>
+        {d.danoArma && (
+          <button
+            type="button"
+            className="dice-quick-btn dice-wide"
+            disabled={busy}
+            onClick={() =>
+              void roll({
+                kind: 'dano',
+                label: 'Dano da arma',
+                terms: d.danoArma!.terms,
+                modifier: d.danoArma!.modifier,
+              })
+            }
+          >
+            <span>Dano da arma</span>
+            <strong>{formatTerms(d.danoArma.terms, d.danoArma.modifier)}</strong>
+          </button>
+        )}
         <div className="dice-options">
           <Stepper
             label="Categoria do dado"

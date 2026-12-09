@@ -11,6 +11,10 @@ insert into public.characters (id, owner_id, data) values
   ('00000000-0000-0000-0000-00000000aaaa', '00000000-0000-0000-0000-0000000000b1',
    '{"ficha":{"identidade":{"personagem":"Akira"}}}');
 
+-- Start from an empty fight (the local database may have leftovers from e2e runs).
+delete from public.combat_entries;
+update public.combat_state set active = false, round = 0, turn = null;
+
 set local role authenticated;
 
 -- The GM starts a fight: Akira, a visible Sombra and a hidden one.

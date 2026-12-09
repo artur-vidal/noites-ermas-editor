@@ -1,0 +1,171 @@
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { E2E_USERS, resetPlayerSheet } from './global-setup';
+
+const openContexts: BrowserContext[] = [];
+test.afterEach(async () => {
+  await Promise.all(openContexts.splice(0).map((c) => c.close()));
+});
+
+async function login(browser: Browser, user: { username: string; password: string }) {
+  const context = await browser.newContext();
+  openContexts.push(context);
+  const page = await context.newPage();
+  await page.goto('/entrar');
+  await page.getByLabel('Usuário').fill(user.username);
+  await page.getByLabel('Senha').fill(user.password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /Olá|Grupo/ })).toBeVisible();
+  return page;
+}
+
+// Made-up entries: the book's content never goes into the repo or the tests.
+const ENTRIES = [
+  {
+    id: 'magia:e2e:raio-de-teste',
+    kind: 'magia',
+    nome: 'Raio de Teste',
+    fonte: 'E2E',
+    pagina: 1,
+    dados: {
+      tipo: 'Raio',
+      tier: 'II',
+      categorias: 'Mono, Raio (A)',
+      alcance: '1 alvo dentro de 8 metros',
+      duracao: 'Instantânea',
+      efeito: 'Acerto: MAGd8 dano de Raio.',
+      passiva: false,
+    },
+    busca: 'raio de teste raio mono',
+  },
+  {
+    id: 'arma:e2e:lamina-de-teste',
+    kind: 'arma',
+    nome: 'Lâmina de Teste',
+    fonte: 'E2E',
+    pagina: 1,
+    dados: { categoria: 'Espada', dano: 'FORd8 + 2', alcance: '1', extra: '+1 TEC' },
+    busca: 'lamina de teste espada',
+  },
+  {
+    id: 'armadura:e2e:colete-de-teste',
+    kind: 'armadura',
+    nome: 'Colete de Teste',
+    fonte: 'E2E',
+    pagina: 1,
+    dados: { reducao: 'VIT + 2', bonus: '+1 AGI' },
+    busca: 'colete de teste',
+  },
+  {
+    id: 'item:e2e:pocao-de-teste',
+    kind: 'item',
+    nome: 'Poção de Teste',
+    fonte: 'E2E',
+    pagina: 1,
+    dados: { secao: 'PV', efeito: 'Recupera 10 PV, 1 aliado', custo: '1 PR' },
+    busca: 'pocao de teste recupera',
+  },
+];
+
+test.beforeEach(async () => {
+  await resetPlayerSheet();
+  const url = process.env.E2E_SUPABASE_URL!;
+  const key = process.env.E2E_SUPABASE_SECRET_KEY!;
+  const res = await fetch(`${url}/rest/v1/compendium`, {
+    method: 'POST',
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates',
+    },
+    body: JSON.stringify(ENTRIES),
+  });
+  if (!res.ok) throw new Error(await res.text());
+});
+
+const saved = (page: Page) => expect(page.getByRole('status').first()).toHaveText(/Salvo/);
+
+async function pick(page: Page, opener: string, search: string, action: RegExp) {
+  await page.getByRole('button', { name: opener, exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Buscar').fill(search);
+  await dialog.getByRole('button', { name: action }).click();
+}
+
+test('a player equips from the compendium: damage roll and armor reduction are automatic', async ({
+  browser,
+}) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('Força base').fill('3');
+  await ana.getByLabel('Vitalidade base').fill('2');
+
+  // Weapon: fields filled, its +1 TEC applied, damage rolled from FORd8 + 2.
+  await pick(ana, '📖 Arma', 'lâmina teste', /^Equipar: Lâmina de Teste/);
+  await expect(ana.getByLabel('Arma', { exact: true })).toHaveValue('Lâmina de Teste');
+  await expect(ana.getByLabel('Técnica total')).toHaveText('1');
+  await ana.getByRole('button', { name: 'Rolar dano: 3d8 + 2' }).click();
+  const total = Number(
+    await ana.getByRole('complementary', { name: 'Dados' }).getByTestId('roll-total').textContent(),
+  );
+  expect(total).toBeGreaterThanOrEqual(5);
+  expect(total).toBeLessThanOrEqual(26);
+  await ana.getByRole('button', { name: 'Fechar dados' }).click();
+
+  // Armor: VIT + 2 = 4 damage reduction, +1 AGI.
+  await pick(ana, '📖 Armadura', 'colete', /^Vestir: Colete de Teste/);
+  await expect(ana.getByText(/Armadura: 4 de redução de dano/)).toBeVisible();
+  await expect(ana.getByLabel('Agilidade total')).toHaveText('1');
+
+  // Persona spell from the compendium.
+  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await pick(ana, '📖 Magia do compêndio', 'raio de teste', /^Adicionar: Raio de Teste/);
+  await ana.keyboard.press('Escape');
+  await expect(ana.getByLabel('Magia 1', { exact: true })).toHaveValue('Raio de Teste');
+  await expect(ana.getByLabel('Grau').first()).toHaveValue('II');
+  await expect(ana.getByLabel('Usos atuais')).toHaveValue('1');
+
+  // Inventory item keeps its effect.
+  await ana.getByRole('link', { name: 'Informações' }).click();
+  await ana.getByRole('tab', { name: 'Inventário' }).click();
+  await pick(ana, '📖 Item do compêndio', 'poção', /^Adicionar: Poção de Teste/);
+  await ana.keyboard.press('Escape');
+  await expect(ana.getByLabel('Item 1', { exact: true })).toHaveValue('Poção de Teste');
+  await expect(ana.getByLabel('Efeito do item 1')).toHaveValue('Recupera 10 PV, 1 aliado');
+  await saved(ana);
+});
+
+test('everyone can browse the compendium page', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: '📖 Compêndio' }).click();
+  await ana.getByLabel('Buscar').fill('raio de teste');
+  await ana.getByRole('button', { name: /Raio de Teste/ }).click();
+  await expect(ana.getByText('Acerto: MAGd8 dano de Raio.')).toBeVisible();
+  // Players don't get the import tool.
+  await expect(ana.getByText('Importar compêndio')).toBeHidden();
+});
+
+test('the GM imports a compendium file in the app', async ({ browser }) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  await gm.getByRole('link', { name: '📖 Compêndio' }).click();
+  const file = [
+    {
+      id: 'acessorio:e2e:anel-importado',
+      kind: 'acessorio',
+      nome: 'Anel Importado',
+      fonte: 'E2E',
+      pagina: 2,
+      dados: { secao: 'Acessórios', efeito: '+1 SOR', custo: '1 PR', raridade: '1d4' },
+    },
+  ];
+  await gm.locator('input[type=file]').setInputFiles({
+    name: 'compendium.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(file)),
+  });
+  await expect(gm.getByRole('status').filter({ hasText: '1 entradas importadas' })).toBeVisible();
+  await gm.getByRole('tab', { name: 'Acessórios' }).click();
+  await gm.getByLabel('Buscar').fill('anel importado');
+  await expect(gm.getByRole('button', { name: /Anel Importado/ })).toBeVisible();
+});

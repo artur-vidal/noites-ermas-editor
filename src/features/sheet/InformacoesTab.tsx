@@ -1,3 +1,5 @@
+import { CompendiumPicker } from '../compendium/CompendiumPicker';
+import { toItem, toWeapon } from '../compendium/compendium';
 import { useState } from 'react';
 import { ConfidantsCard } from '../campaign/ConfidantsCard';
 import { useDerived, useSheetActions, useSheet, useGmOnlyLock } from './context';
@@ -219,12 +221,19 @@ function Inventario() {
             {itens.map((_, i) => (
               <div key={i} className="item-row">
                 <span className="item-index">{i + 1}</span>
-                <TextField
-                  path={[...I, 'itens', String(i), 'nome']}
-                  srLabel={`Item ${i + 1}`}
-                  placeholder="Nome / descrição"
-                  style={{ flex: '1 1 auto' }}
-                />
+                <div className="item-text">
+                  <TextField
+                    path={[...I, 'itens', String(i), 'nome']}
+                    srLabel={`Item ${i + 1}`}
+                    placeholder="Nome / descrição"
+                  />
+                  <TextField
+                    path={[...I, 'itens', String(i), 'efeito']}
+                    srLabel={`Efeito do item ${i + 1}`}
+                    placeholder="Efeito"
+                    inputClassName="input-sm-text"
+                  />
+                </div>
                 <NumberField
                   path={[...I, 'itens', String(i), 'qtd']}
                   srLabel={`Quantidade do item ${i + 1}`}
@@ -242,10 +251,18 @@ function Inventario() {
               </div>
             ))}
           </div>
-          <AddButton
-            label="Adicionar item"
-            onAdd={(s) => s([...I, 'itens'], [...itens, emptyItem()])}
-          />
+          <div className="comp-actions">
+            <AddButton
+              label="Adicionar item"
+              onAdd={(s) => s([...I, 'itens'], [...itens, emptyItem()])}
+            />
+            <CompendiumPicker
+              kinds={['item', 'acessorio', 'arma', 'armadura']}
+              label="Item do compêndio"
+              title="Adicionar ao inventário"
+              onPick={(e) => set([...I, 'itens'], [...itens, toItem(e)])}
+            />
+          </div>
         </section>
         <section className="card">
           <h2 className="card-title">Notas</h2>
@@ -258,6 +275,14 @@ function Inventario() {
             <h2 className="card-title">Equipamento reserva</h2>
             <p className="hint">O equipamento principal fica na Ficha.</p>
           </div>
+          <CompendiumPicker
+            kinds={['arma']}
+            label="Arma secundária"
+            title="Arma secundária do compêndio"
+            pickLabel="Escolher"
+            closeOnPick
+            onPick={(e) => e.kind === 'arma' && set([...I, 'armaSecundaria'], toWeapon(e))}
+          />
           <TextField path={[...I, 'armaSecundaria', 'nome']} label="Arma secundária" />
           <div className="row-wrap">
             <TextField

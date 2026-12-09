@@ -1,3 +1,5 @@
+import { CompendiumPicker } from '../compendium/CompendiumPicker';
+import { toSpell } from '../compendium/compendium';
 import { useState } from 'react';
 import {
   isBonusLevel,
@@ -458,13 +460,25 @@ export function SpellsCard({
           );
         })}
       </div>
-      <button
-        type="button"
-        className="btn-ghost add-btn"
-        onClick={() => set([...base, 'magias'], [...magias, emptySpell()])}
-      >
-        + Adicionar magia
-      </button>
+      <div className="comp-actions">
+        <button
+          type="button"
+          className="btn-ghost add-btn"
+          onClick={() => set([...base, 'magias'], [...magias, emptySpell()])}
+        >
+          + Adicionar magia
+        </button>
+        <CompendiumPicker
+          kinds={['magia']}
+          label="Magia do compêndio"
+          title="Adicionar magia do compêndio"
+          onPick={(e) => {
+            if (e.kind !== 'magia') return;
+            set([...base, 'magias'], [...magias, toSpell(e)]);
+            setNotice(`${e.nome} adicionada.`);
+          }}
+        />
+      </div>
     </section>
   );
 }

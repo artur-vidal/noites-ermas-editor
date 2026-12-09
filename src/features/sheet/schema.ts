@@ -335,6 +335,8 @@ export interface ClassState {
 export interface Item {
   nome: string;
   qtd: Num;
+  /** What it does (filled when imported from the compendium). */
+  efeito: string;
 }
 
 export interface Sheet {
@@ -489,7 +491,7 @@ export function emptyClassState(): ClassState {
 }
 
 export function emptyItem(): Item {
-  return { nome: '', qtd: null };
+  return { nome: '', qtd: null, efeito: '' };
 }
 
 export function emptySheet(): Sheet {

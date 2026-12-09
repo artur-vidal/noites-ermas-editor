@@ -123,6 +123,14 @@ export function parseExpression(
       modifier += sign * Number(body);
       continue;
     }
+    // "2SOR": a multiple of an attribute
+    const times = /^(\d+)\*?([a-z]+)$/i.exec(body);
+    if (times) {
+      const tv = upperVars[times[2]!.toUpperCase()];
+      if (tv === undefined) throw new Error(`"${times[2]}" não é um atributo`);
+      modifier += sign * Number(times[1]) * tv;
+      continue;
+    }
     const v = upperVars[body.toUpperCase()];
     if (v === undefined) throw new Error(`Não entendi "${body}"`);
     modifier += sign * v;

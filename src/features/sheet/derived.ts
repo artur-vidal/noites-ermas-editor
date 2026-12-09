@@ -1,6 +1,8 @@
 import { initiativeBonus, maxEnergy, maxHp, movement, socialTier } from '../../rules/formulas';
 import { classDef, plumaSlots, type ClassDef } from '../../rules/classes';
 import { BOOK_STATUSES, shiftDie, type StatusDef } from '../../rules/statuses';
+import { armorReduction, parseBonuses, weaponDamage, type EquipBonus } from '../../rules/equipment';
+import type { DiceTerm } from '../../rules/dice';
 import {
   academicWelfare,
   DISCIPLINE_I_ENERGY,
@@ -100,6 +102,12 @@ export interface Derived {
 
   acerto: DicePool;
   esquiva: DicePool;
+  /** The equipped weapon's damage roll (from its formula), or null if it isn't one. */
+  danoArma: { terms: DiceTerm[]; modifier: number } | null;
+  /** Equipment that applies numbers: where each bonus comes from. */
+  equipamento: { fonte: string; bonus: EquipBonus }[];
+  /** Armor too heavy (FOR below its requirement): no damage reduction, movement 1. */
+  armaduraPesada: boolean;
   iniciativa: number;
   movimento: number;
   /** Damage per turn from statuses like Veneno. */
@@ -200,6 +208,29 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   }
   const gula = has('banquete') && banqueteTotal > level;
 
+  // ----- equipment: bonuses written in the weapon, armor and accessory -----
+  const eq = f.equipamento;
+  const equipamento = [
+    { fonte: `Arma: ${eq.arma.nome || 'arma'}`, nome: eq.arma.nome, texto: eq.arma.efeito },
+    {
+      fonte: `Armadura: ${eq.armadura.nome || 'armadura'}`,
+      nome: eq.armadura.nome,
+      texto: eq.armadura.efeito,
+    },
+    {
+      fonte: `Acessório: ${eq.acessorio.nome || 'acessório'}`,
+      nome: eq.acessorio.nome,
+      texto: eq.acessorio.efeito,
+    },
+  ]
+    .filter((x) => x.nome.trim() || x.texto.trim())
+    .map((x) => ({ fonte: x.fonte, bonus: parseBonuses(x.texto) }));
+  const equipSocial: Record<string, number> = {};
+  for (const { fonte, bonus } of equipamento) {
+    for (const [a, v] of Object.entries(bonus.attr)) addAttr(a, fonte, v);
+    for (const [k, v] of Object.entries(bonus.social)) equipSocial[k] = (equipSocial[k] ?? 0) + v;
+  }
+
   // ----- Energy below zero: −1 VIT and −1 AGI for every 2 points under 0 -----
   const energiaAtual = f.vitais.energiaAtual;
   const energyPenalty =
@@ -233,7 +264,8 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   const social = Object.fromEntries(
     SOCIAL_SKILLS.map(({ key }) => {
       const points = n(f.social[key].pontos);
-      const p = n(persona?.bonusSocial[key]) + (classSocialPoints[key] ?? 0);
+      const p =
+        n(persona?.bonusSocial[key]) + (classSocialPoints[key] ?? 0) + (equipSocial[key] ?? 0);
       const total = points + p;
       const baseTier = socialTier(total);
       const buffs = buff(key) + (classSocialTier[key] ?? 0);
@@ -262,6 +294,9 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
     const cut = Math.ceil(before * 0.1 * berserkAtivos);
     pvMaxParts.push({ source: `Berserk (−${berserkAtivos * 10}%)`, value: -cut });
   }
+  for (const { fonte, bonus } of equipamento) {
+    if (bonus.pv) pvMaxParts.push({ source: fonte, value: bonus.pv });
+  }
   const pvMaxAuto = pvMaxParts.reduce((a, x) => a + x.value, 0);
 
   const energiaMaxParts: Part[] = [
@@ -278,6 +313,9 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   if (key === 'mirage' && gainsNow.combat + trocas > 0) {
     energiaMaxParts.push({ source: 'Encore', value: gainsNow.combat + trocas });
   }
+  for (const { fonte, bonus } of equipamento) {
+    if (bonus.energia) energiaMaxParts.push({ source: fonte, value: bonus.energia });
+  }
   if (gula) {
     const before = energiaMaxParts.reduce((a, x) => a + x.value, 0);
     energiaMaxParts.push({ source: 'Gula Cognitiva (metade)', value: -Math.ceil(before / 2) });
@@ -292,6 +330,22 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   const wearingArmor = f.equipamento.armadura.nome.trim() !== '';
   if (discTier >= 2 && wearingArmor) {
     reducaoDanoParts.push({ source: 'Disciplina II (armadura)', value: DISCIPLINE_II_ARMOR_DR });
+  }
+  // Armor: its Red. de dano formula ("5", "VIT + 2", "2VIT"), unless it's too heavy to wear.
+  const attrTotals = Object.fromEntries(
+    COMBAT_ATTRS.map(({ key: k }) => [k, attr[k].total]),
+  ) as Record<CombatAttr, number>;
+  const armorBonus = equipamento.find((x) => x.fonte.startsWith('Armadura'))?.bonus;
+  const armaduraPesada = wearingArmor && (armorBonus?.requerFor ?? 0) > attrTotals.FOR;
+  const armorRd = armorReduction(f.equipamento.armadura.reducao, attrTotals);
+  if (armorRd && !armaduraPesada) {
+    reducaoDanoParts.push({
+      source: `Armadura: ${f.equipamento.armadura.nome || 'armadura'}`,
+      value: armorRd,
+    });
+  }
+  for (const { fonte, bonus } of equipamento) {
+    if (bonus.rd) reducaoDanoParts.push({ source: fonte, value: bonus.rd });
   }
   if (buff('reducaoDano')) reducaoDanoParts.push({ source: 'Buffs', value: buff('reducaoDano') });
   if (has('pluma') && cs.pluma.some((e) => e.key === 'rd')) {
@@ -317,10 +371,10 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   acerto.count = Math.max(0, acerto.count);
   esquiva.count = Math.max(0, esquiva.count);
 
-  const movimento = Math.max(
-    0,
-    Math.floor((movement(attr.AGI.total) + buff('movimento')) * movMult),
-  );
+  const equipMov = equipamento.reduce((a, x) => a + x.bonus.movimento, 0);
+  const movimento = armaduraPesada
+    ? 1
+    : Math.max(0, Math.floor((movement(attr.AGI.total) + buff('movimento') + equipMov) * movMult));
   const pvAtual = f.vitais.pvAtual;
 
   // ----- points to distribute -----
@@ -336,6 +390,11 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   };
 
   const warnings: string[] = [];
+  if (armaduraPesada) {
+    warnings.push(
+      `${f.equipamento.armadura.nome} requer ${armorBonus?.requerFor} FOR (você tem ${attrTotals.FOR}): sem redução de dano e movimento 1.`,
+    );
+  }
   if (level === 1) {
     for (const { key, label } of COMBAT_ATTRS) {
       const v = f.combate[key].base;
@@ -443,6 +502,9 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
     passedOut: energyPenalty > 0 && attr.VIT.total <= 0,
     acerto,
     esquiva,
+    danoArma: weaponDamage(f.equipamento.arma.dano, attrTotals),
+    equipamento,
+    armaduraPesada,
     iniciativa: initiativeBonus(attr.AGI.total) + buff('iniciativa'),
     movimento,
     danoPorTurno: Math.ceil((pvMax * danoPct) / 100),

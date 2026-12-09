@@ -195,3 +195,42 @@ describe('phase 3 rules', () => {
     expect(d.movimento).toBe(7);
   });
 });
+
+describe('derive with equipment', () => {
+  const equipped = (
+    equipamento: Record<string, unknown>,
+    combate = { VIT: { base: 3 }, FOR: { base: 2 } },
+  ) => derive(normalizeSheet({ ficha: { combate, equipamento } }));
+
+  it('armor damage reduction comes from its formula', () => {
+    const d = equipped({ armadura: { nome: 'Jaqueta Reforçada', reducao: 'VIT + 2', efeito: '' } });
+    expect(d.reducaoDano).toBe(5);
+    expect(d.reducaoDanoParts).toContainEqual({ source: 'Armadura: Jaqueta Reforçada', value: 5 });
+  });
+
+  it('bonuses from the weapon, armor and accessory', () => {
+    const d = equipped({
+      arma: { nome: 'Balmung', dano: 'FORd12+5', alcance: '1', efeito: '+3 VIT' },
+      armadura: { nome: 'Uniforme', reducao: '1', efeito: '+2 Pts. Charme +2 Pts. Coragem' },
+      acessorio: { nome: 'Máscara', efeito: '+10 PV' },
+    });
+    expect(d.attr.VIT.total).toBe(6);
+    expect(d.social.charme.total).toBe(2);
+    expect(d.pvMaxParts).toContainEqual({ source: 'Acessório: Máscara', value: 10 });
+    expect(d.danoArma).toEqual({ terms: [{ n: 2, sides: 12, sign: 1 }], modifier: 5 });
+  });
+
+  it('too heavy: no reduction, movement 1, a warning', () => {
+    const d = equipped({
+      armadura: {
+        nome: 'Armadura Decorativa',
+        reducao: 'VIT + 5',
+        efeito: 'Requer 5 FOR para ser utilizada',
+      },
+    });
+    expect(d.armaduraPesada).toBe(true);
+    expect(d.reducaoDano).toBe(0);
+    expect(d.movimento).toBe(1);
+    expect(d.warnings.some((w) => w.includes('requer 5 FOR'))).toBe(true);
+  });
+});

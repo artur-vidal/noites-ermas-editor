@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router';
 import { useDerived, useField, useGmOnlyLock, useSheet } from './context';
+import { EquipmentTools } from './EquipmentTools';
 import { DerivedRow } from './DerivedRow';
 import { explain, TIER_LABELS } from './derived';
 import { CheckboxField, ComboField, NumberField, TextField } from './fields';
@@ -114,6 +115,7 @@ export function FichaTab() {
 
             <hr className="sep" />
             <h3 className="sub">Equipamento</h3>
+            <EquipmentTools />
             <div className="stack">
               <div className="row-wrap">
                 <TextField

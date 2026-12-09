@@ -482,6 +482,21 @@ textarea.input {
   gap: 8px;
   align-items: center;
 }
+.item-text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.input-sm-text {
+  min-height: 32px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+.equip-tools {
+  margin-bottom: 4px;
+}
 .item-index {
   width: 24px;
   text-align: right;

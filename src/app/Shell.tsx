@@ -30,6 +30,9 @@ export function Shell() {
                 Minha ficha
               </NavLink>
             )}
+            <NavLink to="/compendio" className="nav">
+              📖 Compêndio
+            </NavLink>
             <button
               type="button"
               className={`nav dice-open-btn ${dice.open ? 'active' : ''}`}
