@@ -4,7 +4,8 @@ import { positionAt, type Channel, type PlaybackRow } from './timeline';
  * GM commands as pure functions: current rows in, changed rows out. All the table rules live
  * here (and are unit-tested):
  *   - music and ambience never play together: starting one stops the other;
- *   - a cutscene pauses the music — unless that music was chosen to start with it;
+ *   - a cutscene pauses the music — unless that music was chosen to start with it, or the
+ *     cutscene is set to stop the music and the ambience instead;
  *   - music chosen to start with a cutscene waits for both to load, starts on the same instant
  *     and keeps going after the cutscene ends, as an ordinary music.
  */
@@ -60,6 +61,7 @@ export function prepareVideo(
   ctx: CommandContext,
   assetId: string,
   musicAssetId: string | null,
+  stopAudio = false,
 ): Changes {
   const changes: Changes = {
     video: {
@@ -68,6 +70,7 @@ export function prepareVideo(
       token: ctx.newToken(),
       started_at: null,
       offset_ms: 0,
+      stop_audio: stopAudio,
     },
   };
   if (musicAssetId) {
@@ -110,6 +113,12 @@ export function startVideo(rows: Rows, ctx: CommandContext): Changes {
   if (!resume && musicWaitsForVideo(rows)) {
     Object.assign(changes, stopAmbience(rows));
     changes.music = { status: 'playing', started_at: startedAt, offset_ms: 0 };
+  } else if (!resume && video.stop_audio) {
+    // "Parar música": silence instead of a pause the GM would have to clear later.
+    Object.assign(changes, stopAmbience(rows));
+    if (music && music.status !== 'idle' && !musicLinkedToVideo(rows)) {
+      changes.music = { ...IDLE, start_with: null };
+    }
   } else if (music?.status === 'playing' && !musicLinkedToVideo(rows)) {
     changes.music = { status: 'paused', offset_ms: positionOf(music, ctx) };
   }

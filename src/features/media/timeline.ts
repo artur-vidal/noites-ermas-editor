@@ -22,6 +22,8 @@ export interface PlaybackRow {
   transition: 'crossfade' | 'sequence';
   /** Music started together with the cutscene (continues after it ends). */
   start_with: 'video' | null;
+  /** Cutscene: stop the music and ambience when it starts (instead of pausing the music). */
+  stop_audio: boolean;
   /** Bumped by the server on every change; older realtime echoes are ignored. */
   rev: number;
   updated_at: string;

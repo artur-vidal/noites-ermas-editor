@@ -82,6 +82,7 @@ const row = (startedAt: number): PlaybackRow => ({
   fade_out_ms: 0,
   transition: 'crossfade',
   start_with: null,
+  stop_audio: false,
   rev: 0,
   updated_at: '',
 });

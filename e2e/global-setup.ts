@@ -86,6 +86,7 @@ export async function resetPlayerSheet() {
       started_at: null,
       offset_ms: 0,
       start_with: null,
+      stop_audio: false,
       transition: 'crossfade',
     }),
   });
