@@ -449,8 +449,10 @@
 /* ---------- toasts for other people's rolls ---------- */
 .dice-toasts {
   position: fixed;
-  top: 16px;
+  /* Above the media dock (bottom-right), clear of the combat banner. */
+  bottom: 84px;
   right: 20px;
+  align-items: flex-end;
   z-index: 55;
   display: flex;
   flex-direction: column;
@@ -505,4 +507,11 @@
 .derived-roll:disabled {
   cursor: default;
   border-bottom-color: transparent;
+}
+
+/* Wide screens: the page shrinks to make room for the open panel. */
+@media (min-width: 1100px) {
+  body.dice-open .shell-main {
+    margin-right: min(420px, 100vw);
+  }
 }

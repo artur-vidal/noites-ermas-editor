@@ -14,6 +14,13 @@ function time(at: string): string {
 export function OutcomeBadge({ row }: { row: RollRow }) {
   const o = outcomeOf(row);
   if (!o) return null;
+  if (o.kind === 'death') {
+    return (
+      <span className={`roll-badge ${o.ok ? 'ok' : 'bad'}`}>
+        {o.ok ? 'Resistiu' : 'Perde um marcador'}
+      </span>
+    );
+  }
   if (o.kind === 'crit') {
     return (
       <span className={`roll-badge ${o.ok ? 'ok' : 'bad'}`}>

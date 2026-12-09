@@ -1,0 +1,736 @@
+import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
+import { useGameLists } from '../campaign/gameListsContext';
+import { useDice } from '../dice/diceContext';
+import { derive } from '../sheet/derived';
+import { normalizeSheet } from '../sheet/schema';
+import { useParty, type PartyRow } from '../gm/useParty';
+import { markersLeft, sortEntries, type CombatEntry } from './combat';
+import { useCombat } from './combatContext';
+import { useCombatActions, type NewEnemy } from './useCombatActions';
+import '../sheet/sheet.css';
+import '../gm/party.css';
+import './combat.css';
+
+/** GM: initiative order, turns, enemy HP, Death's Door. Players see the order in a banner. */
+export function CombatPage() {
+  const { rows } = useParty();
+  const { state, entries } = useCombat();
+  const actions = useCombatActions(rows);
+  const { setOpen: openDice } = useDice();
+  const [log, setLog] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [tick, setTick] = useState(true);
+  const [topUpLuck, setTopUpLuck] = useState(true);
+  const [resetUses, setResetUses] = useState(true);
+  const [excluded, setExcluded] = useState<Set<string>>(new Set());
+
+  async function run(fn: () => Promise<string[] | void>) {
+    setBusy(true);
+    try {
+      const lines = await fn();
+      if (lines && lines.length) {
+        const at = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        setLog((l) => [...lines.map((x) => `${at} · ${x}`), ...l].slice(0, 60));
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!state) return <p className="hint">Carregando…</p>;
+
+  const order = sortEntries(entries);
+  const outside = (rows ?? []).filter((r) => !entries.some((e) => e.character_id === r.id));
+  const waiting = order.filter((e) => e.init === null);
+  const phase = !state.active
+    ? 'Sem combate'
+    : state.round === 0
+      ? 'Iniciativa'
+      : `Rodada ${state.round}`;
+  const current = order.find((e) => e.id === state.turn);
+
+  return (
+    <>
+      <header className="combat-header">
+        <div>
+          <h1 className="page-title">Combate</h1>
+          <p className="hint">
+            Ordem de iniciativa, turnos e PV dos inimigos. Os jogadores veem a ordem (sem o PV dos
+            inimigos nem os ocultos).
+          </p>
+        </div>
+        <span className={`combat-phase ${state.active ? 'on' : ''}`} role="status">
+          {phase}
+        </span>
+      </header>
+
+      {!state.active ? (
+        <section className="card">
+          <h2 className="card-title">Preparar combate</h2>
+          {!rows ? (
+            <p className="hint">Carregando personagens…</p>
+          ) : (
+            <>
+              <fieldset className="combat-pick">
+                <legend className="label">Personagens no combate</legend>
+                {outside.map((r) => (
+                  <label key={r.id} className="dice-check">
+                    <input
+                      type="checkbox"
+                      checked={!excluded.has(r.id)}
+                      onChange={(e) =>
+                        setExcluded((s) => {
+                          const n = new Set(s);
+                          if (e.target.checked) n.delete(r.id);
+                          else n.add(r.id);
+                          return n;
+                        })
+                      }
+                    />
+                    {characterName(r)}
+                  </label>
+                ))}
+                {outside.length === 0 && <p className="hint">Todos já estão na lista abaixo.</p>}
+              </fieldset>
+              <label className="dice-check">
+                <input
+                  type="checkbox"
+                  checked={topUpLuck}
+                  onChange={(e) => setTopUpLuck(e.target.checked)}
+                />
+                Completar Cargas de Sorte até a SOR (temporárias: somem no fim)
+              </label>
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() =>
+                  void run(() =>
+                    actions.start(
+                      outside.filter((r) => !excluded.has(r.id)),
+                      topUpLuck,
+                    ),
+                  )
+                }
+              >
+                Iniciar combate
+              </button>
+              <p className="hint">
+                Os jogadores recebem um aviso para rolar a iniciativa; o resultado entra aqui
+                sozinho. Dá para adicionar inimigos antes ou durante a luta.
+              </p>
+            </>
+          )}
+        </section>
+      ) : (
+        <section className="card combat-controls">
+          {state.round === 0 ? (
+            <>
+              <p>
+                {waiting.length === 0
+                  ? 'Todos rolaram a iniciativa.'
+                  : `Faltam rolar: ${waiting.map((e) => e.name).join(', ')}.`}
+              </p>
+              <div className="row-wrap">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  disabled={busy || !waiting.some((e) => e.kind === 'npc')}
+                  onClick={() => void run(actions.rollEnemyInitiative)}
+                >
+                  Rolar iniciativa dos inimigos
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={busy || order.length === 0}
+                  onClick={() => void run(() => actions.next(false))}
+                >
+                  Começar a rodada 1
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="combat-now">
+                Vez de <strong>{current?.name ?? '—'}</strong>
+              </p>
+              <div className="row-wrap">
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  disabled={busy}
+                  onClick={() => void run(actions.back)}
+                >
+                  ◀ Voltar
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={busy}
+                  onClick={() => void run(() => actions.next(tick))}
+                >
+                  Próximo turno ▶
+                </button>
+                <label className="dice-check">
+                  <input
+                    type="checkbox"
+                    checked={tick}
+                    onChange={(e) => setTick(e.target.checked)}
+                  />
+                  Descontar rodadas de buffs e condições no fim do turno
+                </label>
+              </div>
+            </>
+          )}
+          <div className="row-wrap combat-end">
+            <label className="dice-check">
+              <input
+                type="checkbox"
+                checked={resetUses}
+                onChange={(e) => setResetUses(e.target.checked)}
+              />
+              Ao encerrar, recuperar poderes “por combate”
+            </label>
+            <button
+              type="button"
+              className="btn-ghost danger"
+              disabled={busy}
+              onClick={() => {
+                if (confirm('Encerrar o combate? A lista de inimigos é apagada.'))
+                  void run(() => actions.end({ resetUses }));
+              }}
+            >
+              Encerrar combate
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => openDice(true)}>
+              🎲 Dados
+            </button>
+          </div>
+        </section>
+      )}
+
+      <section className="card">
+        <h2 className="card-title">Ordem</h2>
+        {order.length === 0 ? (
+          <p className="hint">Ninguém ainda.</p>
+        ) : (
+          <ol className="combat-order" aria-label="Ordem de iniciativa">
+            {order.map((e) =>
+              e.kind === 'pc' ? (
+                <PcRow
+                  key={e.id}
+                  entry={e}
+                  row={actions.rowOf(e.character_id)}
+                  isTurn={state.turn === e.id}
+                  busy={busy}
+                  run={run}
+                  actions={actions}
+                />
+              ) : (
+                <NpcRow
+                  key={e.id}
+                  entry={e}
+                  isTurn={state.turn === e.id}
+                  busy={busy}
+                  run={run}
+                  actions={actions}
+                />
+              ),
+            )}
+          </ol>
+        )}
+        {state.active && outside.length > 0 && (
+          <div className="row-wrap">
+            <span className="hint">Entrar na luta:</span>
+            {outside.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                className="btn-ghost btn-xs"
+                disabled={busy}
+                onClick={() => void run(() => actions.addCharacters([r], topUpLuck))}
+              >
+                + {characterName(r)}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <EnemyForm busy={busy} onAdd={(e) => void run(() => actions.addEnemies(e))} />
+
+      {log.length > 0 && (
+        <section className="card">
+          <h2 className="card-title">Registro</h2>
+          <ul className="plain-list combat-log" aria-label="Registro do combate">
+            {log.map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function characterName(r: PartyRow): string {
+  const s = normalizeSheet(r.data);
+  return s.ficha.identidade.personagem || r.name;
+}
+
+type Actions = ReturnType<typeof useCombatActions>;
+type Run = (fn: () => Promise<string[] | void>) => Promise<void>;
+
+function InitInput({ entry, actions }: { entry: CombatEntry; actions: Actions }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const shown = draft ?? (entry.init === null ? '' : String(entry.init));
+  return (
+    <input
+      className="input combat-init"
+      inputMode="numeric"
+      aria-label={`Iniciativa de ${entry.name}`}
+      placeholder="—"
+      value={shown}
+      onChange={(e) => setDraft(e.target.value.replace(/[^\d-]/g, ''))}
+      onBlur={() => {
+        if (draft === null) return;
+        const v = draft.trim() === '' ? null : Number(draft);
+        setDraft(null);
+        if (v !== entry.init && (v === null || Number.isFinite(v))) {
+          void actions.updateEntry(entry.id, { init: v });
+        }
+      }}
+    />
+  );
+}
+
+function HpBar({ value, max, label }: { value: number; max: number; label: string }) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
+  return (
+    <div className="bar-row">
+      <span className="bar-label">PV</span>
+      <div
+        className={`bar ${pct <= 25 ? 'bar-low' : 'bar-pv'}`}
+        role="meter"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={value}
+      >
+        <div className="bar-fill" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="bar-value">
+        {value}/{max}
+      </span>
+    </div>
+  );
+}
+
+/** "7" + Dano / Cura. */
+function DamageBox({
+  name,
+  busy,
+  onApply,
+}: {
+  name: string;
+  busy: boolean;
+  onApply: (amount: number) => void;
+}) {
+  const [v, setV] = useState('');
+  const n = Number(v);
+  const ok = v.trim() !== '' && Number.isFinite(n) && n > 0;
+  const apply = (sign: 1 | -1) => {
+    if (!ok) return;
+    onApply(sign * n);
+    setV('');
+  };
+  return (
+    <div className="combat-dmg">
+      <input
+        className="input"
+        inputMode="numeric"
+        aria-label={`Valor de dano ou cura para ${name}`}
+        placeholder="0"
+        value={v}
+        onChange={(e) => setV(e.target.value.replace(/[^\d]/g, ''))}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') apply(1);
+        }}
+      />
+      <button
+        type="button"
+        className="btn-ghost btn-xs danger"
+        disabled={busy || !ok}
+        onClick={() => apply(1)}
+      >
+        Dano
+      </button>
+      <button
+        type="button"
+        className="btn-ghost btn-xs"
+        disabled={busy || !ok}
+        onClick={() => apply(-1)}
+      >
+        Cura
+      </button>
+    </div>
+  );
+}
+
+function PcRow({
+  entry,
+  row,
+  isTurn,
+  busy,
+  run,
+  actions,
+}: {
+  entry: CombatEntry;
+  row: PartyRow | null;
+  isTurn: boolean;
+  busy: boolean;
+  run: Run;
+  actions: Actions;
+}) {
+  const { statuses } = useGameLists();
+  if (!row) {
+    return (
+      <li className="combat-row">
+        <span className="hint">{entry.name} (ficha indisponível)</span>
+        <button
+          type="button"
+          className="btn-ghost btn-xs"
+          onClick={() => void actions.remove(entry.id)}
+        >
+          Remover
+        </button>
+      </li>
+    );
+  }
+  const sheet = normalizeSheet(row.data);
+  const d = derive(sheet, statuses);
+  const v = sheet.ficha.vitais;
+  const pv = v.pvAtual ?? d.pvMax;
+  const en = v.energiaAtual ?? d.energiaMax;
+  const name = sheet.ficha.identidade.personagem || row.name;
+  const roundsOf = (id: string) => sheet.ficha.status.find((x) => x.id === id)?.rodadas ?? null;
+
+  return (
+    <li
+      className={`combat-row ${isTurn ? 'is-turn' : ''} ${d.inDeathsDoor ? 'is-danger' : ''}`}
+      aria-label={name}
+      aria-current={isTurn ? 'true' : undefined}
+    >
+      <div className="combat-cell-init">
+        <InitInput entry={entry} actions={actions} />
+        {entry.init === null && (
+          <button
+            type="button"
+            className="btn-ghost btn-xs"
+            disabled={busy}
+            onClick={() => void run(() => actions.rollCharacterInitiative(entry))}
+          >
+            Rolar
+          </button>
+        )}
+      </div>
+      <div className="combat-cell-main">
+        <div className="combat-name">
+          <Link to={`/ficha/${row.id}/combate`}>{name}</Link>
+          <span className="hint">
+            {' '}
+            · AGI {d.attr.AGI.total} · RD {d.reducaoDano} · Sorte {v.cargasSorte ?? 0}
+          </span>
+        </div>
+        <HpBar value={pv} max={d.pvMax} label={`PV de ${name}`} />
+        <div className="hint">
+          Energia {en}/{d.energiaMax}
+        </div>
+        {(d.statuses.length > 0 || sheet.ficha.buffs.some((b) => b.ativo)) && (
+          <div className="chips">
+            {d.statuses.map((s) => (
+              <span key={s.id} className="chip chip-status">
+                {s.def.nome}
+                {roundsOf(s.id) !== null ? ` (${roundsOf(s.id)})` : ''}
+              </span>
+            ))}
+            {sheet.ficha.buffs
+              .filter((b) => b.ativo)
+              .map((b) => (
+                <span
+                  key={b.id}
+                  className={`chip ${(b.valor ?? 0) < 0 ? 'chip-debuff' : 'chip-buff'}`}
+                >
+                  {b.nome || b.alvo} {(b.valor ?? 0) > 0 ? '+' : ''}
+                  {b.valor}
+                  {b.duracao !== null ? ` (${b.duracao})` : ''}
+                </span>
+              ))}
+          </div>
+        )}
+        {d.inDeathsDoor && (
+          <div className="combat-death">
+            <span className="danger-text">
+              Portas da Morte · marcadores {markersLeft(v.marcadores)}/3
+            </span>
+            <button
+              type="button"
+              className="btn-ghost btn-xs"
+              disabled={busy}
+              onClick={() => void run(() => actions.deathsDoor(entry))}
+            >
+              Rolar 1d12 (perde se &gt; {d.attr.VIT.total})
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="combat-cell-side">
+        <DamageBox
+          name={name}
+          busy={busy}
+          onApply={(n) => void run(() => actions.hurtCharacter(entry, n))}
+        />
+        <button
+          type="button"
+          className="btn-ghost btn-xs"
+          onClick={() =>
+            void run(async () => {
+              await actions.remove(entry.id);
+              return [`${name} saiu do combate.`];
+            })
+          }
+        >
+          Tirar
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function NpcRow({
+  entry,
+  isTurn,
+  busy,
+  run,
+  actions,
+}: {
+  entry: CombatEntry;
+  isTurn: boolean;
+  busy: boolean;
+  run: Run;
+  actions: Actions;
+}) {
+  const { statuses } = useGameLists();
+  const [statusKey, setStatusKey] = useState('');
+  const [rounds, setRounds] = useState('');
+  const list = entry.data.status ?? [];
+  const hp = entry.hp ?? entry.hp_max ?? 0;
+
+  function addStatus(e: FormEvent) {
+    e.preventDefault();
+    const def = statuses.find((s) => s.key === statusKey);
+    if (!def) return;
+    const r = rounds.trim() === '' ? null : Number(rounds);
+    void actions.updateEntry(entry.id, {
+      data: {
+        ...entry.data,
+        status: [...list, { id: crypto.randomUUID(), nome: def.nome, rodadas: r }],
+      },
+    });
+    setStatusKey('');
+    setRounds('');
+  }
+
+  return (
+    <li
+      className={`combat-row npc ${isTurn ? 'is-turn' : ''} ${entry.defeated ? 'is-defeated' : ''}`}
+      aria-label={entry.name}
+      aria-current={isTurn ? 'true' : undefined}
+    >
+      <div className="combat-cell-init">
+        <InitInput entry={entry} actions={actions} />
+      </div>
+      <div className="combat-cell-main">
+        <div className="combat-name">
+          <strong>{entry.name}</strong>
+          <span className="hint">
+            {' '}
+            · AGI {entry.agi}
+            {entry.data.nivel ? ` · Nv. ${entry.data.nivel}` : ''}
+            {entry.hidden ? ' · oculto' : ''}
+            {entry.defeated ? ' · derrotado' : ''}
+          </span>
+        </div>
+        {entry.hp_max !== null && (
+          <HpBar value={hp} max={entry.hp_max} label={`PV de ${entry.name}`} />
+        )}
+        <div className="chips">
+          {list.map((s) => (
+            <span key={s.id} className="chip chip-status">
+              {s.nome}
+              {s.rodadas !== null ? ` (${s.rodadas})` : ''}
+              <button
+                type="button"
+                className="chip-x"
+                aria-label={`Tirar ${s.nome}`}
+                onClick={() =>
+                  void actions.updateEntry(entry.id, {
+                    data: { ...entry.data, status: list.filter((x) => x.id !== s.id) },
+                  })
+                }
+              >
+                ✕
+              </button>
+            </span>
+          ))}
+          <form className="combat-addstatus" onSubmit={addStatus}>
+            <select
+              className="input"
+              aria-label={`Condição para ${entry.name}`}
+              value={statusKey}
+              onChange={(e) => setStatusKey(e.target.value)}
+            >
+              <option value="">+ condição</option>
+              {statuses.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.nome}
+                </option>
+              ))}
+            </select>
+            {statusKey && (
+              <>
+                <input
+                  className="input"
+                  inputMode="numeric"
+                  placeholder="rod."
+                  aria-label="Rodadas"
+                  value={rounds}
+                  onChange={(e) => setRounds(e.target.value.replace(/[^\d]/g, ''))}
+                />
+                <button type="submit" className="btn-ghost btn-xs">
+                  Pôr
+                </button>
+              </>
+            )}
+          </form>
+        </div>
+      </div>
+      <div className="combat-cell-side">
+        <DamageBox
+          name={entry.name}
+          busy={busy}
+          onApply={(n) =>
+            void run(() =>
+              actions.hurtEnemy(
+                entry,
+                entry.hp_max !== null ? Math.min(entry.hp_max, hp - n) : hp - n,
+              ),
+            )
+          }
+        />
+        <div className="row-wrap">
+          <button
+            type="button"
+            className="btn-ghost btn-xs"
+            aria-pressed={entry.hidden}
+            title="Oculto: os jogadores não veem este inimigo na ordem"
+            onClick={() => void actions.updateEntry(entry.id, { hidden: !entry.hidden })}
+          >
+            {entry.hidden ? 'Mostrar' : 'Ocultar'}
+          </button>
+          <button
+            type="button"
+            className="btn-ghost btn-xs"
+            onClick={() => void actions.updateEntry(entry.id, { defeated: !entry.defeated })}
+          >
+            {entry.defeated ? 'Voltou' : 'Derrotado'}
+          </button>
+          <button
+            type="button"
+            className="btn-ghost btn-xs"
+            onClick={() => void actions.duplicate(entry)}
+          >
+            Duplicar
+          </button>
+          <button
+            type="button"
+            className="btn-ghost btn-xs danger"
+            aria-label={`Remover ${entry.name}`}
+            onClick={() => void actions.remove(entry.id)}
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function EnemyForm({ busy, onAdd }: { busy: boolean; onAdd: (e: NewEnemy) => void }) {
+  const [name, setName] = useState('');
+  const [hp, setHp] = useState('');
+  const [agi, setAgi] = useState('');
+  const [nivel, setNivel] = useState('');
+  const [count, setCount] = useState('1');
+  const [hidden, setHidden] = useState(false);
+  const num = (s: string) => (s.trim() === '' ? null : Number(s));
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    onAdd({
+      name,
+      count: Math.max(1, Math.min(10, num(count) ?? 1)),
+      hp: num(hp),
+      agi: num(agi) ?? 0,
+      nivel: num(nivel),
+      hidden,
+    });
+    setName('');
+  }
+
+  const digits = (set: (s: string) => void) => (e: { target: { value: string } }) =>
+    set(e.target.value.replace(/[^\d]/g, ''));
+
+  return (
+    <section className="card">
+      <h2 className="card-title">Adicionar inimigos</h2>
+      <form className="combat-enemy-form" onSubmit={submit}>
+        <label className="label">
+          Nome
+          <input
+            className="input"
+            value={name}
+            maxLength={70}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label className="label">
+          PV
+          <input className="input" inputMode="numeric" value={hp} onChange={digits(setHp)} />
+        </label>
+        <label className="label">
+          AGI
+          <input className="input" inputMode="numeric" value={agi} onChange={digits(setAgi)} />
+        </label>
+        <label className="label">
+          Nível
+          <input className="input" inputMode="numeric" value={nivel} onChange={digits(setNivel)} />
+        </label>
+        <label className="label">
+          Quantos
+          <input className="input" inputMode="numeric" value={count} onChange={digits(setCount)} />
+        </label>
+        <label className="dice-check">
+          <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
+          Oculto dos jogadores
+        </label>
+        <button type="submit" className="btn" disabled={busy || !name.trim()}>
+          Adicionar
+        </button>
+      </form>
+    </section>
+  );
+}

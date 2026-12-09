@@ -1,0 +1,265 @@
+/* Combat tracker (GM page) and the banner everyone sees during a fight. */
+
+.combat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.combat-phase {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-input);
+  color: var(--text-muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.combat-phase.on {
+  border-color: var(--accent);
+  color: var(--accent-light);
+}
+.combat-pick {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.combat-controls {
+  gap: 12px;
+}
+.combat-controls p {
+  margin: 0;
+}
+.combat-now {
+  font-size: 20px;
+}
+.combat-end {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- order ---------- */
+.combat-order {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.combat-row {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+}
+.combat-row.is-turn {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 0 18px rgb(99 212 38 / 0.18);
+}
+.combat-row.is-danger {
+  border-color: var(--danger);
+}
+.combat-row.is-defeated {
+  opacity: 0.5;
+}
+.combat-row.is-defeated .combat-name strong {
+  text-decoration: line-through;
+}
+.combat-cell-init {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.combat-init {
+  width: 100%;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+}
+.combat-cell-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.combat-name {
+  font-size: 16px;
+}
+.combat-name a {
+  font-weight: 700;
+  color: var(--text);
+}
+.combat-cell-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.combat-cell-side .row-wrap {
+  justify-content: flex-end;
+  gap: 4px;
+}
+.combat-dmg {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.combat-dmg .input {
+  width: 64px;
+  min-height: 32px;
+  text-align: center;
+}
+.combat-death {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.bar-low .bar-fill {
+  background: #b3473f;
+}
+.chip-x {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.combat-addstatus {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.combat-addstatus .input {
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.combat-addstatus input.input {
+  width: 56px;
+}
+.combat-enemy-form {
+  display: grid;
+  grid-template-columns: 2fr repeat(4, minmax(60px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.combat-enemy-form .dice-check,
+.combat-enemy-form .btn {
+  grid-column: span 2;
+}
+.combat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--text-soft);
+  max-height: 280px;
+  overflow-y: auto;
+}
+@media (max-width: 760px) {
+  .combat-row {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+  .combat-cell-side {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+  }
+  .combat-enemy-form {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------- banner ---------- */
+.combat-banner {
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.combat-banner.is-mine {
+  border-color: var(--accent);
+  box-shadow: 0 0 18px rgb(99 212 38 / 0.25);
+}
+.combat-banner .hint {
+  margin: 0;
+}
+.combat-banner-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.combat-banner-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.combat-banner-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+.combat-banner-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.combat-banner-order {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.combat-banner-order li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--border-input);
+  border-radius: 999px;
+  font-size: 14px;
+}
+.combat-banner-order li.is-turn {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.combat-banner-order li.is-mine {
+  font-weight: 700;
+}
+.combat-banner-order li.is-defeated {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.combat-banner-init {
+  min-width: 28px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--nav-active);
+  display: inline-grid;
+  place-items: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

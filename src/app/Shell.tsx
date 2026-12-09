@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from './auth/context';
 import { useDice } from '../features/dice/diceContext';
+import { CombatBanner } from '../features/combat/CombatBanner';
 import { SidebarSlotContext } from './sidebarSlot';
 import './shell.css';
 
@@ -46,6 +47,9 @@ export function Shell() {
                 <NavLink to="/mestre/confidentes" className="nav">
                   Confidentes
                 </NavLink>
+                <NavLink to="/mestre/combate" className="nav">
+                  Rastreador de combate
+                </NavLink>
                 <NavLink to="/mestre/acoes" className="nav">
                   Ações
                 </NavLink>
@@ -75,6 +79,7 @@ export function Shell() {
           </div>
         </aside>
         <main className="shell-main">
+          <CombatBanner />
           <Outlet />
         </main>
       </div>

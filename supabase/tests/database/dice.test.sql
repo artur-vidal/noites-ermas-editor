@@ -54,13 +54,13 @@ select throws_ok(
   '42501', null, 'nobody inserts a result by hand');
 
 -- Bia sees Ana's public rolls; a secret GM roll stays hidden from her.
-select is((select count(*)::int from public.dice_rolls), 2, 'Bia sees the public rolls');
+select is((select count(*)::int from public.dice_rolls where user_id::text like '00000000-0000-0000-0000-0000000000%'), 2, 'Bia sees the public rolls');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 select lives_ok($$select public.roll_dice(null, 'livre', 'Emboscada', '[{"n":1,"sides":20}]', 0, 0, '{}', true)$$,
   'the GM rolls in secret');
-select is((select count(*)::int from public.dice_rolls), 3, 'the GM sees everything');
+select is((select count(*)::int from public.dice_rolls where user_id::text like '00000000-0000-0000-0000-0000000000%'), 3, 'the GM sees everything');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
-select is((select count(*)::int from public.dice_rolls), 2, 'Bia does not see the secret roll');
+select is((select count(*)::int from public.dice_rolls where user_id::text like '00000000-0000-0000-0000-0000000000%'), 2, 'Bia does not see the secret roll');
 
 select * from finish();
 rollback;

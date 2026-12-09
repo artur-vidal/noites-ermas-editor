@@ -242,8 +242,15 @@ Each phase ends with something your group can actually use. Every step is a Conv
   - Acerto/Esquiva/Iniciativa on the sheet are clickable
   - dice are rolled by the database (`roll_dice`), so results can't be faked; Charges are taken from the sheet in the same transaction, and can also be spent after rolling (`add_luck_to_roll`, 15 min)
   - shared live log for the table (notice when someone else rolls); secret rolls (GM) / "só o mestre vê" (player); the GM can clear the log
-- ✅ Tests: 195 unit, 79 database, 24 e2e
-- Combat tracker (initiative, turns, enemy HP, Death's Door counters)
+- ✅ **Combat tracker (2026-12-09)**: GM page **Rastreador de combate**
+  - start a fight with the chosen characters (Luck Charges topped up to SOR with temporary ones, which go away at the end; spent first)
+  - players get a banner to roll initiative; an initiative roll in the dice roller fills their slot by itself (DB trigger). Enemy initiative: one click (secret rolls). Order: initiative, then AGI, then a random tiebreak; editable
+  - enemies with PV, AGI, level, copies (Pixie A/B), hidden from players, conditions with rounds, damage/heal, defeated → skipped
+  - characters: live PV/Energia/RD/Luck/buffs/conditions from the sheet; damage/heal writes to the sheet; Death's Door: 1d12 vs VIT removes a marker on the sheet
+  - Próximo turno / Voltar; the turn that ends counts down its buffs and conditions (book recovery chances shown in the log)
+  - Encerrar combate: temporary Luck removed, "por combate" powers back, enemy list cleared
+  - everyone sees a banner with round, whose turn ("É a sua vez!") and the public order (no enemy PV, no hidden enemies)
+- ✅ Tests: 207 unit, 89 database, 28 e2e
 - Handouts (push an image to everyone), in-game calendar, NPC/Confidant codex
 
 ## 9. Open questions

@@ -103,5 +103,13 @@ describe('book rules', () => {
       false,
     );
     expect(outcomeOf({ kind: 'livre', dice: [], total: 5, meta: {} })).toBeNull();
+    // Death's Door: above VIT loses a marker.
+    expect(outcomeOf({ kind: 'livre', dice: [], total: 4, meta: { perdeAcima: 3 } })).toEqual({
+      kind: 'death',
+      ok: false,
+    });
+    expect(outcomeOf({ kind: 'livre', dice: [], total: 3, meta: { perdeAcima: 3 } })?.ok).toBe(
+      true,
+    );
   });
 });

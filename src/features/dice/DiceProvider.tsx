@@ -50,7 +50,7 @@ export function DiceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const client = supabase;
-    if (!client || !session) return;
+    if (!client || !me) return;
     let cancelled = false;
 
     const load = () =>
@@ -87,7 +87,7 @@ export function DiceProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       void client.removeChannel(channel);
     };
-  }, [session, me]);
+  }, [me]);
 
   const roll = useCallback<DiceState['roll']>(
     async (req: RollRequest) => {

@@ -27,6 +27,13 @@ export function DicePanel() {
   const [tab, setTab] = useState<Tab>('personagem');
   const shownTab: Tab = character ? tab : 'bandeja';
 
+  // On wide screens the page makes room for the panel instead of hiding under it.
+  useEffect(() => {
+    if (!open) return;
+    document.body.classList.add('dice-open');
+    return () => document.body.classList.remove('dice-open');
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {

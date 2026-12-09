@@ -32,6 +32,8 @@ export interface RollMeta {
   dificuldade?: number;
   /** Critical: the d10 confirms at this value or lower (2 + Margem de Crítico). */
   limite?: number;
+  /** Death's Door: a result above this (the VIT) loses a marker. */
+  perdeAcima?: number;
   /** The expression as typed, for free rolls. */
   expr?: string;
 }
@@ -169,12 +171,18 @@ export function critLimit(margin: number): number {
 }
 
 export type Outcome =
-  { kind: 'crit'; ok: boolean } | { kind: 'test'; ok: boolean; by: number } | null;
+  | { kind: 'crit'; ok: boolean }
+  | { kind: 'test'; ok: boolean; by: number }
+  | { kind: 'death'; ok: boolean }
+  | null;
 
 export function outcomeOf(row: Pick<RollRow, 'kind' | 'dice' | 'total' | 'meta'>): Outcome {
   if (row.kind === 'critico' && row.meta.limite !== undefined) {
     const v = row.dice[0]?.values[0];
     return { kind: 'crit', ok: v !== undefined && v <= row.meta.limite };
+  }
+  if (typeof row.meta.perdeAcima === 'number') {
+    return { kind: 'death', ok: row.total <= row.meta.perdeAcima };
   }
   if (typeof row.meta.dificuldade === 'number') {
     const by = row.total - row.meta.dificuldade;
