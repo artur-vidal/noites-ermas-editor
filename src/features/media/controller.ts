@@ -700,6 +700,7 @@ export class MediaController {
       expected: row ? positionAt(row, serverNow, asset?.duration_ms ?? null).positionMs : null,
       actual: this.engine.position(channel),
       clockError: this.clock.error,
+      sync: this.engine.syncInfo(channel),
     };
   }
 }

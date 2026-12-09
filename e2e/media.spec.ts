@@ -60,6 +60,7 @@ type Debug = {
   expected: number | null;
   actual: number | null;
   clockError: number;
+  sync: { rate: number; drift: number | null; resyncs: number } | null;
 };
 const debug = (page: Page) =>
   page.evaluate(() =>
@@ -94,6 +95,18 @@ test('music starts in sync on every client after all of them loaded it', async (
   // …so they match each other (adjusting for the few ms between the two reads).
   const between = Math.abs(a.actual! - b.actual! - (a.serverNow - b.serverNow));
   expect(between).toBeLessThan(60);
+
+  // A shared-clock correction of 80 ms on Ana's device (what a re-sync over a poor network
+  // can do): she catches up by playing a hair faster — no re-start, no audible hiccup.
+  await ana.evaluate(() => {
+    (window as unknown as { __media: { clock: { offset: number } } }).__media.clock.offset += 80;
+  });
+  await ana.waitForTimeout(3000);
+  const caught = await debug(ana);
+  expect(caught.sync!.resyncs).toBe(0);
+  expect(caught.sync!.rate).toBeGreaterThan(1);
+  expect(caught.sync!.rate).toBeLessThanOrEqual(1.003);
+  expect(Math.abs(caught.sync!.drift!)).toBeLessThan(85);
 
   // Pause / resume keep everyone together.
   await music.getByRole('button', { name: 'Pausar' }).click();
