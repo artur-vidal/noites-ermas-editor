@@ -3,6 +3,7 @@ import type { SheetSnapshot, SheetSync } from './sync';
 import type { Sheet } from './schema';
 import type { StatusDef } from '../../rules/statuses';
 import { useGameLists } from '../campaign/gameListsContext';
+import { useAuth } from '../../app/auth/context';
 import { derive, type Derived } from './derived';
 import { getAt, type Path } from './path';
 
@@ -51,6 +52,11 @@ export function useSheetActions() {
 
 // Many components ask for the derived values of the same sheet in one render: compute once.
 const derivedCache = new WeakMap<Sheet, { statuses: StatusDef[]; derived: Derived }>();
+
+/** Fields only the GM may change (level, EXP): the reason to show players, or undefined. */
+export function useGmOnlyLock(): string | undefined {
+  return useAuth().profile?.role === 'gm' ? undefined : 'Só o mestre altera este valor.';
+}
 
 /** Computed values for the current sheet, including the table's custom statuses. */
 export function useDerived(): Derived {

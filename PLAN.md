@@ -233,19 +233,18 @@ Each phase ends with something your group can actually use. Every step is a Conv
 
 **Phase 6 — Polish and extras** (pick by priority)
 
-- JSON export/import, printable/PDF sheet, weekly backup Action
+- ✅ **Backups (2026-12-08):** sheet export (everyone) / import (GM, from a sheet file or a full backup, recorded in the history); GM **Backup** page downloads everything as JSON; `Weekly backup` workflow dumps the database every Sunday, encrypted with `BACKUP_PASSPHRASE`, kept 90 days; restore tested end-to-end (docs/SETUP.md §8). PDF export dropped for now
+- ✅ Level (Nível) and EXP: only the GM changes them (enforced in `patch_character`; read-only for players). Trial — revert if the table doesn't like it
 - Compendium of spells/Personas seeded from `private/` (not committed)
-- Dice roller (TECd6 hit, AGId6 dodge, risk dice d4/d6, Luck Charges) with a shared log
+- **Next:** dice roller inspired by Google's (TECd6 hit, AGId6 dodge, risk dice d4/d6, Luck Charges) with a shared log
 - Combat tracker (initiative, turns, enemy HP, Death's Door counters)
 - Handouts (push an image to everyone), in-game calendar, NPC/Confidant codex
 
-## 9. Open questions (I'm assuming the defaults for now)
+## 9. Open questions
 
-Answer whenever you can. None of these block Phase 0–1. The full list is in `docs/QUESTIONS.md`.
+None right now. The full original list is in `docs/QUESTIONS.md`.
 
-1. ⚠️ Should players be able to **change their own Nível/EXP**, or only the GM? (You said "everything", so the default is yes, with history visible to the GM.)
-2. ⚠️ Is a dice roller (Phase 6) wanted at all, or do you roll physical dice / use Discord?
-3. ⚠️ Is _Oceano das Almas_ (supplement) content allowed, or only the Livro Base?
+Answered on 2026-12-08: only the GM changes level and EXP (trial); a dice roller is wanted, inspired by Google's; _Oceano das Almas_ (supplement) content is allowed.
 
 Answered on 2026-12-07: the repo is public; Marcadores are the Portas da Morte counters; all book classes are allowed; players use PCs; there were no accounts yet, so `docs/SETUP.md` was written.
 

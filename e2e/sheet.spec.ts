@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { E2E_USERS, resetPlayerSheet } from './global-setup';
 
@@ -209,12 +210,17 @@ test('confidants are shared: the GM edits on the GM page, players see them live'
 
 test('level goes up automatically from EXP and shows the gains', async ({ browser }) => {
   const ana = await login(browser, E2E_USERS.player);
+  const gm = await login(browser, E2E_USERS.gm);
   await ana.getByRole('link', { name: 'Minha ficha' }).click();
   await saved(ana);
 
   await ana.getByLabel('Vitalidade base').fill('3');
+  await saved(ana);
+  // EXP is given by the GM.
+  await gm.goto(ana.url().replace(/\/ficha$/, '/informacoes'));
+  await gm.getByLabel('EXP', { exact: true }).fill('4500');
+  await gm.getByLabel('EXP', { exact: true }).blur();
   await ana.getByRole('link', { name: 'Informações' }).click();
-  await ana.getByLabel('EXP', { exact: true }).fill('4500');
   await expect(ana.getByText('próximo nível com 6.300 EXP')).toBeVisible();
 
   await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
@@ -478,4 +484,83 @@ test('GM group actions: EXP, rest and conditions for the selected characters', a
   await gm.getByRole('button', { name: 'Aplicar condição' }).click();
   await ana.getByRole('link', { name: 'Combate', exact: true }).click();
   await expect(ana.getByRole('list', { name: 'Condições ativas' })).toContainText('Medo');
+});
+
+test('only the GM changes level and EXP', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  const gm = await login(browser, E2E_USERS.gm);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await gm.getByRole('link', { name: 'Ficha da Ana' }).click();
+  await saved(ana);
+  await saved(gm);
+
+  const level = ana.getByRole('textbox', { name: 'Nível', exact: true });
+  const gmLevel = gm.getByRole('textbox', { name: 'Nível', exact: true });
+  await expect(level).toHaveAttribute('readonly', '');
+  await expect(level).toHaveAttribute('title', /Só o mestre/);
+  await gmLevel.fill('4');
+  await gmLevel.blur();
+  await expect(level).toHaveValue('4');
+
+  await ana.getByRole('link', { name: 'Informações' }).click();
+  await gm.getByRole('link', { name: 'Informações' }).click();
+  await expect(ana.getByLabel('EXP', { exact: true })).toHaveAttribute('readonly', '');
+  await gm.getByLabel('EXP', { exact: true }).fill('250');
+  await gm.getByLabel('EXP', { exact: true }).blur();
+  await expect(ana.getByLabel('EXP', { exact: true })).toHaveValue('250');
+  await saved(ana);
+});
+
+test('a sheet goes out and back in as JSON; the GM downloads a full backup', async ({
+  browser,
+}) => {
+  const ana = await login(browser, E2E_USERS.player);
+  const gm = await login(browser, E2E_USERS.gm);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('Personagem').fill('Akira Kurusu');
+  await ana.getByLabel('Vitalidade base').fill('3');
+  await saved(ana);
+
+  // The player exports her sheet.
+  const [download] = await Promise.all([
+    ana.waitForEvent('download'),
+    ana.getByRole('button', { name: 'Exportar ficha (JSON)' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^ficha-akira-kurusu-\d{4}-\d{2}-\d{2}\.json$/);
+  const file = JSON.parse(readFileSync(await download.path(), 'utf8'));
+  expect(file).toMatchObject({ formato: 'noites-ermas/ficha', personagem: 'Akira Kurusu' });
+  expect(file.dados.ficha.combate.VIT.base).toBe(3);
+  // Players can't import.
+  await expect(ana.getByRole('button', { name: /Importar ficha/ })).toHaveCount(0);
+
+  // Things change…
+  await ana.getByLabel('Personagem').fill('Outro nome');
+  await ana.getByLabel('Vitalidade base').fill('1');
+  await saved(ana);
+
+  // …and the GM brings the exported version back. Ana sees it live.
+  await gm.goto(ana.url());
+  await saved(gm);
+  gm.once('dialog', (d) => void d.accept());
+  await gm.getByLabel('Arquivo da ficha').setInputFiles({
+    name: 'ficha.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(file)),
+  });
+  await expect(gm.getByText('Ficha importada de "Akira Kurusu".')).toBeVisible();
+  await expect(ana.getByLabel('Personagem')).toHaveValue('Akira Kurusu');
+  await expect(ana.getByLabel('Vitalidade base')).toHaveValue('3');
+
+  // Full backup from the GM page.
+  await gm.getByRole('link', { name: 'Backup' }).click();
+  const [backup] = await Promise.all([
+    gm.waitForEvent('download'),
+    gm.getByRole('button', { name: 'Baixar backup completo (JSON)' }).click(),
+  ]);
+  const all = JSON.parse(readFileSync(await backup.path(), 'utf8'));
+  expect(all.formato).toBe('noites-ermas/backup');
+  const anaSheet = all.fichas.find((f: { personagem: string }) => f.personagem === 'Akira Kurusu');
+  expect(anaSheet).toMatchObject({ dono: E2E_USERS.player.username });
+  expect(all.confidentes.length).toBeGreaterThan(0);
 });

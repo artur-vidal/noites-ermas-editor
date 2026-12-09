@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SheetSync, type CharacterRow, type Patch, type Transport } from './sync';
+import {
+  PatchRejectedError,
+  SheetSync,
+  type CharacterRow,
+  type Patch,
+  type Transport,
+} from './sync';
 
 function row(data: unknown, version = 1): CharacterRow {
   return { id: 'c1', owner_id: 'u1', name: 'x', data, version, updated_by: null };
@@ -46,6 +52,22 @@ describe('SheetSync', () => {
     expect(snap.status).toBe('saved');
     expect(snap.sheet.ficha.identidade.personagem).toBe('Akira');
     expect(snap.sheet.ficha.combate.FOR).toEqual({ base: null });
+  });
+
+  it('drops a change the server refuses (no endless retries) and shows the stored value', async () => {
+    const t = fakeTransport(row({ ficha: { identidade: { nivel: 2 } } }));
+    (t.transport.patch as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new PatchRejectedError('Só o mestre altera o nível e a EXP.'),
+    );
+    const sync = new SheetSync('c1', t.transport);
+    await sync.start();
+    sync.set(['ficha', 'identidade', 'nivel'], 9, 0);
+    expect(sync.getSnapshot().sheet.ficha.identidade.nivel).toBe(9);
+    await vi.runAllTimersAsync();
+    expect(sync.getSnapshot().sheet.ficha.identidade.nivel).toBe(2);
+    expect(sync.getSnapshot().status).toBe('saved');
+    expect(sync.hasUnsavedChanges()).toBe(false);
+    expect(t.transport.patch).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the same sheet object when only the save status changes', async () => {

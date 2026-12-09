@@ -129,7 +129,13 @@ export function NumberField({
   auto,
   placeholder,
   title,
-}: BaseProps & { auto?: number; title?: string }) {
+  locked,
+}: BaseProps & {
+  auto?: number;
+  title?: string;
+  /** Read-only, with this explanation (e.g. only the GM may change it). */
+  locked?: string;
+}) {
   const id = useId();
   const [value, setValue] = useField<Num>(path);
   const { flush } = useSheetActions();
@@ -148,10 +154,13 @@ export function NumberField({
           id={id}
           className={`input num ${isAuto ? 'is-auto' : ''} ${inputClassName ?? ''}`}
           inputMode="decimal"
+          readOnly={locked !== undefined}
+          aria-readonly={locked !== undefined}
           value={shown}
           placeholder={isAuto ? String(auto) : placeholder}
           title={
-            isAuto ? `Automático${title ? ` (${title})` : ''}. Digite para substituir.` : title
+            locked ??
+            (isAuto ? `Automático${title ? ` (${title})` : ''}. Digite para substituir.` : title)
           }
           onFocus={() => setDraft({ text: shown, base: value })}
           onChange={(e) => {
@@ -164,7 +173,7 @@ export function NumberField({
             flush();
           }}
         />
-        {auto !== undefined && !isAuto && (
+        {auto !== undefined && !isAuto && locked === undefined && (
           <button
             type="button"
             className="num-reset"

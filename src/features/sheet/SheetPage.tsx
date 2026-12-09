@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../app/auth/context';
 import { useSidebarSlot } from '../../app/sidebarSlot';
 import { GmNotes } from '../gm/GmNotes';
+import { SheetFiles } from './SheetFiles';
 import { SheetContext, useDerived, useSheet, useSheetSelect } from './context';
 import { ClasseTab } from './class/ClasseTab';
 import { CombateTab } from './CombateTab';
@@ -119,6 +120,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
           <GmNotes characterId={id} />
         </div>
       )}
+      <SheetFiles characterId={id} />
       <SaveStatus />
     </div>
   );

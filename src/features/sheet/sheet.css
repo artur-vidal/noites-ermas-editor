@@ -959,3 +959,14 @@ a.attr-bonus:hover {
 .hist-old {
   color: var(--text-muted);
 }
+
+.sheet-files {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+.sheet-files .btn-ghost {
+  justify-content: flex-start;
+  text-align: left;
+}
