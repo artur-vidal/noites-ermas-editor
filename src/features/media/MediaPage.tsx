@@ -448,10 +448,12 @@ function AssetList({
   actionLabel: string | null;
   onAction: (a: MediaAsset) => void;
 }) {
+  const controller = useMediaController();
   async function remove(a: MediaAsset) {
     if (!supabase || !window.confirm(`Apagar "${a.title}" da biblioteca?`)) return;
     await supabase.storage.from('media').remove([a.storage_path]);
     await supabase.from('media_assets').delete().eq('id', a.id);
+    await controller?.refreshAssets();
   }
   if (assets.length === 0) return <p className="hint">Nenhum arquivo. Envie em “Enviar mídia”.</p>;
   return (
@@ -485,6 +487,7 @@ function AssetList({
 }
 
 function UploadCard() {
+  const controller = useMediaController();
   const [kind, setKind] = useState<MediaKind>('music');
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
@@ -525,6 +528,7 @@ function UploadCard() {
         if (ins.error) throw new Error(ins.error.message);
         done.push(title);
       }
+      await controller?.refreshAssets();
       setMsg(`Enviado: ${done.join(', ')}`);
       setFiles([]);
     } catch (err) {

@@ -49,7 +49,12 @@ jobs:
           fi
       - if: steps.secrets.outputs.ready == 'true'
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      # Errors are echoed as annotations too, so they can be read without opening the logs.
       - if: steps.secrets.outputs.ready == 'true'
-        run: supabase db push --remote --yes
+        run: |
+          out=$(supabase db push --remote --yes 2>&1) && echo "$out" || {
+            echo "$out"; echo "::error title=db push::$(echo "$out" | tail -8 | tr '\n' ' ')"; exit 1; }
       - if: steps.secrets.outputs.ready == 'true'
-        run: supabase functions deploy --remote="$SUPABASE_PROJECT_REF" --use-api --yes
+        run: |
+          out=$(supabase functions deploy --remote="$SUPABASE_PROJECT_REF" --use-api --yes 2>&1) && echo "$out" || {
+            echo "$out"; echo "::error title=functions deploy::$(echo "$out" | tail -8 | tr '\n' ' ')"; exit 1; }

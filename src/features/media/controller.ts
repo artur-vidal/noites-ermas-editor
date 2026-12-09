@@ -235,6 +235,14 @@ export class MediaController {
     await this.apply();
   }
 
+  /**
+   * Re-read the library now (after an upload or delete). The realtime notice usually does it,
+   * but it can be missed while the live channel is still connecting.
+   */
+  refreshAssets(): Promise<void> {
+    return this.loadAssets();
+  }
+
   private async loadAssets(): Promise<void> {
     const { data } = await this.client
       .from('media_assets')
@@ -559,6 +567,8 @@ export class MediaController {
 
   private async onSfx({ assetId }: { assetId: string }): Promise<void> {
     if (!this.joined) return;
+    // A sound uploaded moments ago may not be in this device's library yet.
+    if (!this.assets.has(assetId)) await this.loadAssets();
     const asset = this.assets.get(assetId);
     if (!asset) return;
     this.engine.playSfx(await this.buffer(asset));
