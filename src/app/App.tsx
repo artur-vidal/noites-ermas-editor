@@ -4,6 +4,7 @@ import { ConfidantsPage } from '../features/gm/ConfidantsPage';
 import { ActionsPage } from '../features/gm/ActionsPage';
 import { MediaPage } from '../features/media/MediaPage';
 import { MediaProvider } from '../features/media/MediaProvider';
+import { BackupPage } from '../features/gm/BackupPage';
 import { HistoryPage } from '../features/gm/HistoryPage';
 import { ListsPage } from '../features/gm/ListsPage';
 import { PlayersPage } from '../features/gm/PlayersPage';
@@ -38,6 +39,7 @@ export function App() {
                     <Route path="acoes" element={<ActionsPage />} />
                     <Route path="midia" element={<MediaPage />} />
                     <Route path="historico/:id" element={<HistoryPage />} />
+                    <Route path="backup" element={<BackupPage />} />
                   </Route>
                   <Route path="*" element={<NotFoundPage />} />
                 </Route>
