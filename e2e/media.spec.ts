@@ -60,6 +60,7 @@ type Debug = {
   expected: number | null;
   actual: number | null;
   clockError: number;
+  sync: { rate: number; drift: number | null; resyncs: number } | null;
 };
 const debug = (page: Page) =>
   page.evaluate(() =>
@@ -94,6 +95,18 @@ test('music starts in sync on every client after all of them loaded it', async (
   // …so they match each other (adjusting for the few ms between the two reads).
   const between = Math.abs(a.actual! - b.actual! - (a.serverNow - b.serverNow));
   expect(between).toBeLessThan(60);
+
+  // A shared-clock correction of 80 ms on Ana's device (what a re-sync over a poor network
+  // can do): she catches up by playing a hair faster — no re-start, no audible hiccup.
+  await ana.evaluate(() => {
+    (window as unknown as { __media: { clock: { offset: number } } }).__media.clock.offset += 80;
+  });
+  await ana.waitForTimeout(3000);
+  const caught = await debug(ana);
+  expect(caught.sync!.resyncs).toBe(0);
+  expect(caught.sync!.rate).toBeGreaterThan(1);
+  expect(caught.sync!.rate).toBeLessThanOrEqual(1.003);
+  expect(Math.abs(caught.sync!.drift!)).toBeLessThan(85);
 
   // Pause / resume keep everyone together.
   await music.getByRole('button', { name: 'Pausar' }).click();
@@ -206,6 +219,33 @@ test('cutscenes open full screen for everyone, in sync', async ({ browser }) => 
     await ana.evaluate(() => (window as unknown as { __seeks: number }).__seeks),
   ).toBeLessThanOrEqual(2);
 
+  // The picture fits the screen, whatever its shape (wide desktop, portrait and landscape phone).
+  for (const size of [
+    { width: 1280, height: 600 },
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+  ]) {
+    await ana.setViewportSize(size);
+    const box = await ana.evaluate(() => {
+      const v = document.querySelector('.cutscene-video') as HTMLVideoElement;
+      const r = v.getBoundingClientRect();
+      // Rendered picture inside the element (object-fit: contain).
+      const scale = Math.min(r.width / v.videoWidth, r.height / v.videoHeight);
+      const w = v.videoWidth * scale;
+      const h = v.videoHeight * scale;
+      return {
+        top: r.top + (r.height - h) / 2,
+        left: r.left + (r.width - w) / 2,
+        bottom: r.top + (r.height + h) / 2,
+        right: r.left + (r.width + w) / 2,
+      };
+    });
+    expect(box.top).toBeGreaterThanOrEqual(0);
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.bottom).toBeLessThanOrEqual(size.height);
+    expect(box.right).toBeLessThanOrEqual(size.width);
+  }
+
   // Players can't close it; the GM stops it for everyone.
   await expect(ana.getByRole('button', { name: 'Parar cutscene' })).toHaveCount(0);
   await gm.getByRole('button', { name: 'Parar cutscene' }).click();
@@ -296,6 +336,16 @@ test('a cutscene pauses the music, or starts its own music that outlives it', as
   await video.getByRole('button', { name: 'Exibir cena' }).click();
   await expect(video.getByText('Tocando')).toBeVisible({ timeout: 20_000 });
   await expect(music.getByText('Pausado')).toBeVisible();
+  await gm.getByRole('button', { name: 'Parar cutscene' }).click();
+  await expect(ana.getByRole('dialog', { name: /Cutscene/ })).toHaveCount(0);
+
+  // "Parar música": the music stops instead of pausing.
+  await music.getByRole('button', { name: 'Continuar' }).click();
+  await expect(music.getByText('Tocando')).toBeVisible();
+  await video.getByLabel(/Parar música/).check();
+  await video.getByRole('button', { name: 'Exibir cena' }).click();
+  await expect(video.getByText('Tocando')).toBeVisible({ timeout: 20_000 });
+  await expect(music.getByText('Parado')).toBeVisible();
   await gm.getByRole('button', { name: 'Parar cutscene' }).click();
   await expect(ana.getByRole('dialog', { name: /Cutscene/ })).toHaveCount(0);
 

@@ -321,6 +321,7 @@ function VideoChannel({ assets, music }: { assets: MediaAsset[]; music: MediaAss
   const controller = useMediaController()!;
   const media = useMedia();
   const [withMusic, setWithMusic] = useState('');
+  const [stopAudio, setStopAudio] = useState(false);
   const row = media.rows.video;
   if (!row) return null;
   const current = assets.find((a) => a.id === row.asset_id);
@@ -344,7 +345,7 @@ function VideoChannel({ assets, music }: { assets: MediaAsset[]; music: MediaAss
       <label className="with-music">
         <span className="label">Música junto (começa com a cutscene e continua depois)</span>
         <select className="input" value={withMusic} onChange={(e) => setWithMusic(e.target.value)}>
-          <option value="">Nenhuma (pausa a música atual)</option>
+          <option value="">Nenhuma</option>
           {music.map((m) => (
             <option key={m.id} value={m.id}>
               {m.title}
@@ -352,11 +353,23 @@ function VideoChannel({ assets, music }: { assets: MediaAsset[]; music: MediaAss
           ))}
         </select>
       </label>
+      {!withMusic && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={stopAudio}
+            onChange={(e) => setStopAudio(e.target.checked)}
+          />
+          <span>Parar música (e ambiente) em vez de pausar</span>
+        </label>
+      )}
       <AssetList
         assets={assets}
         activeId={row.status !== 'idle' ? row.asset_id : null}
         actionLabel="Exibir"
-        onAction={(a) => void controller.prepareVideo(a.id, withMusic || null)}
+        onAction={(a) =>
+          void controller.prepareVideo(a.id, withMusic || null, !withMusic && stopAudio)
+        }
       />
     </section>
   );

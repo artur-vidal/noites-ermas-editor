@@ -36,7 +36,7 @@ export interface MediaSnapshot {
 }
 
 const ROW_COLUMNS =
-  'channel, asset_id, status, token, started_at, offset_ms, loop, volume, fade_in_ms, fade_out_ms, transition, start_with, rev, updated_at';
+  'channel, asset_id, status, token, started_at, offset_ms, loop, volume, fade_in_ms, fade_out_ms, transition, start_with, stop_audio, rev, updated_at';
 const VOLUME_KEY = 'vagalumes:volume';
 const TICK_MS = 1000;
 const TRACK_DEBOUNCE_MS = 150;
@@ -643,10 +643,19 @@ export class MediaController {
     return this.commit(cmd.prepareMusic(this.rows, this.commandContext(), assetId));
   }
 
-  /** Cutscene, optionally with a music that starts on the same instant and outlives it. */
-  prepareVideo(assetId: string, musicAssetId: string | null = null): Promise<void> {
+  /**
+   * Cutscene, optionally with a music that starts on the same instant and outlives it, or
+   * stopping (instead of pausing) the music and ambience when it starts.
+   */
+  prepareVideo(
+    assetId: string,
+    musicAssetId: string | null = null,
+    stopAudio = false,
+  ): Promise<void> {
     if (musicAssetId) this.musicAudible = this.rows.music?.status === 'playing';
-    return this.commit(cmd.prepareVideo(this.rows, this.commandContext(), assetId, musicAssetId));
+    return this.commit(
+      cmd.prepareVideo(this.rows, this.commandContext(), assetId, musicAssetId, stopAudio),
+    );
   }
 
   /** Start (or resume) on the shared clock, a little in the future so everyone gets it in time. */
@@ -700,6 +709,7 @@ export class MediaController {
       expected: row ? positionAt(row, serverNow, asset?.duration_ms ?? null).positionMs : null,
       actual: this.engine.position(channel),
       clockError: this.clock.error,
+      sync: this.engine.syncInfo(channel),
     };
   }
 }

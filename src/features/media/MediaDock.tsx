@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AudioChannel } from './audioEngine';
 import { useMedia, useMediaController } from './mediaContext';
 import './media.css';
@@ -80,9 +80,34 @@ export function MediaDock() {
             </label>
           ))}
           <p className="hint">O volume vale só para você.</p>
+          {music?.status === 'playing' && <SyncReadout />}
         </div>
       )}
       {media.error && <p className="field-error">{media.error}</p>}
     </div>
+  );
+}
+
+/** How closely this device follows the shared timeline (refreshed every second). */
+function SyncReadout() {
+  const controller = useMediaController()!;
+  const [info, setInfo] = useState(() => controller.debugPosition('music'));
+  useEffect(() => {
+    const id = setInterval(() => setInfo(controller.debugPosition('music')), 1000);
+    return () => clearInterval(id);
+  }, [controller]);
+  const sync = info.sync;
+  if (!sync || sync.drift === null) return null;
+  const ms = Math.round(sync.drift);
+  return (
+    <p
+      className="hint"
+      title="Diferença para o relógio comum e ajuste de velocidade deste aparelho"
+    >
+      Sincronia: {ms > 0 ? '+' : ''}
+      {ms} ms · velocidade {((sync.rate - 1) * 100).toFixed(2)}% · relógio ±
+      {Number.isFinite(info.clockError) ? Math.round(info.clockError) : '…'} ms
+      {sync.resyncs > 0 && ` · ${sync.resyncs} saltos`}
+    </p>
   );
 }

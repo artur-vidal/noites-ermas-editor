@@ -1,3 +1,4 @@
+import { RateFollower } from './audioSync';
 import { positionAt, type PlaybackRow } from './timeline';
 
 export type AudioChannel = 'music' | 'ambience' | 'sfx' | 'video';
@@ -7,7 +8,6 @@ const DECLICK_S = 0.04;
 /** Re-scheduling the same track (drift fix, loop toggle): a quick, inaudible swap. */
 const SWAP_S = 0.05;
 const PAUSE_FADE_S = 0.3;
-const DRIFT_RESYNC_MS = 45;
 const DUCK_LEVEL = 0.2;
 /** Minimum time between scheduling and starting a sound. */
 const SCHEDULE_MARGIN_S = 0.05;
@@ -27,6 +27,14 @@ interface Voice {
   offsetMs: number;
   durationMs: number;
   loop: boolean;
+  /**
+   * Position bookkeeping with a variable playback rate: at ctx time `anchorCtx` the source was
+   * at (unwrapped) media position `anchorMs`, playing at `rate`.
+   */
+  anchorCtx: number;
+  anchorMs: number;
+  rate: number;
+  follower: RateFollower;
 }
 
 /**
@@ -66,10 +74,26 @@ export class AudioEngine {
     return this.ctx!.decodeAudioData(data);
   }
 
-  /** Seconds between scheduling a sound and hearing it on this device. */
+  /** Seconds between scheduling a sound and hearing it on this device (estimate). */
   private outputLatency(): number {
     const c = this.ctx as (AudioContext & { outputLatency?: number }) | null;
     return c ? (c.outputLatency ?? c.baseLatency ?? 0) : 0;
+  }
+
+  /**
+   * The context time of the sample leaving the speakers right now. Measured by the browser
+   * (getOutputTimestamp) where available — the reported latency alone is a coarse estimate
+   * that some browsers update mid-playback, which would look like the music jumped.
+   */
+  private heardCtxTime(): number {
+    const ctx = this.ctx!;
+    const ts = ctx.getOutputTimestamp?.();
+    if (ts && ts.contextTime !== undefined && ts.performanceTime) {
+      const t = ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
+      // Sanity: it can't be ahead of the render clock, nor absurdly far behind it.
+      if (t <= ctx.currentTime + 0.005 && t > ctx.currentTime - 1) return t;
+    }
+    return ctx.currentTime - this.outputLatency();
   }
 
   /**
@@ -95,10 +119,10 @@ export class AudioEngine {
       return;
     }
 
-    // A sample handed to start() at ctx time t is heard at t + L (output latency).
+    // A sample handed to start() at ctx time t is heard L seconds later.
     // Goal: the sound leaving the speakers matches the shared timeline.
-    const L = this.outputLatency();
     const now = this.ctx.currentTime;
+    const L = Math.max(0, now - this.heardCtxTime());
     const ahead = pos.waitMs / 1000 - L; // seconds until we must call start for an on-time sound
     let when: number;
     let offsetMs: number;
@@ -167,6 +191,10 @@ export class AudioEngine {
       offsetMs,
       durationMs,
       loop: row.loop,
+      anchorCtx: when,
+      anchorMs: offsetMs,
+      rate: 1,
+      follower: new RateFollower(),
     };
     source.onended = () => {
       if (this.voices[channel]?.source === source) delete this.voices[channel];
@@ -204,15 +232,27 @@ export class AudioEngine {
     }
   }
 
-  /** Current media position (ms) of a channel as actually scheduled on this device. */
+  /** Unwrapped media position (ms) the voice is at, at context time `t`. */
+  private positionAtCtx(v: Voice, t: number): number {
+    if (t <= v.ctxStart) return v.offsetMs;
+    return v.anchorMs + (t - v.anchorCtx) * 1000 * v.rate;
+  }
+
+  /** Media position (ms) of a channel as heard right now on this device. */
   position(channel: 'music' | 'ambience'): number | null {
     const v = this.voices[channel];
     if (!v || !this.ctx) return null;
-    // What's audible now left start() `L` seconds ago.
-    const played = (this.ctx.currentTime - this.outputLatency() - v.ctxStart) * 1000;
-    if (played < 0) return v.offsetMs;
-    const pos = v.offsetMs + played;
+    const pos = this.positionAtCtx(v, this.heardCtxTime());
     return v.loop ? pos % v.durationMs : Math.min(pos, v.durationMs);
+  }
+
+  /** Change a voice's playback rate from now on, keeping the position bookkeeping exact. */
+  private setRate(v: Voice, rate: number): void {
+    const t = this.ctx!.currentTime;
+    v.anchorMs = this.positionAtCtx(v, t);
+    v.anchorCtx = Math.max(t, v.ctxStart);
+    v.rate = rate;
+    v.source.playbackRate.setValueAtTime(rate, v.anchorCtx);
   }
 
   /**
@@ -230,7 +270,10 @@ export class AudioEngine {
     return d;
   }
 
-  /** Re-schedule if this device drifted more than a few ms from the timeline. */
+  /**
+   * Keep the channel on the timeline: small drift is absorbed by a tiny playback-rate change
+   * (inaudible), only a large jump re-starts the track. Returns true if it re-started.
+   */
   correctDrift(
     channel: 'music' | 'ambience',
     row: PlaybackRow,
@@ -238,11 +281,23 @@ export class AudioEngine {
     serverNow: number,
   ): boolean {
     const d = this.drift(channel, row, serverNow);
-    if (d === null || Math.abs(d) < DRIFT_RESYNC_MS) return false;
-    const v = this.voices[channel]!;
+    const v = this.voices[channel];
+    if (d === null || !v) return false;
+    const action = v.follower.update(d);
+    if (action.kind === 'rate') this.setRate(v, action.rate);
+    if (action.kind !== 'resync') return false;
     // Same asset → play() swaps the voices quickly (no fade-in replay: it's timeline-based).
+    const resyncs = v.follower.resyncs;
     this.play(channel, `${v.key}#${Math.round(serverNow)}`, v.assetId, buffer, row, serverNow);
+    const next = this.voices[channel];
+    if (next && next !== v) next.follower.resyncs = resyncs;
     return true;
+  }
+
+  /** Sync diagnostics for a channel (shown to the GM, used by tests). */
+  syncInfo(channel: 'music' | 'ambience') {
+    const v = this.voices[channel];
+    return v ? { rate: v.rate, drift: v.follower.drift, resyncs: v.follower.resyncs } : null;
   }
 
   playSfx(buffer: AudioBuffer): void {

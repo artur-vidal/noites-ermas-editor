@@ -15,6 +15,7 @@ const row = (channel: PlaybackRow['channel'], over: Partial<PlaybackRow> = {}): 
   fade_out_ms: 0,
   transition: 'crossfade',
   start_with: null,
+  stop_audio: false,
   rev: 0,
   updated_at: '',
   ...over,
@@ -102,6 +103,27 @@ describe('cutscenes', () => {
     const stopped = cmd.stop(rows, 'video');
     expect(stopped.video).toMatchObject({ status: 'idle' });
     expect(stopped.music).toEqual({ start_with: null }); // carries on as an ordinary music
+  });
+
+  it('can stop the music and the ambience instead of pausing ("Parar música")', () => {
+    const rows = {
+      music: playing('music'),
+      ambience: playing('ambience'),
+      video: row('video'),
+    };
+    const prepared = cmd.prepareVideo(rows, ctx, 'v1', null, true);
+    expect(prepared.video).toMatchObject({ stop_audio: true });
+    const c = cmd.startVideo({ ...rows, video: { ...rows.video, ...prepared.video } }, ctx);
+    expect(c.music).toMatchObject({ status: 'idle', start_with: null });
+    expect(c.ambience).toMatchObject({ status: 'idle' });
+    // A paused music is stopped too; without the option, the ambience is left alone.
+    const paused = { ...rows, music: { ...rows.music, status: 'paused' as const } };
+    const c2 = cmd.startVideo({ ...paused, video: { ...rows.video, ...prepared.video } }, ctx);
+    expect(c2.music).toMatchObject({ status: 'idle' });
+    const plain = cmd.prepareVideo(rows, ctx, 'v1', null);
+    expect(
+      cmd.startVideo({ ...rows, video: { ...rows.video, ...plain.video } }, ctx).ambience,
+    ).toBeUndefined();
   });
 
   it('cancel a music that was waiting for them', () => {
