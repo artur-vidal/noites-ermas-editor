@@ -1,7 +1,8 @@
--- Media: everyone reads, only the GM changes the library and playback.
+-- Media: only the GM changes the library and playback; players see only what is on a
+-- channel (or a sound effect), so the GM's upcoming cutscenes and tracks stay secret.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(16);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'mestre@noites-ermas.local', '{"username":"mestre"}'),
@@ -14,7 +15,9 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 select lives_ok(
   $$insert into public.media_assets (id, kind, title, storage_path) values
-    ('00000000-0000-0000-0000-0000000000f1', 'music', 'Tema', 'music/test-tema.mp3')$$,
+    ('00000000-0000-0000-0000-0000000000f1', 'music', 'Tema', 'music/test-tema.mp3'),
+    ('00000000-0000-0000-0000-0000000000f2', 'video', 'Cutscene secreta', 'video/test-segredo.mp4'),
+    ('00000000-0000-0000-0000-0000000000f3', 'sfx', 'Porta', 'sfx/test-porta.mp3')$$,
   'the GM adds media');
 select lives_ok(
   $$update public.playback_state set asset_id = '00000000-0000-0000-0000-0000000000f1', status = 'preparing' where channel = 'music'$$,
@@ -42,6 +45,12 @@ select is((select status from public.playback_state where channel = 'music'), 'p
 select throws_ok(
   $$insert into public.media_assets (kind, title, storage_path) values ('sfx', 'x', 'sfx/test-x.mp3')$$,
   '42501', null, 'players cannot add media');
+select ok(exists(select 1 from public.media_assets where title = 'Tema'), 'players see what is on a channel');
+select ok(exists(select 1 from public.media_assets where title = 'Porta'), 'and the sound effects');
+select ok(not exists(select 1 from public.media_assets where title = 'Cutscene secreta'),
+  'but not the GM''s upcoming cutscene');
+select ok(public.can_download_media('music/test-tema.mp3'), 'players download what is playing');
+select ok(not public.can_download_media('video/test-segredo.mp4'), 'but not the cutscene file');
 
 reset role;
 set local role anon;

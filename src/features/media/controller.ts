@@ -179,7 +179,8 @@ export class MediaController {
   private connectSession(generation: number): void {
     if (generation !== this.generation) return;
     const channel = this.client.channel('midia', {
-      config: { presence: { key: this.presenceKey }, broadcast: { self: true } },
+      // Private: only logged-in users join, and only the GM broadcasts (see the realtime policies).
+      config: { private: true, presence: { key: this.presenceKey }, broadcast: { self: true } },
     });
     this.sessionChannel = channel;
     this.lastTracked = '';

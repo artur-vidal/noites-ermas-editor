@@ -261,6 +261,15 @@ Each phase ends with something your group can actually use. Every step is a Conv
 - ✅ **Handouts (2026-12-10)**: GM page **Handouts**: image + title + description; Enviar agora / Salvar sem enviar / Pré-visualizar (only on the GM's screen); saved list with Reenviar and Apagar. Players: a dark overlay blocks the app, the handout slides in from the left to the center (image left, title and description right), can be clicked away after 3 s (slides out to the right while the overlay fades). Several in a row are queued. Drafts and their images are invisible to players. Sending (or resending) goes to **Todos** or to chosen players; the others never receive it nor its image
 - ✅ Tests: 242 unit, 118 database, 38 e2e
 
+**Phase 7 — Review and leftovers**
+
+- ✅ **Security & performance review (2026-12-11)**: every table has RLS and `anon` has no access; security-definer RPCs check the caller; the `admin-users` function checks the GM. Fixed:
+  - media library: players only see (and download) what is on a playback channel, plus sound effects; the GM's upcoming tracks and cutscenes stay secret
+  - realtime `presenca` and `midia` channels are private (logged-in users only; only the GM broadcasts sound effects)
+  - pages outside the sheet load on demand, and libraries ship in their own `vendor` file (app code 224 → 64 kB gzip; the 138 kB of libraries stay cached between deploys)
+  - indexes on `dice_rolls.character_id` and `character_log.at`
+  - accepted: a player could type a big modifier into their own roll (it shows on the roll card); the compendium's Personas (with resistances) are visible to players by design
+
 ## 9. Open questions
 
 None right now. The full original list is in `docs/QUESTIONS.md`.

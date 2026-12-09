@@ -1,24 +1,12 @@
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router';
 import { GameListsProvider } from '../features/campaign/GameListsProvider';
-import { ConfidantsPage } from '../features/gm/ConfidantsPage';
-import { ActionsPage } from '../features/gm/ActionsPage';
-import { MediaPage } from '../features/media/MediaPage';
 import { MediaProvider } from '../features/media/MediaProvider';
 import { DiceProvider } from '../features/dice/DiceProvider';
 import { CombatProvider } from '../features/combat/CombatProvider';
-import { CombatPage } from '../features/combat/CombatPage';
-import { CompendiumPage } from '../features/compendium/CompendiumPage';
 import { CalendarProvider } from '../features/calendar/CalendarProvider';
-import { CalendarPage } from '../features/calendar/CalendarPage';
-import { CodexPage } from '../features/codex/CodexPage';
 import { HandoutProvider } from '../features/handouts/HandoutProvider';
-import { HandoutsPage } from '../features/handouts/HandoutsPage';
-import { BackupPage } from '../features/gm/BackupPage';
-import { HistoryPage } from '../features/gm/HistoryPage';
-import { ListsPage } from '../features/gm/ListsPage';
-import { PlayersPage } from '../features/gm/PlayersPage';
 import { MySheetRedirect, SheetPage } from '../features/sheet/SheetPage';
-import { AccountPage } from './AccountPage';
 import { AuthProvider } from './auth/AuthProvider';
 import { PresenceProvider } from './PresenceProvider';
 import { RequireAuth, RequireGm } from './auth/guards';
@@ -26,6 +14,45 @@ import { HomePage } from './HomePage';
 import { LoginPage } from './LoginPage';
 import { NotFoundPage } from './NotFoundPage';
 import { Shell } from './Shell';
+
+// Pages outside the sheet load on demand, so players don't download the GM's screens.
+const ConfidantsPage = lazy(() =>
+  import('../features/gm/ConfidantsPage').then((m) => ({ default: m.ConfidantsPage })),
+);
+const ActionsPage = lazy(() =>
+  import('../features/gm/ActionsPage').then((m) => ({ default: m.ActionsPage })),
+);
+const MediaPage = lazy(() =>
+  import('../features/media/MediaPage').then((m) => ({ default: m.MediaPage })),
+);
+const CombatPage = lazy(() =>
+  import('../features/combat/CombatPage').then((m) => ({ default: m.CombatPage })),
+);
+const CompendiumPage = lazy(() =>
+  import('../features/compendium/CompendiumPage').then((m) => ({ default: m.CompendiumPage })),
+);
+const CalendarPage = lazy(() =>
+  import('../features/calendar/CalendarPage').then((m) => ({ default: m.CalendarPage })),
+);
+const CodexPage = lazy(() =>
+  import('../features/codex/CodexPage').then((m) => ({ default: m.CodexPage })),
+);
+const HandoutsPage = lazy(() =>
+  import('../features/handouts/HandoutsPage').then((m) => ({ default: m.HandoutsPage })),
+);
+const BackupPage = lazy(() =>
+  import('../features/gm/BackupPage').then((m) => ({ default: m.BackupPage })),
+);
+const HistoryPage = lazy(() =>
+  import('../features/gm/HistoryPage').then((m) => ({ default: m.HistoryPage })),
+);
+const ListsPage = lazy(() =>
+  import('../features/gm/ListsPage').then((m) => ({ default: m.ListsPage })),
+);
+const PlayersPage = lazy(() =>
+  import('../features/gm/PlayersPage').then((m) => ({ default: m.PlayersPage })),
+);
+const AccountPage = lazy(() => import('./AccountPage').then((m) => ({ default: m.AccountPage })));
 
 export function App() {
   return (

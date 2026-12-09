@@ -27,7 +27,9 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
     // Wait for a previous "presenca" channel to be removed (same topic is reused by supabase-js).
     void teardown.then(() => {
       if (cancelled) return;
-      channel = client.channel('presenca', { config: { presence: { key: userId } } });
+      channel = client.channel('presenca', {
+        config: { private: true, presence: { key: userId } },
+      });
       channelRef.current = channel;
       subscribe(channel);
     });

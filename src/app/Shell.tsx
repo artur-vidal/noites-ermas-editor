@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useAuth } from './auth/context';
 import { useDice } from '../features/dice/diceContext';
@@ -94,7 +94,9 @@ export function Shell() {
         </aside>
         <main className="shell-main">
           <CombatBanner />
-          <Outlet />
+          <Suspense fallback={<p className="hint">Carregando…</p>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </SidebarSlotContext.Provider>
