@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0
       - run: supabase db start
       - run: supabase test db
 
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0
       - name: Check secrets
         id: secrets
         run: |
@@ -50,6 +50,6 @@ jobs:
       - if: steps.secrets.outputs.ready == 'true'
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - if: steps.secrets.outputs.ready == 'true'
-        run: supabase db push --yes
+        run: supabase db push --remote --yes
       - if: steps.secrets.outputs.ready == 'true'
         run: supabase functions deploy --remote="$SUPABASE_PROJECT_REF" --use-api --yes
