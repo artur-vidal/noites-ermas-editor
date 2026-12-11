@@ -344,3 +344,10 @@
   top: calc(100% + 8px);
   bottom: auto;
 }
+
+/* Numbers that used the old display font read in mono now. */
+.combat-cell-init,
+.combat-init {
+  font-family: var(--font-mono);
+  font-style: normal;
+}

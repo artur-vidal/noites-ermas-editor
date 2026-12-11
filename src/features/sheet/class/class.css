@@ -438,3 +438,7 @@ tr.is-locked {
   color: var(--ink);
   border-color: var(--glow-ink);
 }
+
+.oracle strong {
+  font-family: var(--font-mono);
+}

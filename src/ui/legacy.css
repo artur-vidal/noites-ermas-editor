@@ -20,7 +20,7 @@
   --danger: var(--blood-fill);
   --nav-active: var(--paper-raised);
 
-  --font-display: 'Barlow Condensed', system-ui, sans-serif;
+  --font-display: var(--font-serif);
   --font-body: var(--font-sans);
 
   --legacy-radius-sm: 7px;
