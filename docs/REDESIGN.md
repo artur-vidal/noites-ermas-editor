@@ -1,6 +1,6 @@
 # Redesign "caderno de campo noturno" · Migration plan
 
-Status: **in progress (2026-12-11)**. Phase 0 done on `redesign`; next: Phase 1 (components).
+Status: **in progress (2026-12-11)**. Phases 0–1 done on `redesign`; next: Phase 2 (shell and global pieces).
 
 This plan moves the whole app to the new Vagalumes design system in one go, on a separate branch,
 without changing how the app behaves except for the few new features listed in §7.
