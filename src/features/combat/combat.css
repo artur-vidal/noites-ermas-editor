@@ -493,3 +493,91 @@
   border-radius: 0;
   background: var(--blood-fill);
 }
+
+/* ----- Pass 5: turn sheet and the enemy whose turn it is ----- */
+.cbt-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cbt-turn .vg-card-head {
+  margin: 0;
+}
+.cbt-turn-sum {
+  margin: 0;
+  color: var(--pencil);
+}
+.cbt-enemy .vg-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.cbt-enemy-res {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cbt-enemy-res .vg-field-label {
+  color: var(--pencil);
+}
+.cbt-enemy-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.cbt-enemy-attrs {
+  margin: 0;
+  color: var(--pencil);
+}
+.cbt-enemy-skills {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Each row: initiative | name, stamp and HP | damage box; the row's actions underneath. */
+.combat-order .combat-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  grid-template-areas:
+    'init main dmg'
+    'init main acts';
+  column-gap: 16px;
+  row-gap: 6px;
+  align-items: start;
+}
+.combat-order .combat-cell-init {
+  grid-area: init;
+}
+.combat-order .combat-cell-main {
+  grid-area: main;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.combat-order .combat-cell-side {
+  display: contents;
+}
+.combat-order .combat-cell-side > :first-child {
+  grid-area: dmg;
+}
+.combat-order .combat-cell-side > .row-wrap {
+  grid-area: acts;
+  justify-content: flex-end;
+  align-self: end;
+}
+.combat-order .combat-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.combat-order .combat-name .vg-stamp {
+  font-size: 10px;
+}
+.combat-order .combat-row .bar-row {
+  min-width: 0;
+}

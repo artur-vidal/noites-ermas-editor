@@ -40,7 +40,7 @@ test('a handout pops up for players, blocks the app, and closes after 3 s', asyn
 
   // A draft never reaches the players.
   await gm.getByLabel('Título').fill('Rascunho secreto');
-  await gm.getByRole('button', { name: 'Salvar sem enviar' }).click();
+  await gm.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(gm.getByRole('status')).toContainText('guardado');
 
   // The real one, with an image.

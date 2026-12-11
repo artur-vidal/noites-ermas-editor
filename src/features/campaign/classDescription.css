@@ -76,3 +76,102 @@
 .cd-spacer {
   flex: 1;
 }
+
+/* ----- Pass 5: the "Listas — descrição da classe" artboard ----- */
+.cd-article {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+.cd-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.cd-head-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.cd-eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.cd-name {
+  margin: 0;
+  font-size: 48px;
+}
+.cd-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cd-read {
+  font: 400 18px/30px var(--font-serif);
+}
+.cd-section + .cd-section {
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+}
+.cd-h {
+  margin: 0 0 4px;
+  font: italic 500 30px/1.1 var(--font-serif);
+}
+.cd-power h4 {
+  margin: 0;
+  font: 600 14px var(--font-sans);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--glow-ink);
+}
+.cd-side {
+  position: sticky;
+  top: 24px;
+  gap: 4px;
+}
+.cd-facts {
+  margin: 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cd-fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cd-fact dt {
+  font: 500 11px var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--pencil);
+}
+.cd-fact dd {
+  margin: 0;
+  font: 400 24px/1 var(--font-serif);
+  color: var(--glow-ink);
+}
+.cd-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Reading column and the side note side by side even inside Listas. */
+.cd-layout {
+  gap: 40px;
+}
+.cd-read {
+  flex: 1 1 340px;
+}
+.cd-side {
+  flex: 0 1 240px;
+}

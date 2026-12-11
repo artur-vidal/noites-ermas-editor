@@ -1,5 +1,5 @@
 import { Button, Card, EmptyState, Field, Input, Note, Select, Skeleton, Tabs } from '../../ui';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { TYPE_ICONS } from '../sheet/elements';
 import { ElementIcon } from '../sheet/ElementIcon';
 import { RESISTANCE_KEYS } from '../sheet/schema';
@@ -35,11 +35,23 @@ const SPELL_TYPES = [
   'Terra',
 ];
 
-function Row({ label, value }: { label: string; value: unknown }) {
+function Row({
+  label,
+  value,
+  wide = false,
+  tone,
+}: {
+  label: string;
+  value: unknown;
+  /** Long text: the whole line instead of a column. */
+  wide?: boolean;
+  tone?: 'tide';
+}) {
   if (typeof value !== 'string' || !value.trim()) return null;
   return (
-    <div className="comp-row">
-      <span className="comp-row-label">{label}</span> {value}
+    <div className={`comp-def ${wide ? 'is-wide' : ''}`}>
+      <dt>{label}</dt>
+      <dd className={tone ? `is-${tone}` : undefined}>{value}</dd>
     </div>
   );
 }
@@ -49,41 +61,43 @@ export function EntryDetails({ e }: { e: CompendiumEntry }) {
   const d = e.dados as Record<string, unknown>;
   return (
     <div className="comp-details">
-      {e.kind === 'magia' && (
-        <>
-          <Row label="Categorias" value={d.categorias} />
-          <Row label="Tempo" value={d.tempo} />
-          <Row label="Alcance" value={d.alcance} />
-          <Row label="Duração" value={d.duracao} />
-          <Row label="Efeito" value={d.efeito} />
-        </>
-      )}
-      {e.kind === 'arma' && (
-        <>
-          <Row label="Dano" value={d.dano} />
-          <Row label="Alcance" value={d.alcance} />
-          <Row label="Extra" value={d.extra} />
-        </>
-      )}
-      {e.kind === 'armadura' && (
-        <>
-          <Row label="Redução de dano" value={d.reducao} />
-          <Row label="Bônus" value={d.bonus} />
-        </>
-      )}
-      {(e.kind === 'acessorio' || e.kind === 'item') && (
-        <>
-          <Row label="Efeito" value={d.efeito} />
-          <Row label="Raridade" value={d.raridade} />
-        </>
-      )}
-      {e.kind === 'persona' && <PersonaDetails d={e.dados} />}
+      <dl className="comp-defs">
+        <Row label="Custo" value={d.custo} tone="tide" />
+        {e.kind === 'magia' && (
+          <>
+            <Row label="Tempo" value={d.tempo} />
+            <Row label="Alcance" value={d.alcance} />
+            <Row label="Duração" value={d.duracao} />
+            <Row label="Categorias" value={d.categorias} wide />
+            <Row label="Efeito" value={d.efeito} wide />
+          </>
+        )}
+        {e.kind === 'arma' && (
+          <>
+            <Row label="Dano" value={d.dano} />
+            <Row label="Alcance" value={d.alcance} />
+            <Row label="Extra" value={d.extra} wide />
+          </>
+        )}
+        {e.kind === 'armadura' && (
+          <>
+            <Row label="Redução de dano" value={d.reducao} />
+            <Row label="Bônus" value={d.bonus} wide />
+          </>
+        )}
+        {(e.kind === 'acessorio' || e.kind === 'item') && (
+          <>
+            <Row label="Raridade" value={d.raridade} />
+            <Row label="Efeito" value={d.efeito} wide />
+          </>
+        )}
+        {e.kind === 'persona' && <PersonaDetails d={e.dados} />}
+      </dl>
       {typeof d.descricao === 'string' && d.descricao && <p className="comp-desc">{d.descricao}</p>}
-      <div className="hint">
-        {typeof d.custo === 'string' && d.custo ? `${d.custo} · ` : ''}
+      <p className="data comp-source">
         {e.fonte}
         {e.pagina ? `, p. ${e.pagina}` : ''}
-      </div>
+      </p>
     </div>
   );
 }
@@ -97,23 +111,25 @@ function PersonaDetails({ d }: { d: Partial<PersonaData> }) {
   return (
     <>
       <Row label="PV" value={d.pv !== undefined ? String(d.pv) : ''} />
+      <Row label="Disposição" value={d.disposicao} />
+      <Row label="Recompensa" value={d.recompensa} />
       <Row
         label="Atributos"
         value={Object.entries(d.atributos ?? {})
           .map(([k, v]) => `${k} ${v}`)
           .join(' · ')}
+        wide
       />
-      <Row label="Bônus de Habilidade" value={d.bonus} />
-      <Row label="Carta de Magia" value={d.carta} />
-      <Row label="Recompensa" value={d.recompensa} />
-      <Row label="Habilidade Natural" value={d.habilidadeNatural} />
-      <Row label="Disposição" value={d.disposicao} />
+      <Row label="Bônus de Habilidade" value={d.bonus} wide />
+      <Row label="Carta de Magia" value={d.carta} wide />
+      <Row label="Habilidade Natural" value={d.habilidadeNatural} wide />
       <Row
         label="Interações"
         value={res.map(([k, v]) => `${v} a ${RES_LABEL[k] ?? k}`).join(' · ')}
+        wide
       />
       {(d.habilidades ?? []).map((h) => (
-        <Row key={h.nome} label={h.nome} value={h.texto || '—'} />
+        <Row key={h.nome} label={h.nome} value={h.texto || '—'} wide />
       ))}
     </>
   );
@@ -185,12 +201,18 @@ export function CompendiumBrowser({
   pickLabel = 'Adicionar',
   autoFocus = false,
   layout = 'inline',
+  heading,
+  counts,
 }: {
   kinds: CompendiumKind[];
   onPick?: (e: CompendiumEntry) => void;
   pickLabel?: string;
   autoFocus?: boolean;
   layout?: 'inline' | 'page';
+  /** Page layout: the page's eyebrow and title; the search goes beside them. */
+  heading?: ReactNode;
+  /** Page layout: entries per category, shown on the tabs. */
+  counts?: Partial<Record<CompendiumKind, number>>;
 }) {
   const asPage = layout === 'page';
   const [kind, setKind] = useState<CompendiumKind>(kinds[0]!);
@@ -253,17 +275,21 @@ export function CompendiumBrowser({
     setOpenEntry(null);
   };
 
+  const search = (
+    <Field label="Buscar" className="comp-q">
+      <Input
+        type="search"
+        value={q}
+        placeholder="Nome, efeito, categoria…"
+        autoFocus={autoFocus}
+        onChange={(e) => filter(setQ)(e.target.value)}
+      />
+    </Field>
+  );
+
   const filters = (
     <div className="comp-filters">
-      <Field label="Buscar" className="comp-q">
-        <Input
-          type="search"
-          value={q}
-          placeholder="Nome, efeito, categoria…"
-          autoFocus={autoFocus}
-          onChange={(e) => filter(setQ)(e.target.value)}
-        />
-      </Field>
+      {!asPage && search}
       {kind === 'magia' && (
         <>
           <Field label="Tipo" className="comp-filter">
@@ -319,6 +345,9 @@ export function CompendiumBrowser({
                   </span>
                   <strong>{e.nome}</strong>
                   <span className="small comp-item-sum">{summary(e)}</span>
+                  <span className="data comp-item-cost">
+                    {(e.dados as { custo?: string }).custo ?? ''}
+                  </span>
                   <span className="data comp-item-src">
                     {e.fonte}
                     {e.pagina ? ` p. ${e.pagina}` : ''}
@@ -382,8 +411,12 @@ export function CompendiumBrowser({
   if (asPage) {
     return (
       <div className="comp-browser is-page" ref={top}>
+        <header className="page-head comp-head">
+          {heading}
+          <div className="comp-head-search">{search}</div>
+        </header>
         <Tabs
-          items={kinds.map((k) => ({ id: k, label: KIND_LABEL[k] }))}
+          items={kinds.map((k) => ({ id: k, label: KIND_LABEL[k], count: counts?.[k] }))}
           value={kind}
           onChange={chooseKind}
           label="Categorias do compêndio"
@@ -391,7 +424,7 @@ export function CompendiumBrowser({
           <Card>
             <div className="comp-page">
               <section className="comp-main">
-                {filters}
+                {kind === 'magia' && filters}
                 {error && <p className="form-error">{error}</p>}
                 {list}
                 {pager}

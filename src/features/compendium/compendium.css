@@ -258,3 +258,105 @@
   font: 500 13px var(--font-mono);
   color: var(--pencil);
 }
+
+/* ----- Pass 5: the "Compêndio" artboard ----- */
+.comp-head {
+  align-items: flex-end;
+}
+.comp-head-search {
+  flex: 0 1 360px;
+  min-width: 0;
+}
+.comp-browser.is-page {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.comp-browser.is-page > .vg-tabs,
+.comp-browser.is-page > div:last-child {
+  gap: 0;
+}
+.comp-item-name {
+  grid-template-columns: 44px minmax(0, max-content) minmax(0, 1fr) auto auto;
+  padding: 10px 14px;
+}
+.comp-item-cost {
+  color: var(--tide);
+  white-space: nowrap;
+}
+.comp-item.is-open {
+  background: var(--glow-soft);
+}
+
+/* Definitions: label above, value below, room between them. */
+.comp-details {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.comp-defs {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 18px 24px;
+}
+.comp-def {
+  min-width: 0;
+}
+.comp-def.is-wide {
+  grid-column: 1 / -1;
+}
+.comp-def dt {
+  font: 400 16px/1.2 var(--font-hand);
+  color: var(--pencil);
+}
+.comp-def dd {
+  margin: 6px 0 0;
+  font: 400 15px/1.55 var(--font-sans);
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+.comp-def dd.is-tide {
+  font: 600 15px var(--font-mono);
+  color: var(--tide);
+}
+.comp-desc {
+  margin: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  font: 400 17px/1.6 var(--font-serif);
+  color: var(--ink);
+}
+.comp-source {
+  margin: 0;
+  color: var(--pencil);
+}
+.comp-side {
+  padding: 24px;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  box-shadow: var(--shadow-paper);
+}
+.comp-panel-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+}
+.comp-panel-icon .el-img {
+  height: 30px;
+}
+.comp-inline-details {
+  padding: 8px 14px 18px;
+}
+.comp-panel-icon {
+  overflow: hidden;
+}
+.comp-panel-icon .el-img {
+  width: 44px;
+  height: 30px;
+  object-fit: contain;
+}

@@ -436,10 +436,8 @@ test('GM history shows edits and can restore a value', async ({ browser }) => {
   await ana.getByLabel('Jogador').blur();
   await saved(ana);
 
-  await gm
-    .getByRole('article', { name: 'Ficha da Ana' })
-    .getByRole('link', { name: 'Histórico' })
-    .click();
+  await gm.getByRole('article', { name: 'Ficha da Ana' }).getByRole('link').first().click();
+  await gm.getByRole('link', { name: 'Histórico' }).click();
   const row = gm.getByRole('row', { name: /Jogador/ }).first();
   await expect(row).toContainText('Ana Clara');
   await row.getByRole('button', { name: 'Desfazer' }).click();

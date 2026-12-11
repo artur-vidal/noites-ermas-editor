@@ -13,30 +13,24 @@ export function RecipientPicker({
   const chosen = value ?? [];
   return (
     <fieldset className="handout-recipients">
-      <legend className="label">Para quem</legend>
-      <div className="dice-segment" role="radiogroup" aria-label="Para quem">
-        <button
-          type="button"
-          role="radio"
-          aria-checked={value === null}
-          onClick={() => onChange(null)}
-        >
-          Todos
-        </button>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={value !== null}
-          onClick={() => value === null && onChange([])}
-        >
-          Escolher jogadores
-        </button>
-      </div>
+      <legend className="vg-field-label">Para quem</legend>
+      <label className="handout-radio">
+        <input type="radio" checked={value === null} onChange={() => onChange(null)} />
+        Todos os jogadores
+      </label>
+      <label className="handout-radio">
+        <input
+          type="radio"
+          checked={value !== null}
+          onChange={() => value === null && onChange([])}
+        />
+        Escolher jogadores
+      </label>
       {value !== null && (
         <div className="handout-recipient-list">
-          {players.length === 0 && <span className="hint">Nenhum jogador cadastrado.</span>}
+          {players.length === 0 && <span className="small">Nenhum jogador cadastrado.</span>}
           {players.map((p) => (
-            <label key={p.id} className="dice-check">
+            <label key={p.id} className="handout-check">
               <input
                 type="checkbox"
                 checked={chosen.includes(p.id)}

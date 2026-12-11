@@ -13,7 +13,18 @@ import {
 import { RecipientPicker } from './RecipientPicker';
 import { useHandoutPreview } from './handoutContext';
 import './handouts.css';
-import { Loading, Tip, useConfirm } from '../../ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Input,
+  Loading,
+  Note,
+  TextArea,
+  Tip,
+  useConfirm,
+} from '../../ui';
 
 const time = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', {
@@ -113,98 +124,15 @@ export function HandoutsPage() {
         </div>
       </header>
 
-      <div className="page-split">
-        <section className="card page-split-side handouts-new">
-          <h2 className="card-title">Novo handout</h2>
-          <form
-            className="handout-form"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              void save(true);
-            }}
-          >
-            <div className="handout-form-image">
-              {localUrl ? (
-                <img src={localUrl} alt="Imagem escolhida" />
-              ) : (
-                <span className="hint">Sem imagem</span>
-              )}
-              <label className="btn-ghost btn-xs handout-file">
-                {file ? 'Trocar imagem' : 'Escolher imagem'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0] ?? null;
-                    e.target.value = '';
-                    if (f) pick(f);
-                  }}
-                />
-              </label>
-              {file && (
-                <button type="button" className="btn-ghost btn-xs" onClick={() => pick(null)}>
-                  Tirar imagem
-                </button>
-              )}
-            </div>
-            <div className="handout-form-text">
-              <label className="label">
-                Título
-                <input
-                  className="input"
-                  value={titulo}
-                  maxLength={120}
-                  onChange={(e) => setTitulo(e.target.value)}
-                />
-              </label>
-              <label className="label">
-                Descrição
-                <textarea
-                  className="input"
-                  rows={6}
-                  maxLength={4000}
-                  value={descricao}
-                  onChange={(e) => setDescricao(e.target.value)}
-                />
-              </label>
-              <RecipientPicker players={players} value={para} onChange={setPara} />
-              <div className="row-wrap">
-                <button type="submit" className="btn" disabled={busy || !titulo.trim() || nobody}>
-                  {busy ? 'Enviando…' : 'Enviar agora'}
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  disabled={busy || !titulo.trim()}
-                  onClick={() => void save(false)}
-                >
-                  Salvar sem enviar
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  disabled={!titulo.trim() && !localUrl}
-                  onClick={() => preview(draft(), localUrl)}
-                >
-                  Pré-visualizar
-                </button>
-              </div>
-            </div>
-          </form>
-          {notice && (
-            <p className="form-notice" role="status">
-              {notice}
-            </p>
-          )}
-          {error && <p className="form-error">{error}</p>}
-        </section>
-
-        <section className="card page-split-main handouts-saved">
-          <h2 className="card-title">Guardados</h2>
+      <div className="handouts-layout">
+        <section className="handouts-saved" aria-labelledby="handouts-saved-title">
+          <h2 id="handouts-saved-title" className="heading sheet-h">
+            Guardados
+          </h2>
           {list === null ? (
             <Loading />
           ) : list.length === 0 ? (
-            <p className="hint">Nenhum ainda.</p>
+            <EmptyState icon="handouts" title="Nenhum ainda." />
           ) : (
             <ul className="plain-list handout-list" aria-label="Handouts guardados">
               {list.map((h) => (
@@ -231,6 +159,83 @@ export function HandoutsPage() {
             </ul>
           )}
         </section>
+
+        <Card title="Novo handout" className="handouts-new">
+          <form
+            className="handout-form"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              void save(true);
+            }}
+          >
+            <Field label="Título">
+              <Input value={titulo} maxLength={120} onChange={(e) => setTitulo(e.target.value)} />
+            </Field>
+            <Field
+              label="Descrição"
+              hint="Aparece para os jogadores na fonte das histórias, numa folha sobre a tela."
+            >
+              <TextArea
+                className="lore"
+                rows={5}
+                maxLength={4000}
+                value={descricao}
+                onChange={(e) => setDescricao(e.target.value)}
+              />
+            </Field>
+            <div className="handout-image">
+              <label className={`handout-image-slot ${localUrl ? 'has-image' : ''}`}>
+                {localUrl ? (
+                  <img src={localUrl} alt="Imagem escolhida" />
+                ) : (
+                  <span className="handout-image-hint">imagem (opcional)</span>
+                )}
+                <input
+                  type="file"
+                  accept="image/*"
+                  aria-label={file ? 'Trocar imagem' : 'Escolher imagem'}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    e.target.value = '';
+                    if (f) pick(f);
+                  }}
+                />
+              </label>
+              {file && (
+                <Button variant="ghost" size="sm" icon="trash" onClick={() => pick(null)}>
+                  Tirar imagem
+                </Button>
+              )}
+            </div>
+            <RecipientPicker players={players} value={para} onChange={setPara} />
+            <div className="handout-actions">
+              <Button type="submit" icon="handouts" disabled={busy || !titulo.trim() || nobody}>
+                {busy ? 'Enviando…' : 'Enviar agora'}
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={busy || !titulo.trim()}
+                onClick={() => void save(false)}
+              >
+                Guardar
+              </Button>
+              <Button
+                variant="ghost"
+                icon="eye"
+                disabled={!titulo.trim() && !localUrl}
+                onClick={() => preview(draft(), localUrl)}
+              >
+                Pré-visualizar
+              </Button>
+            </div>
+          </form>
+          {notice && (
+            <Note tone="glow" write>
+              <span role="status">{notice}</span>
+            </Note>
+          )}
+          {error && <p className="form-error">{error}</p>}
+        </Card>
       </div>
     </>
   );
@@ -262,46 +267,53 @@ function HandoutRow({
   }, [h.imagem]);
 
   return (
-    <li className="handout-row-wrap" aria-label={h.titulo}>
+    <li className={`handout-row-wrap ${h.sent_at ? '' : 'is-draft'}`} aria-label={h.titulo}>
       <div className="handout-row">
-        <div className="handout-thumb">{thumb ? <img src={thumb} alt="" /> : null}</div>
+        {thumb && (
+          <div className="handout-thumb">
+            <img src={thumb} alt="" />
+          </div>
+        )}
         <div className="handout-row-text">
           <strong>{h.titulo}</strong>
-          <span className="hint">
+          <span className="small">
             {h.sent_at
               ? `Enviado ${time(h.sent_at)} para ${recipientsLabel(h.destinatarios, players)}`
               : 'Rascunho'}
           </span>
         </div>
-        <div className="row-wrap">
-          <button
-            type="button"
-            className="btn btn-sm"
+        <div className="handout-row-actions">
+          <Button
+            variant="secondary"
+            size="sm"
             aria-expanded={choosing}
             onClick={() => setChoosing((c) => !c)}
           >
             {h.sent_at ? 'Reenviar' : 'Enviar'}
-          </button>
-          <button type="button" className="btn-ghost btn-xs" onClick={onPreview}>
-            Pré-visualizar
-          </button>
-          <button
-            type="button"
-            className="btn-ghost btn-xs danger"
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="eye"
+            aria-label={`Ver ${h.titulo} como os jogadores`}
+            title="Pré-visualizar"
+            onClick={onPreview}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="trash"
             aria-label={`Apagar ${h.titulo}`}
             onClick={onDelete}
-          >
-            Apagar
-          </button>
+          />
         </div>
       </div>
       {choosing && (
         <div className="handout-resend">
           <RecipientPicker players={players} value={to} onChange={setTo} />
-          <div className="row-wrap">
-            <button
-              type="button"
-              className="btn btn-sm"
+          <div className="handout-actions">
+            <Button
+              size="sm"
               disabled={to !== null && to.length === 0}
               onClick={() => {
                 onSend(to);
@@ -309,10 +321,10 @@ function HandoutRow({
               }}
             >
               Enviar para {recipientsLabel(to, players)}
-            </button>
-            <button type="button" className="btn-ghost btn-xs" onClick={() => setChoosing(false)}>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setChoosing(false)}>
               Cancelar
-            </button>
+            </Button>
           </div>
         </div>
       )}

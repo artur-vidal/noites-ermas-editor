@@ -117,9 +117,12 @@ export async function searchCompendium(
   return { entries: (data ?? []) as CompendiumEntry[], total: count ?? 0 };
 }
 
-export async function countCompendium(): Promise<number> {
+/** How many entries (of one category, or all). */
+export async function countCompendium(kind?: CompendiumKind): Promise<number> {
   if (!supabase) return 0;
-  const { count } = await supabase.from('compendium').select('id', { count: 'exact', head: true });
+  let query = supabase.from('compendium').select('id', { count: 'exact', head: true });
+  if (kind) query = query.eq('kind', kind);
+  const { count } = await query;
   return count ?? 0;
 }
 

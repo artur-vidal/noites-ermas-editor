@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '../../app/auth/context';
 import {
   addToTray,
@@ -18,16 +18,12 @@ import { TIER_LABELS, withModifier } from '../sheet/derived';
 import { useDice, type DiceCharacter } from './diceContext';
 import { DieFace, DieShape } from './DieFace';
 import { OutcomeBadge, RollCard, RollDice } from './RollCard';
-import { Button, Meter, useConfirm } from '../../ui';
-
-type Tab = 'personagem' | 'bandeja';
+import { Button, Field, Input, Meter, Tip, useConfirm } from '../../ui';
 
 export function DicePanel() {
   const confirm = useConfirm();
   const { open, setOpen, character, rolls, secret, setSecret, clear } = useDice();
   const isGm = useAuth().profile?.role === 'gm';
-  const [tab, setTab] = useState<Tab>('personagem');
-  const shownTab: Tab = character ? tab : 'bandeja';
 
   // On wide screens the page makes room for the panel instead of hiding under it.
   useEffect(() => {
@@ -52,7 +48,13 @@ export function DicePanel() {
       <div className="dice-scrim" aria-hidden="true" />
       <aside className="dice-panel" aria-label="Dados">
         <header className="dice-panel-head">
-          <h2 className="title dice-panel-title">Dados</h2>
+          <h2 className="title dice-panel-title">
+            Dados
+            <Tip label="Ajuda: como rolar">
+              Escolha uma rolagem e role. Todos na mesa veem o resultado, a menos que a rolagem seja
+              secreta.
+            </Tip>
+          </h2>
           <Button
             variant="ghost"
             icon="close"
@@ -63,28 +65,7 @@ export function DicePanel() {
 
         <RollStage />
 
-        <div className="dice-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={shownTab === 'personagem'}
-            disabled={!character}
-            title={character ? undefined : 'Abra uma ficha para rolar pelo personagem'}
-            onClick={() => setTab('personagem')}
-          >
-            {character ? character.name : 'Personagem'}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={shownTab === 'bandeja'}
-            onClick={() => setTab('bandeja')}
-          >
-            Bandeja
-          </button>
-        </div>
-
-        {shownTab === 'personagem' && character ? <CharacterRolls c={character} /> : <TrayRolls />}
+        {character ? <CharacterRolls c={character} custom={<TrayRolls />} /> : <TrayRolls />}
 
         <label className="dice-secret">
           <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} />
@@ -93,7 +74,7 @@ export function DicePanel() {
 
         <section className="dice-log" aria-label="Histórico de rolagens">
           <div className="dice-log-head">
-            <h3 className="sub">Histórico da mesa</h3>
+            <h3 className="eyebrow dice-eyebrow">Rolagens da mesa</h3>
             {isGm && rolls.length > 0 && (
               <button
                 type="button"
@@ -168,13 +149,7 @@ function RollStage() {
       </div>
     );
   }
-  if (!stage.row) {
-    return (
-      <div className="roll-stage is-empty">
-        <p className="hint">Escolha os dados e role. Todos na mesa veem o resultado.</p>
-      </div>
-    );
-  }
+  if (!stage.row) return null;
   const row = stage.row;
   return (
     <div className="roll-stage" aria-live="polite">
@@ -235,7 +210,7 @@ function Stepper({
 
 const signed = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0');
 
-function CharacterRolls({ c }: { c: DiceCharacter }) {
+function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) {
   const { roll, stage } = useDice();
   const busy = stage.pending !== null;
   const d = c.derived;
@@ -289,22 +264,12 @@ function CharacterRolls({ c }: { c: DiceCharacter }) {
 
   return (
     <div className="dice-section-list">
-      <div className="dice-luck">
-        <Meter
-          label="Sorte"
-          tone="ember"
-          value={luck}
-          max={Math.max(1, luck, d.attr.SOR.total)}
-          compact
-        />
-      </div>
-
       <section className="dice-section">
-        <h3 className="sub">Combate</h3>
+        <h3 className="eyebrow dice-eyebrow">Rolagens de {c.name}</h3>
         <div className="dice-quick">
           <button
             type="button"
-            className="dice-quick-btn"
+            className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn"
             disabled={busy || d.acerto.blocked}
             onClick={() => void pool('acerto')}
           >
@@ -316,7 +281,7 @@ function CharacterRolls({ c }: { c: DiceCharacter }) {
           </button>
           <button
             type="button"
-            className="dice-quick-btn"
+            className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn"
             disabled={busy || d.esquiva.blocked}
             title={d.esquiva.blocked ? 'Uma condição impede a esquiva' : undefined}
             onClick={() => void pool('esquiva')}
@@ -326,7 +291,7 @@ function CharacterRolls({ c }: { c: DiceCharacter }) {
           </button>
           <button
             type="button"
-            className="dice-quick-btn"
+            className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn"
             disabled={busy}
             onClick={() =>
               void roll({
@@ -344,7 +309,7 @@ function CharacterRolls({ c }: { c: DiceCharacter }) {
         {d.danoArma && (
           <button
             type="button"
-            className="dice-quick-btn dice-wide"
+            className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn dice-wide"
             disabled={busy}
             onClick={() =>
               void roll({
@@ -375,15 +340,27 @@ function CharacterRolls({ c }: { c: DiceCharacter }) {
             max={luck}
             onChange={setCombatLuck}
           />
+          <Tip label="Ajuda: categoria e cargas">
+            Magias com HDC +X: ajuste a categoria antes de rolar. Depois de rolar, ainda dá para
+            gastar Cargas no histórico.
+          </Tip>
         </div>
-        <p className="hint">
-          Magias com HDC +X: ajuste a categoria antes de rolar. Depois de rolar, ainda dá para
-          gastar Cargas no histórico.
-        </p>
       </section>
 
+      {custom}
+
+      <div className="dice-luck">
+        <Meter
+          label="Sorte"
+          tone="ember"
+          value={luck}
+          max={Math.max(1, luck, d.attr.SOR.total)}
+          compact
+        />
+      </div>
+
       <section className="dice-section">
-        <h3 className="sub">Acerto crítico</h3>
+        <h3 className="eyebrow dice-eyebrow">Acerto crítico</h3>
         <div className="dice-options">
           <Stepper
             label="Margem de Crítico"
@@ -424,7 +401,7 @@ function CharacterRolls({ c }: { c: DiceCharacter }) {
       </section>
 
       <section className="dice-section">
-        <h3 className="sub">Teste de habilidade</h3>
+        <h3 className="eyebrow dice-eyebrow">Teste de habilidade</h3>
         <label className="label">
           Habilidade
           <select className="input" value={skill} onChange={(e) => setSkill(e.target.value)}>
@@ -524,8 +501,33 @@ function TrayRolls() {
     });
   }
 
+  const shown = expr.trim() ? expr.trim() : formatTerms(tray, modifier);
   return (
-    <div className="dice-section-list">
+    <section className="dice-section dice-custom" aria-label="Fórmula e bandeja">
+      <div className="dice-custom-row">
+        <Field
+          label="Rolagem personalizada"
+          hint={
+            character
+              ? 'Escreva como 2d6 + 3 ou FORd10 + 2. Ou monte tocando nos dados abaixo.'
+              : 'Escreva como 2d6 + 3. Ou monte tocando nos dados abaixo.'
+          }
+          className="dice-custom-field"
+        >
+          <Input
+            placeholder="2d6 + 3"
+            value={expr}
+            onChange={(e) => setExpr(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void go();
+            }}
+          />
+        </Field>
+        <Button icon="dice" disabled={busy} aria-label={`Rolar ${shown}`} onClick={() => void go()}>
+          Rolar
+        </Button>
+      </div>
+
       <div className="dice-tray-buttons" aria-label="Adicionar dado">
         {TRAY_SIDES.map((s) => (
           <button
@@ -544,11 +546,9 @@ function TrayRolls() {
         ))}
       </div>
 
-      <div className="dice-tray" aria-live="polite">
-        {tray.length === 0 ? (
-          <span className="hint">Toque nos dados para montar a rolagem.</span>
-        ) : (
-          tray.map((t) => (
+      {(tray.length > 0 || modifier !== 0) && (
+        <div className="dice-tray" aria-live="polite">
+          {tray.map((t) => (
             <span key={t.sides} className="dice-tray-chip">
               <button
                 type="button"
@@ -561,9 +561,9 @@ function TrayRolls() {
                 {t.n}d{t.sides}
               </span>
             </span>
-          ))
-        )}
-      </div>
+          ))}
+        </div>
+      )}
 
       <div className="dice-options">
         <Stepper
@@ -574,9 +574,9 @@ function TrayRolls() {
           onChange={setModifier}
           format={signed}
         />
-        <button
-          type="button"
-          className="btn-ghost"
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => {
             setTray([]);
             setModifier(0);
@@ -585,35 +585,18 @@ function TrayRolls() {
           }}
         >
           Limpar
-        </button>
+        </Button>
       </div>
 
-      <label className="label">
-        Ou digite a fórmula
-        <input
-          className="input"
-          placeholder={character ? 'Ex.: FORd10 + 2, 2d6 + 3' : 'Ex.: 2d6 + 3'}
-          value={expr}
-          onChange={(e) => setExpr(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') void go();
-          }}
-        />
-      </label>
-      <label className="label">
-        Para quê? (opcional)
-        <input
-          className="input"
+      <Field label="Para quê? (opcional)">
+        <Input
           maxLength={120}
           placeholder="Ex.: dano de Agi"
           value={label}
           onChange={(e) => setLabel(e.target.value)}
         />
-      </label>
+      </Field>
       {error && <p className="form-error">{error}</p>}
-      <button type="button" className="btn dice-wide" disabled={busy} onClick={() => void go()}>
-        Rolar {expr.trim() ? expr.trim() : formatTerms(tray, modifier)}
-      </button>
-    </div>
+    </section>
   );
 }

@@ -87,7 +87,7 @@ test('free tray roll and a GM secret roll', async ({ browser }) => {
   await ana.getByRole('button', { name: 'Dados', exact: true }).click();
   await expect(log(ana).getByText('Nenhuma rolagem ainda.')).toBeVisible();
   await panel.getByRole('checkbox', { name: /secreta/ }).uncheck();
-  await panel.getByLabel('Ou digite a fórmula').fill('3d6+2');
+  await panel.getByLabel('Rolagem personalizada').fill('3d6+2');
   await panel.getByRole('button', { name: 'Rolar 3d6+2' }).click();
   await expect(log(ana).getByRole('listitem')).toHaveCount(1);
   await expect(log(ana).getByRole('listitem').first()).toContainText('3d6+2');

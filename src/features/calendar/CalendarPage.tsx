@@ -1,4 +1,4 @@
-import { Icon } from '../../ui';
+import { Button, Card, Icon } from '../../ui';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { supabase } from '../../lib/supabase';
@@ -34,10 +34,12 @@ const COLOR_LABEL: Record<MarkColor, string> = {
   roxo: 'Roxo',
 };
 
+const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
 /** The in-game calendar. Everyone: today and marked days. GM: marks, today, private notes. */
 export function CalendarPage() {
   const isGm = useAuth().profile?.role === 'gm';
-  const { state, marks } = useCalendar();
+  const { state, marks, patchState } = useCalendar();
   const start = state?.hoje ? parts(state.hoje) : CAMPAIGN_START;
   const [view, setView] = useState<{ y: number; m: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -48,118 +50,170 @@ export function CalendarPage() {
   const byDay = new Map<string, CalendarMark[]>();
   for (const m of marks) byDay.set(m.dia, [...(byDay.get(m.dia) ?? []), m]);
 
+  const now = state ? PERIODS.findIndex((p) => p.key === state.periodo) : -1;
+
+  async function saveState(change: { hoje?: string | null; periodo?: Period }) {
+    patchState(change);
+    await supabase?.from('calendar_state').update(change).eq('id', 1);
+  }
+
   return (
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow page-eyebrow">
-            {state?.hoje
-              ? `Hoje no jogo: ${longDate(state.hoje)} · ${periodLabel(state.periodo)}`
-              : 'O mestre ainda não definiu o dia atual'}
-          </p>
-          <h1 className="page-title">Calendário</h1>
-        </div>
-      </header>
-
-      {isGm && <TodayControls />}
-
-      <div className="cal-layout">
-        <section className="card cal-month" aria-label="Mês">
-          <div className="cal-nav">
-            <button
-              type="button"
-              className="btn-ghost"
+          <p className="eyebrow page-eyebrow">Calendário da campanha</p>
+          <div className="cal-month-nav">
+            <Button
+              variant="ghost"
+              icon="chevron-left"
               aria-label="Mês anterior"
               onClick={() => setView(shiftMonth(shown.y, shown.m, -1))}
-            >
-              <Icon name="chevron-left" size={18} />
-            </button>
-            <h2 className="cal-title">
-              {MONTHS[shown.m - 1]} {shown.y}
-            </h2>
-            <button
-              type="button"
-              className="btn-ghost"
+            />
+            <h1 className="page-title cal-month-title">
+              {capitalize(MONTHS[shown.m - 1] ?? '')} de {shown.y}
+            </h1>
+            <Button
+              variant="ghost"
+              icon="chevron-right"
               aria-label="Próximo mês"
               onClick={() => setView(shiftMonth(shown.y, shown.m, 1))}
-            >
-              <Icon name="chevron-right" size={18} />
-            </button>
-            {state?.hoje && (
-              <button
-                type="button"
-                className="btn-ghost btn-xs cal-today-btn"
+            />
+            {state?.hoje && (view !== null || selected !== null) && (
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => {
                   setView(null);
-                  setSelected(state.hoje);
+                  setSelected(null);
                 }}
               >
                 Ir para hoje
-              </button>
+              </Button>
             )}
           </div>
-          <table className="cal-grid">
-            <thead>
-              <tr>
-                {WEEKDAYS_SHORT.map((w) => (
-                  <th key={w} scope="col">
-                    {w}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {monthGrid(shown.y, shown.m).map((week, i) => (
-                <tr key={i}>
-                  {week.map((iso, j) =>
-                    iso ? (
-                      <td key={iso}>
-                        <button
-                          type="button"
-                          className={[
-                            'cal-day',
-                            iso === state?.hoje ? 'is-today' : '',
-                            iso === day ? 'is-selected' : '',
-                          ].join(' ')}
-                          aria-label={`${longDate(iso)}${iso === state?.hoje ? ' (hoje)' : ''}`}
-                          aria-pressed={iso === day}
-                          onClick={() => setSelected(iso)}
-                        >
+        </div>
+        {isGm && state && (
+          <div className="page-actions">
+            <Button
+              icon="moon"
+              disabled={!state.hoje}
+              onClick={() => state.hoje && void saveState(nextPeriod(state.hoje, state.periodo))}
+            >
+              Avançar período
+            </Button>
+          </div>
+        )}
+      </header>
+
+      <Card className="cal-month">
+        <table className="cal-grid" aria-label={`${MONTHS[shown.m - 1]} de ${shown.y}`}>
+          <thead>
+            <tr>
+              {WEEKDAYS_SHORT.map((w) => (
+                <th key={w} scope="col">
+                  {w}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {monthGrid(shown.y, shown.m).map((week, i) => (
+              <tr key={i}>
+                {week.map((iso, j) =>
+                  iso ? (
+                    <td key={iso}>
+                      <button
+                        type="button"
+                        className={[
+                          'cal-day',
+                          iso === state?.hoje ? 'is-today' : '',
+                          iso === day ? 'is-selected' : '',
+                        ].join(' ')}
+                        aria-label={`${longDate(iso)}${iso === state?.hoje ? ' (hoje)' : ''}`}
+                        aria-pressed={iso === day}
+                        onClick={() => setSelected(iso)}
+                      >
+                        <span className="cal-day-top">
                           <span className="cal-num">{parts(iso).d}</span>
                           {notes.has(iso) && (
                             <span className="cal-noted" title="Tem anotações">
                               <Icon name="edit" size={12} label="Tem anotações" />
                             </span>
                           )}
-                          <span className="cal-marks">
-                            {(byDay.get(iso) ?? []).map((m) => (
-                              <span
-                                key={m.id}
-                                title={m.titulo}
-                                className={`cal-mark cor-${m.cor} ${m.oculta ? 'is-hidden' : ''}`}
-                              >
-                                {m.titulo}
-                              </span>
-                            ))}
-                          </span>
-                        </button>
-                      </td>
-                    ) : (
-                      <td key={`x${j}`} />
-                    ),
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+                        </span>
+                        <span className="cal-marks">
+                          {(byDay.get(iso) ?? []).map((m) => (
+                            <span
+                              key={m.id}
+                              className={`cal-mark cor-${m.cor} ${m.oculta ? 'is-hidden' : ''}`}
+                            >
+                              {m.titulo}
+                            </span>
+                          ))}
+                        </span>
+                      </button>
+                    </td>
+                  ) : (
+                    <td key={`x${j}`} />
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
 
-        <DayPanel
-          day={day}
-          marks={byDay.get(day) ?? []}
-          isGm={isGm}
-          onNotesChanged={notes.refresh}
-        />
+      <div className="cal-below">
+        {state && (
+          <Card
+            tone="lit"
+            eyebrow="Hoje na campanha"
+            title={state.hoje ? longDate(state.hoje) : 'Sem dia definido'}
+            className="cal-today"
+          >
+            <ol className="cal-periods" aria-label="Períodos do dia">
+              {PERIODS.map((p, i) => {
+                const label = i === now ? 'agora' : i < now ? 'passou' : '';
+                return (
+                  <li
+                    key={p.key}
+                    className={i === now ? 'is-now' : i < now ? 'is-past' : ''}
+                    aria-current={i === now ? 'time' : undefined}
+                  >
+                    {isGm ? (
+                      <button
+                        type="button"
+                        className="cal-period-btn"
+                        onClick={() => void saveState({ periodo: p.key })}
+                      >
+                        <span>{p.label}</span>
+                        <span className="small">{label}</span>
+                      </button>
+                    ) : (
+                      <>
+                        <span>{p.label}</span>
+                        <span className="small">{label}</span>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </Card>
+        )}
+
+        <DayPanel day={day} marks={byDay.get(day) ?? []} isGm={isGm} />
+
+        {isGm && (
+          <Card
+            tone="sunken"
+            eyebrow={longDate(day)}
+            title="Notas do mestre"
+            className="cal-notes-card"
+          >
+            <DayNotes key={day} day={day} onChanged={notes.refresh} />
+          </Card>
+        )}
       </div>
     </>
   );
@@ -187,88 +241,7 @@ function useMonthNotes(isGm: boolean, y: number, m: number) {
   return { has: (d: string) => days.has(d), refresh: () => setTick((t) => t + 1) };
 }
 
-function TodayControls() {
-  const { state, patchState } = useCalendar();
-  const [date, setDate] = useState('');
-  if (!state) return null;
-
-  async function save(change: { hoje?: string | null; periodo?: Period }) {
-    patchState(change);
-    await supabase?.from('calendar_state').update(change).eq('id', 1);
-  }
-
-  const now = PERIODS.findIndex((p) => p.key === state.periodo);
-  return (
-    <section className="card cal-controls" aria-label="Dia atual">
-      <div className="cal-today-head">
-        <p className="eyebrow cal-today-eyebrow">Hoje na campanha</p>
-        <h2 className="card-title">{state.hoje ? longDate(state.hoje) : 'Sem dia definido'}</h2>
-      </div>
-      <ol className="cal-periods" aria-label="Períodos do dia">
-        {PERIODS.map((p, i) => (
-          <li
-            key={p.key}
-            className={i === now ? 'is-now' : i < now ? 'is-past' : ''}
-            aria-current={i === now ? 'time' : undefined}
-          >
-            <span>{p.label}</span>
-            <span className="small">{i === now ? 'agora' : i < now ? 'passou' : ''}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="cal-today-form">
-        <label className="label">
-          Dia atual
-          <input
-            className="input"
-            type="date"
-            value={date || state.hoje || ''}
-            onChange={(e) => setDate(e.target.value)}
-            onBlur={() => {
-              if (date && date !== state.hoje) void save({ hoje: date });
-              setDate('');
-            }}
-          />
-        </label>
-        <label className="label">
-          Período
-          <select
-            className="input"
-            value={state.periodo}
-            onChange={(e) => void save({ periodo: e.target.value as Period })}
-          >
-            {PERIODS.map((p) => (
-              <option key={p.key} value={p.key}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className="btn"
-          disabled={!state.hoje}
-          onClick={() => state.hoje && void save(nextPeriod(state.hoje, state.periodo))}
-        >
-          <Icon name="moon" size={18} />
-          Avançar período
-        </button>
-      </div>
-    </section>
-  );
-}
-
-function DayPanel({
-  day,
-  marks,
-  isGm,
-  onNotesChanged,
-}: {
-  day: string;
-  marks: CalendarMark[];
-  isGm: boolean;
-  onNotesChanged: () => void;
-}) {
+function DayPanel({ day, marks, isGm }: { day: string; marks: CalendarMark[]; isGm: boolean }) {
   const confirm = useConfirm();
   const { state, patchState, patchMarks } = useCalendar();
   const isToday = state?.hoje === day;
@@ -292,26 +265,29 @@ function DayPanel({
   }
 
   return (
-    <section className="card cal-day-panel" aria-label="Dia selecionado">
-      <div>
-        <h2 className="card-title cal-day-title">{longDate(day)}</h2>
-        {isToday && state && <span className="badge">Hoje · {periodLabel(state.periodo)}</span>}
-        {isGm && !isToday && (
-          <button
-            type="button"
-            className="btn-ghost btn-xs"
+    <Card
+      aria-label="Dia selecionado"
+      className="cal-day-panel"
+      eyebrow={isToday && state ? `Hoje · ${periodLabel(state.periodo)}` : 'Dia escolhido'}
+      title={longDate(day)}
+      actions={
+        isGm &&
+        !isToday && (
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={async () => {
               patchState({ hoje: day });
               await supabase?.from('calendar_state').update({ hoje: day }).eq('id', 1);
             }}
           >
             Marcar como hoje
-          </button>
-        )}
-      </div>
-
+          </Button>
+        )
+      }
+    >
       {marks.length === 0 ? (
-        <p className="hint">Nada marcado neste dia.</p>
+        <p className="small cal-empty">Nada marcado neste dia.</p>
       ) : (
         <ul className="plain-list cal-mark-list">
           {marks.map((m) => (
@@ -346,8 +322,7 @@ function DayPanel({
       )}
 
       {isGm && <MarkForm day={day} />}
-      {isGm && <DayNotes key={day} day={day} onChanged={onNotesChanged} />}
-    </section>
+    </Card>
   );
 }
 
@@ -486,8 +461,7 @@ function DayNotes({ day, onChanged }: { day: string; onChanged: () => void }) {
   return (
     <section className="cal-notes" aria-label="Anotações do mestre">
       <div className="cal-notes-head">
-        <h3 className="sub">Anotações do mestre</h3>
-        <span className="hint" role="status">
+        <span className="small" role="status">
           {texts === null
             ? 'Carregando…'
             : status === 'saving'

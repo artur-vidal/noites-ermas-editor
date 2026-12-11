@@ -5,9 +5,10 @@ import { listsApi, useGameLists, useListRows, useSetHidden } from '../campaign/g
 import { slugKey, type ListItemRow } from '../campaign/gameLists';
 import { ElementIcon } from '../sheet/ElementIcon';
 import type { ElementIconKey } from '../sheet/elements';
+import { ClassArticle } from '../campaign/ClassDescriptionPage';
 import '../sheet/sheet.css';
 import './lists.css';
-import { Card, Tabs, Tip, useConfirm } from '../../ui';
+import { Button, Card, Stamp, Tabs, Tip, useConfirm } from '../../ui';
 
 type Kind = ListItemRow['kind'];
 const KINDS: { kind: Kind; label: string }[] = [
@@ -37,7 +38,8 @@ const ATTRS = ['FOR', 'TEC', 'VIT', 'MAG', 'AGI', 'SOR'] as const;
 
 /** GM: the book lists plus the table's own entries; hide book items, add/edit/remove custom ones. */
 export function ListsPage() {
-  const [kind, setKind] = useState<Kind>('status');
+  const [kind, setKind] = useState<Kind>('classe');
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<ListItemRow | null>(null);
 
@@ -62,6 +64,20 @@ export function ListsPage() {
             </Tip>
           </h1>
         </div>
+        {kind === 'classe' && (
+          <div className="page-actions">
+            <Button
+              variant="secondary"
+              icon="plus"
+              onClick={() => {
+                setEditing(null);
+                setCreating(true);
+              }}
+            >
+              Nova classe
+            </Button>
+          </div>
+        )}
       </header>
       {error && (
         <p className="form-error" role="alert">
@@ -75,24 +91,49 @@ export function ListsPage() {
           onChange={(k) => {
             setKind(k as Kind);
             setEditing(null);
+            setCreating(false);
           }}
           label="Listas"
         >
           <Card className="lists-panel">
-            <div className="cols">
-              <div className="col col-main">
-                <ListTable kind={kind} run={run} onEdit={setEditing} />
+            {kind === 'classe' ? (
+              <ClassBrowser
+                run={run}
+                form={
+                  creating || editing ? (
+                    <ItemForm
+                      key={`classe-${editing?.id ?? 'new'}`}
+                      kind="classe"
+                      editing={editing}
+                      run={run}
+                      onDone={() => {
+                        setEditing(null);
+                        setCreating(false);
+                      }}
+                    />
+                  ) : null
+                }
+                onEdit={(row) => {
+                  setCreating(false);
+                  setEditing(row);
+                }}
+              />
+            ) : (
+              <div className="cols">
+                <div className="col col-main">
+                  <ListTable kind={kind} run={run} onEdit={setEditing} />
+                </div>
+                <div className="col col-side">
+                  <ItemForm
+                    key={`${kind}-${editing?.id ?? 'new'}`}
+                    kind={kind}
+                    editing={editing}
+                    run={run}
+                    onDone={() => setEditing(null)}
+                  />
+                </div>
               </div>
-              <div className="col col-side">
-                <ItemForm
-                  key={`${kind}-${editing?.id ?? 'new'}`}
-                  kind={kind}
-                  editing={editing}
-                  run={run}
-                  onDone={() => setEditing(null)}
-                />
-              </div>
-            </div>
+            )}
           </Card>
         </Tabs>
       </div>
@@ -102,6 +143,109 @@ export function ListsPage() {
 
 function SourceBadge({ source }: { source: 'livro' | 'mesa' }) {
   return <span className={`src-badge ${source}`}>{source === 'livro' ? 'Livro' : 'Mesa'}</span>;
+}
+
+/** Listas → Classes: the classes on the left, the open one to read beside them. */
+function ClassBrowser({
+  run,
+  form,
+  onEdit,
+}: {
+  run: (fn: () => Promise<void>) => void;
+  form: React.ReactNode;
+  onEdit: (row: ListItemRow) => void;
+}) {
+  const confirm = useConfirm();
+  const lists = useGameLists();
+  const rows = useListRows();
+  const setHidden = useSetHidden();
+  const classes = lists.all.classes;
+  const [open, setOpen] = useState<string | null>(null);
+  const current = classes.find((c) => c.key === open) ?? classes[0];
+  const row = current
+    ? rows.find((r) => r.kind === 'classe' && r.key === current.key && r.custom)
+    : undefined;
+
+  return (
+    <div className="cls-browse">
+      <nav className="cls-list" aria-label="Classes">
+        {classes.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className={`cls-list-item ${c.key === current?.key && !form ? 'is-open' : ''} ${c.hidden ? 'is-hidden' : ''}`}
+            aria-current={c.key === current?.key && !form ? 'true' : undefined}
+            onClick={() => setOpen(c.key)}
+          >
+            <span className="cls-list-text">
+              <span className="body-strong">{c.name}</span>
+              <span className="small">
+                {c.maxPersonas === null
+                  ? 'sem limite'
+                  : `até ${c.maxPersonas} Persona${c.maxPersonas === 1 ? '' : 's'}`}
+                {c.hidden ? ' · escondida' : ''}
+              </span>
+            </span>
+            {c.source === 'mesa' && <Stamp tone="tide">Mesa</Stamp>}
+          </button>
+        ))}
+      </nav>
+      <div className="cls-main">
+        {form ??
+          (current && (
+            <ClassArticle
+              key={current.key}
+              classKey={current.key}
+              actions={
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      run(() =>
+                        setHidden(
+                          'classe',
+                          current.key,
+                          current.source === 'mesa',
+                          !current.hidden,
+                        ),
+                      )
+                    }
+                  >
+                    {current.hidden ? 'Mostrar' : 'Esconder'}
+                  </Button>
+                  {row && (
+                    <>
+                      <Button variant="ghost" size="sm" onClick={() => onEdit(row)}>
+                        Nome e Personas
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon="trash"
+                        aria-label={`Apagar ${current.name}`}
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: `Apagar "${current.name}"?`,
+                              body: 'Fichas que usam continuam com o nome.',
+                              tone: 'danger',
+                              confirmLabel: 'Apagar',
+                            })
+                          ) {
+                            run(() => listsApi.removeCustom(row.id));
+                          }
+                        }}
+                      />
+                    </>
+                  )}
+                </>
+              }
+            />
+          ))}
+      </div>
+    </div>
+  );
 }
 
 function ListTable({

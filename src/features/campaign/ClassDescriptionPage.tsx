@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { useAuth } from '../../app/auth/context';
 import { classDef, RESET_LABEL, usesMax } from '../../rules/classes';
@@ -8,45 +8,68 @@ import { classDescription, type ClassDescription } from './classDescription';
 import './classDescription.css';
 
 /**
- * The long reading page of a class (Listas → Classes, and "Ver descrição" from a sheet).
- * The book text is data typed in the app by the GM, never part of the code.
+ * The long reading page of a class ("Ver descrição" from a sheet). Listas → Classes shows the
+ * same article beside the list. The book text is data typed in the app by the GM, never code.
  */
 export function ClassDescriptionPage() {
   const { key = '' } = useParams();
+  return (
+    <Card>
+      <ClassArticle classKey={key} asPage />
+    </Card>
+  );
+}
+
+/** One class: heading, the reading column and what the sheet does for it; the GM edits. */
+export function ClassArticle({
+  classKey,
+  asPage = false,
+  actions,
+}: {
+  classKey: string;
+  /** The page's main heading (h1) instead of a section heading. */
+  asPage?: boolean;
+  /** More GM buttons beside "Editar" (Listas: hide, remove…). */
+  actions?: ReactNode;
+}) {
   const isGm = useAuth().profile?.role === 'gm';
   const lists = useGameLists();
   const rows = useListRows();
-  const entry = lists.all.classes.find((c) => c.key === key);
-  const row = rows.find((r) => r.kind === 'classe' && r.key === key);
+  const entry = lists.all.classes.find((c) => c.key === classKey);
+  const row = rows.find((r) => r.kind === 'classe' && r.key === classKey);
   const desc = classDescription(row?.data);
   const def = entry ? classDef(entry.name) : null;
   const [editing, setEditing] = useState(false);
+  const Heading = asPage ? 'h1' : 'h2';
 
   if (!entry) {
     return (
-      <Card>
-        <EmptyState icon="compendium" title="Essa classe não está nas listas.">
-          <Link to="/">Voltar ao início</Link>
-        </EmptyState>
-      </Card>
+      <EmptyState icon="compendium" title="Essa classe não está nas listas.">
+        <Link to="/">Voltar ao início</Link>
+      </EmptyState>
     );
   }
 
   const empty = !desc.frase && !desc.descricao && desc.secoes.length === 0;
+  const personas = entry.maxPersonas === null ? 'sem limite' : `até ${entry.maxPersonas}`;
 
   return (
-    <>
-      <header className="page-head">
-        <div>
-          <p className="eyebrow page-eyebrow">
+    <article className="cd-article" aria-labelledby={`cd-${entry.key}`}>
+      <header className="cd-head">
+        <div className="cd-head-titles">
+          <p className="eyebrow cd-eyebrow">
             {entry.source === 'livro' ? 'Classe do livro' : 'Classe da mesa'}
+            {entry.hidden ? ' · escondida' : ''}
           </p>
-          <h1 className="page-title">{entry.name}</h1>
+          <Heading id={`cd-${entry.key}`} className="page-title cd-name">
+            {entry.name}
+          </Heading>
         </div>
         {isGm && !editing && (
-          <div className="page-actions">
-            <Button variant="secondary" icon="edit" onClick={() => setEditing(true)}>
-              Editar descrição
+          <div className="cd-head-actions">
+            {actions}
+            <Button variant="secondary" size="sm" icon="edit" onClick={() => setEditing(true)}>
+              Editar
             </Button>
           </div>
         )}
@@ -63,39 +86,43 @@ export function ClassDescriptionPage() {
           onClose={() => setEditing(false)}
         />
       ) : (
-        <Card>
-          <div className="cd-layout">
-            <article className="cd-read">
-              {desc.frase && (
-                <blockquote className="lore-quote cd-quote">“{desc.frase}”</blockquote>
-              )}
-              {desc.descricao && (
-                <section className="cd-section">
-                  <h2 className="heading">Descrição</h2>
-                  {paragraphs(desc.descricao)}
-                </section>
-              )}
-              {desc.secoes.map((s, i) => (
-                <section key={i} className="cd-section">
-                  {s.titulo && <h2 className="heading">{s.titulo}</h2>}
-                  {paragraphs(s.texto)}
-                </section>
-              ))}
-              {empty && (
-                <EmptyState icon="compendium" title="Sem descrição ainda.">
-                  {isGm
-                    ? 'Escreva o texto da classe em “Editar descrição”.'
-                    : 'O mestre ainda não escreveu a descrição desta classe.'}
-                </EmptyState>
-              )}
-            </article>
+        <div className="cd-layout">
+          <div className="cd-read">
+            {desc.frase && <blockquote className="lore-quote cd-quote">“{desc.frase}”</blockquote>}
+            {desc.descricao && (
+              <section className="cd-section">
+                <h3 className="cd-h">Descrição</h3>
+                {paragraphs(desc.descricao)}
+              </section>
+            )}
+            {desc.secoes.map((s, i) => (
+              <section key={i} className="cd-section">
+                {s.titulo && <h3 className="cd-h">{s.titulo}</h3>}
+                {paragraphs(s.texto)}
+              </section>
+            ))}
+            {empty && (
+              <EmptyState icon="compendium" title="Sem descrição ainda.">
+                {isGm
+                  ? 'Escreva o texto da classe em “Editar”.'
+                  : 'O mestre ainda não escreveu a descrição desta classe.'}
+              </EmptyState>
+            )}
+          </div>
 
+          <aside className="cd-side" aria-label="Na ficha">
+            <dl className="cd-facts">
+              <div className="cd-fact">
+                <dt>Personas</dt>
+                <dd>{personas}</dd>
+              </div>
+            </dl>
             {def && (def.info.length > 0 || def.uses.length > 0) && (
-              <aside className="cd-side" aria-label="Na ficha">
-                <h2 className="eyebrow cd-side-title">Na ficha</h2>
+              <>
+                <h3 className="eyebrow cd-side-title">Na ficha</h3>
                 {def.uses.map((u) => (
                   <div key={u.id} className="cd-power">
-                    <h3>{u.nome}</h3>
+                    <h4>{u.nome}</h4>
                     <Note>
                       {usesMax(u, 1)}× {RESET_LABEL[u.reset]}
                     </Note>
@@ -104,16 +131,16 @@ export function ClassDescriptionPage() {
                 ))}
                 {def.info.map((p) => (
                   <div key={p.nome} className="cd-power">
-                    <h3>{p.nome}</h3>
+                    <h4>{p.nome}</h4>
                     <p className="small">{p.resumo}</p>
                   </div>
                 ))}
-              </aside>
+              </>
             )}
-          </div>
-        </Card>
+          </aside>
+        </div>
       )}
-    </>
+    </article>
   );
 }
 
@@ -172,7 +199,7 @@ function DescriptionEditor({
   }
 
   return (
-    <Card title={`Descrição: ${name}`} tone="lit">
+    <div className="cd-editor" aria-label={`Descrição: ${name}`}>
       <Field
         label="Frase da classe"
         hint="A frase da própria classe, se o livro tiver uma. Vazia, o bloco não aparece."
@@ -235,6 +262,6 @@ function DescriptionEditor({
           {error}
         </p>
       )}
-    </Card>
+    </div>
   );
 }

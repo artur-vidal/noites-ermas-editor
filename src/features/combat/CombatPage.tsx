@@ -1,4 +1,15 @@
-import { EmptyState, Icon, Loading, Tip } from '../../ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  Loading,
+  Meter,
+  Squiggle,
+  Stamp,
+  Tip,
+  type StampTone,
+} from '../../ui';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useGameLists } from '../campaign/gameListsContext';
@@ -60,7 +71,9 @@ export function CombatPage() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow page-eyebrow">Rastreador de combate</p>
+          <p className="eyebrow page-eyebrow">
+            {state.active ? `Combate · ${phase}` : 'Rastreador de combate'}
+          </p>
           <h1 className="page-title cbt-title">
             Combate
             <Tip label="Ajuda: o que os jogadores veem">
@@ -137,7 +150,7 @@ export function CombatPage() {
               )}
             </section>
           ) : (
-            <section className="card combat-controls cbt-turn">
+            <section className="vg-card vg-card-lit combat-controls cbt-turn" aria-label="Turno">
               {state.round === 0 ? (
                 <>
                   <p>
@@ -166,10 +179,16 @@ export function CombatPage() {
                 </>
               ) : (
                 <>
-                  <p className="eyebrow cbt-turn-eyebrow">Agora · {phase}</p>
-                  <p className="combat-now">
-                    Vez de <strong>{current?.name ?? '—'}</strong>
-                  </p>
+                  <header className="vg-card-head">
+                    <div className="vg-card-titles">
+                      <p className="vg-card-eyebrow">Agora · {phase}</p>
+                      <h2 className="vg-card-title">
+                        <span>Turno de {current?.name ?? '—'}</span>
+                        <Squiggle />
+                      </h2>
+                    </div>
+                  </header>
+                  {current && <p className="small cbt-turn-sum">{turnSummary(current, actions)}</p>}
                   <div className="row-wrap">
                     <button
                       type="button"
@@ -231,6 +250,14 @@ export function CombatPage() {
                 </button>
               </div>
             </section>
+          )}
+
+          {state.active && current?.kind === 'npc' && (
+            <EnemyCard
+              entry={current}
+              onRoll={() => openDice(true)}
+              onRemove={() => void actions.remove(current.id)}
+            />
           )}
 
           <EnemyForm busy={busy} onAdd={(e) => void run(() => actions.addEnemies(e))} />
@@ -300,6 +327,104 @@ export function CombatPage() {
         </div>
       </div>
     </>
+  );
+}
+
+/** One line under "Turno de X": who they are and what they roll. */
+function turnSummary(e: CombatEntry, actions: Actions): string {
+  if (e.kind === 'npc') {
+    return [
+      'Inimigo',
+      e.data.nivel ? `Nv. ${e.data.nivel}` : '',
+      `AGI ${e.agi}`,
+      e.hp_max !== null ? `PV ${e.hp ?? e.hp_max}/${e.hp_max}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  const row = actions.rowOf(e.character_id);
+  if (!row) return '';
+  const sheet = normalizeSheet(row.data);
+  const active = derive(sheet, []).activePersonaIndex;
+  const persona = active !== null ? sheet.personas[active]?.nome : undefined;
+  return [sheet.ficha.identidade.classe, persona && `Persona ativa: ${persona}`]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+const RES_TONE: Record<string, StampTone> = {
+  Fraco: 'blood',
+  Absorve: 'ember',
+  Resiste: 'tide',
+  Anula: 'tide',
+  Reflete: 'tide',
+};
+
+/** The enemy whose turn it is, at hand: HP, interactions, attributes, skills. */
+function EnemyCard({
+  entry,
+  onRoll,
+  onRemove,
+}: {
+  entry: CombatEntry;
+  onRoll: () => void;
+  onRemove: () => void;
+}) {
+  const s = entry.data.ficha;
+  const hp = entry.hp ?? entry.hp_max ?? 0;
+  const res = Object.entries(s?.resistencias ?? {}).filter(([, v]) => v);
+  return (
+    <Card
+      className="cbt-enemy"
+      aria-label={`Inimigo da vez: ${entry.name}`}
+      eyebrow={s ? 'Inimigo · do compêndio' : 'Inimigo'}
+      title={entry.name}
+      actions={
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="trash"
+          aria-label={`Tirar ${entry.name} do combate`}
+          onClick={onRemove}
+        />
+      }
+    >
+      {entry.hp_max !== null && <Meter label="PV" value={hp} max={entry.hp_max} />}
+      {res.length > 0 && (
+        <div className="cbt-enemy-res">
+          <span className="vg-field-label">resistências</span>
+          <div className="cbt-enemy-stamps">
+            {res.map(([k, v]) => (
+              <Stamp key={k} tone={RES_TONE[v] ?? 'neutral'}>
+                {v}: {RES_LABEL[k] ?? k}
+              </Stamp>
+            ))}
+          </div>
+        </div>
+      )}
+      {s && Object.keys(s.atributos).length > 0 && (
+        <p className="data cbt-enemy-attrs">
+          {Object.entries(s.atributos)
+            .map(([k, v]) => `${k} ${v}`)
+            .join(' · ')}
+        </p>
+      )}
+      {s && s.habilidades.length > 0 && (
+        <ul className="plain-list cbt-enemy-skills">
+          {s.habilidades.map((h) => (
+            <li key={h.nome}>
+              <strong>{h.nome}</strong>
+              {h.texto ? `: ${h.texto}` : ''}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div>
+        <Button variant="secondary" size="sm" icon="dice" onClick={onRoll}>
+          Rolar dano
+        </Button>
+      </div>
+    </Card>
   );
 }
 
@@ -467,9 +592,9 @@ function PcRow({
       <div className="combat-cell-main">
         <div className="combat-name">
           <Link to={`/ficha/${row.id}/combate`}>{name}</Link>
+          <Stamp tone="glow">Jogador</Stamp>
           <span className="hint">
-            {' '}
-            · AGI {d.attr.AGI.total} · RD {d.reducaoDano} · Sorte {v.cargasSorte ?? 0}
+            AGI {d.attr.AGI.total} · RD {d.reducaoDano} · Sorte {v.cargasSorte ?? 0}
           </span>
         </div>
         <HpBar value={pv} max={d.pvMax} label={`PV de ${name}`} />
@@ -585,9 +710,9 @@ function NpcRow({
       <div className="combat-cell-main">
         <div className="combat-name">
           <strong>{entry.name}</strong>
+          <Stamp tone="blood">Inimigo</Stamp>
           <span className="hint">
-            {' '}
-            · AGI {entry.agi}
+            AGI {entry.agi}
             {entry.data.nivel ? ` · Nv. ${entry.data.nivel}` : ''}
             {entry.hidden ? ' · oculto' : ''}
             {entry.defeated ? ' · derrotado' : ''}

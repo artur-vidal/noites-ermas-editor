@@ -67,3 +67,96 @@
   gap: 20px;
   align-items: start;
 }
+
+/* ----- Pass 5: the "Grupo" artboard ----- */
+.party-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 28px;
+  align-items: start;
+}
+.party-card {
+  position: relative;
+}
+.party-card .vg-card-head {
+  padding-right: 18px;
+}
+.party-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.party-presence {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--pencil-faint);
+}
+.party-presence.is-on {
+  background: var(--glow);
+  box-shadow: 0 0 8px var(--glow-halo);
+}
+.party-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  min-height: 18px;
+  margin: 0;
+}
+.party-effects .is-blood {
+  color: var(--blood);
+}
+.party-effects .is-glow {
+  color: var(--glow-ink);
+}
+.party-below {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 32px;
+  align-items: start;
+}
+.party-notes .vg-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.party-note-text {
+  margin: 0;
+  color: var(--pencil);
+  white-space: pre-wrap;
+}
+.party-roll-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.party-roll-list li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.party-roll-what {
+  color: var(--pencil);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.party-roll-total {
+  font: 600 20px var(--font-mono);
+  color: var(--ink);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

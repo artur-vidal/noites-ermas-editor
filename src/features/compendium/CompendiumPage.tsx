@@ -1,34 +1,46 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { Button, Tip } from '../../ui';
-import { countCompendium, importCompendium, parseImportFile } from './compendium';
+import {
+  countCompendium,
+  importCompendium,
+  parseImportFile,
+  type CompendiumKind,
+} from './compendium';
 import { CompendiumBrowser } from './CompendiumBrowser';
 import './compendium.css';
+
+const KINDS: CompendiumKind[] = ['magia', 'arma', 'armadura', 'acessorio', 'item', 'persona'];
 
 /** Everyone: browse the compendium. GM: import the file built from the books. */
 export function CompendiumPage() {
   const isGm = useAuth().profile?.role === 'gm';
-  const [count, setCount] = useState<number | null>(null);
+  const [counts, setCounts] = useState<Partial<Record<CompendiumKind, number>>>({});
   const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
-    void countCompendium().then(setCount);
+    let cancelled = false;
+    void Promise.all(KINDS.map((k) => countCompendium(k))).then((n) => {
+      if (!cancelled) setCounts(Object.fromEntries(KINDS.map((k, i) => [k, n[i]])));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [reloads]);
 
   return (
     <>
-      <header className="page-head">
-        <div>
-          <p className="eyebrow page-eyebrow">
-            Livro Base e Oceano das Almas{count !== null && ` · ${count} entradas`}
-          </p>
-          <h1 className="page-title">Compêndio</h1>
-        </div>
-      </header>
       <CompendiumBrowser
         key={reloads}
         layout="page"
-        kinds={['magia', 'arma', 'armadura', 'acessorio', 'item', 'persona']}
+        kinds={KINDS}
+        counts={counts}
+        heading={
+          <div>
+            <p className="eyebrow page-eyebrow">Livro Base e Oceano das Almas</p>
+            <h1 className="page-title">Compêndio</h1>
+          </div>
+        }
       />
       {isGm && <ImportCard onDone={() => setReloads((n) => n + 1)} />}
     </>

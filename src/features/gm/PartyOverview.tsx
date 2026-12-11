@@ -1,21 +1,21 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { PageSkeleton } from '../../app/Shell';
 import { rollTitle } from '../../rules/dice';
-import { Card, EmptyState, Icon, Meter } from '../../ui';
-import { longDate, periodLabel } from '../calendar/calendar';
+import { Card, EmptyState, Icon, Meter, Squiggle } from '../../ui';
+import { supabase } from '../../lib/supabase';
+import { blockOf, longDate, periodLabel } from '../calendar/calendar';
 import { useCalendar } from '../calendar/calendarContext';
 import { useDice } from '../dice/diceContext';
 import { describePath, useOnline } from '../../app/presence';
 import { useGameLists } from '../campaign/gameListsContext';
 import { derive } from '../sheet/derived';
-import { ElementIcon } from '../sheet/ElementIcon';
-import { TYPE_ICONS } from '../sheet/elements';
-import { useSheetImageUrl } from '../sheet/images';
 import { normalizeSheet } from '../sheet/schema';
 import { useParty, type PartyProfile, type PartyRow } from './useParty';
 import '../sheet/sheet.css';
 import './party.css';
+
+const shortWeekday = (iso: string) => longDate(iso).split(',')[0] ?? '';
 
 /** GM home: one live card per character, the table's latest rolls, shortcuts for the session. */
 export function PartyOverview() {
@@ -67,19 +67,24 @@ export function PartyOverview() {
           ))}
         </div>
       )}
-      {rolls.length > 0 && (
+      <div className="party-below">
+        <TodayNotes />
         <Card title="Últimas rolagens" className="party-rolls">
-          <ul className="party-roll-list">
-            {rolls.slice(0, 6).map((r) => (
-              <li key={r.id}>
-                <span className="body-strong">{r.character_name || r.who}</span>
-                <span className="small sheet-muted">{rollTitle(r)}</span>
-                <span className="party-roll-total">{r.total}</span>
-              </li>
-            ))}
-          </ul>
+          {rolls.length === 0 ? (
+            <p className="small sheet-muted">Ninguém rolou ainda.</p>
+          ) : (
+            <ul className="party-roll-list">
+              {rolls.slice(0, 6).map((r) => (
+                <li key={r.id}>
+                  <span className="body-strong">{r.character_name || r.who}</span>
+                  <span className="data party-roll-what">{rollTitle(r)}</span>
+                  <span className="party-roll-total">{r.total}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
-      )}
+      </div>
     </>
   );
 }
@@ -99,64 +104,48 @@ function PartyCard({
   const sheet = normalizeSheet(row.data);
   const d = derive(sheet, statuses);
   const v = sheet.ficha.vitais;
-  const portrait = useSheetImageUrl(sheet.ficha.identidade.retrato);
-  const persona = d.activePersonaIndex !== null ? sheet.personas[d.activePersonaIndex] : undefined;
   const pv = v.pvAtual ?? d.pvMax;
   const en = v.energiaAtual ?? d.energiaMax;
   const activeBuffs = sheet.ficha.buffs.filter((b) => b.ativo && b.valor);
   const name = sheet.ficha.identidade.personagem || row.name;
+  const presence = onlinePath ? `Online, em ${describePath(onlinePath)}` : 'Offline';
+  const player = owner?.display_name || owner?.username || 'Jogador';
   return (
     <article
       className={`vg-card vg-appear party-card ${d.inDeathsDoor ? 'is-danger' : ''}`}
       style={{ '--i': index } as CSSProperties}
       aria-label={name}
     >
-      {/* The whole card opens the sheet; the links inside sit above this one. */}
+      {/* The whole card opens the sheet. */}
       <Link to={`/ficha/${row.id}/ficha`} className="party-open" aria-label={name} />
       <span
         className={`party-presence ${onlinePath ? 'is-on' : ''}`}
-        title={onlinePath ? 'online' : 'offline'}
-        aria-hidden="true"
-      />
-      <div className="party-head">
-        <div className="party-portrait">
-          {portrait ? <img src={portrait} alt="" /> : <span>{name.slice(0, 1)}</span>}
-        </div>
-        <div className="party-id">
-          <p className="eyebrow party-role">
-            {sheet.ficha.identidade.classe || 'Sem classe'} · Nv. {d.level}
+        title={`${player} · ${presence}`}
+      >
+        <span className="sr-only">
+          {player} · {presence}
+        </span>
+      </span>
+      <header className="vg-card-head">
+        <div className="vg-card-titles">
+          <p className="vg-card-eyebrow">
+            {sheet.ficha.identidade.classe || 'Sem classe'} · Nv {d.level}
           </p>
-          <h2 className="party-name">{name}</h2>
-          <p className="small party-owner">
-            {owner?.display_name || owner?.username || 'Jogador'}
-            {onlinePath ? ` · em ${describePath(onlinePath)}` : ' · offline'}
-          </p>
+          <h2 className="vg-card-title">
+            <span>{name}</span>
+            <Squiggle />
+          </h2>
         </div>
-      </div>
-      <Meter label="PV" value={pv} max={d.pvMax} compact />
-      <Meter label="Energia" value={en} max={d.energiaMax} tone="tide" compact />
-      {d.inDeathsDoor && (
-        <p className="small is-blood party-line">
-          Portas da Morte · marcadores {v.marcadores.filter(Boolean).length}/3
-        </p>
-      )}
-      <p className="small party-line">
-        <span className="sheet-muted">Persona </span>
-        {persona ? (
-          <>
-            {persona.nome || 'Sem nome'}{' '}
-            <span className="type-list inline">
-              {persona.tipos.map((t) => (
-                <ElementIcon key={t} icon={TYPE_ICONS[t]} label={t} />
-              ))}
-            </span>
-          </>
-        ) : (
-          '—'
-        )}
-      </p>
-      {(d.statuses.length > 0 || activeBuffs.length > 0) && (
+      </header>
+      <div className="party-body">
+        <Meter label="PV" value={pv} max={d.pvMax} compact />
+        <Meter label="Energia" value={en} max={d.energiaMax} tone="tide" compact />
         <p className="small party-effects">
+          {d.inDeathsDoor && (
+            <span className="is-blood">
+              Portas da Morte · {v.marcadores.filter(Boolean).length}/3
+            </span>
+          )}
           {d.statuses.map((s) => (
             <span key={s.id} className="is-blood">
               {s.def.nome}
@@ -169,19 +158,58 @@ function PartyCard({
             </span>
           ))}
         </p>
-      )}
-      <div className="party-foot">
-        <Link to={`/mestre/historico/${row.id}`} className="party-history">
-          Histórico
-        </Link>
-        <span className="small sheet-muted">
-          editado{' '}
-          {new Date(row.updated_at).toLocaleTimeString('pt-BR', {
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-        </span>
       </div>
     </article>
+  );
+}
+
+/** Today's GM notes from the calendar (the whole day and the current part of it). */
+function TodayNotes() {
+  const { state } = useCalendar();
+  const [texts, setTexts] = useState<Record<string, string> | null>(null);
+  const day = state?.hoje ?? null;
+  useEffect(() => {
+    if (!day || !supabase) return;
+    let cancelled = false;
+    void supabase
+      .from('calendar_notes')
+      .select('periodo, texto')
+      .eq('dia', day)
+      .then(({ data }) => {
+        if (cancelled) return;
+        setTexts(
+          Object.fromEntries(
+            ((data ?? []) as { periodo: string; texto: string }[]).map((r) => [r.periodo, r.texto]),
+          ),
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [day]);
+  const block = state ? blockOf(state.periodo) : null;
+  const lines = [texts?.dia, block ? texts?.[block] : undefined].filter((t): t is string => !!t);
+  return (
+    <Card
+      tone="sunken"
+      title="Notas do mestre"
+      eyebrow={
+        state?.hoje ? `${shortWeekday(state.hoje)} · ${periodLabel(state.periodo)}` : undefined
+      }
+      className="party-notes"
+    >
+      {lines.length === 0 ? (
+        <p className="small sheet-muted">Nada anotado para agora.</p>
+      ) : (
+        lines.map((t, i) => (
+          <p key={i} className="party-note-text">
+            {t}
+          </p>
+        ))
+      )}
+      <Link to="/calendario" className="small">
+        Anotar no calendário
+      </Link>
+    </Card>
   );
 }

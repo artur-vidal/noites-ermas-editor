@@ -668,3 +668,64 @@
 .dice-panel .roll-title {
   color: var(--pencil);
 }
+
+/* ----- Pass 5: the "Gaveta de dados" artboard ----- */
+.dice-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dice-eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.dice-panel .dice-quick-btn {
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+.dice-panel .dice-quick-btn strong {
+  font: 500 14px var(--font-mono);
+  color: var(--pencil);
+}
+.dice-panel .dice-options {
+  align-items: flex-end;
+}
+.dice-custom {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dice-custom-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.dice-custom-field {
+  flex: 1;
+  min-width: 0;
+}
+.dice-panel .dice-tray-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dice-panel .dice-add {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.dice-panel .dice-quick-btn {
+  border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+}
+/* Tray dice: a compact row of small chips. */
+.dice-panel .dice-add {
+  flex-direction: row;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 8px;
+}
+.dice-panel .dice-add svg {
+  width: 18px;
+  height: 18px;
+}
