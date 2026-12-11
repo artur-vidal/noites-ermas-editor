@@ -1,0 +1,50 @@
+.vg-subtabs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: var(--paper-sunken);
+}
+.vg-subtabs-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: var(--w);
+  translate: var(--x) 0;
+  border-radius: var(--radius-pill);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-paper);
+}
+.vg-subtabs-pill.is-ready {
+  transition:
+    translate var(--dur-base) var(--ease-out),
+    width var(--dur-base) var(--ease-out);
+}
+.vg-subtab {
+  position: relative;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--pencil);
+  font: 500 14px var(--font-sans);
+  cursor: pointer;
+  transition: color var(--dur-fast);
+}
+.vg-subtab:hover {
+  color: var(--ink);
+}
+.vg-subtab.is-active {
+  color: var(--ink);
+  font-weight: 600;
+}
+.vg-subtab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}

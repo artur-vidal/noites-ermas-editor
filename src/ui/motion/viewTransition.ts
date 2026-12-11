@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom';
 import { setTheme, type Theme } from '../theme';
-import { prefersReducedMotion } from './reducedMotion';
+import { ms, prefersReducedMotion } from './reducedMotion';
 import { DURATION, EASING } from './tokens';
 
 type TransitionDoc = Document & {
@@ -41,7 +41,7 @@ export async function switchTheme(choice: Theme | null, origin?: { x: number; y:
     html.animate(
       { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
       {
-        duration: DURATION.slow * 1.5,
+        duration: ms(DURATION.slow * 1.5),
         easing: EASING.out,
         pseudoElement: '::view-transition-new(root)',
       },

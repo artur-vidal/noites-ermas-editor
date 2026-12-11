@@ -1,0 +1,218 @@
+.vg-side {
+  --lit-out: 22px;
+  position: relative;
+  box-sizing: border-box;
+  width: var(--bookmarks-w);
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 0 18px 16px;
+  background-color: var(--paper);
+  border-right: 1px solid var(--rule);
+  box-shadow: var(--shadow-paper);
+  /* Opening: the strip widens first, then the labels fade in. */
+  transition:
+    width var(--dur-slow) var(--ease-out),
+    padding var(--dur-slow) var(--ease-out);
+}
+.vg-side.is-collapsed {
+  --lit-out: 16px;
+  width: var(--bookmarks-w-collapsed);
+  padding-left: 14px;
+  /* Collapsing: the labels fade out first, then the strip narrows. */
+  transition:
+    width var(--dur-slow) var(--ease-out) var(--dur-fast),
+    padding var(--dur-slow) var(--ease-out) var(--dur-fast);
+}
+
+/* Labels and the brand text fade; collapsed they also stop taking space. */
+.vg-ribbon-label,
+.vg-brand-text,
+.vg-side-toggle-label {
+  transition: opacity var(--dur-fast) var(--ease-out) var(--dur-base);
+}
+.is-collapsed .vg-ribbon-label,
+.is-collapsed .vg-brand-text,
+.is-collapsed .vg-side-toggle-label {
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-in);
+}
+.is-collapsed .vg-brand-text,
+.is-collapsed .vg-side-toggle-label {
+  position: absolute;
+  pointer-events: none;
+}
+
+.vg-side-top {
+  padding-right: 16px;
+}
+.vg-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.vg-brand:hover {
+  color: var(--ink);
+}
+.vg-brand:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.vg-brand-mark {
+  display: grid;
+  place-items: center;
+  color: var(--glow-ink);
+  filter: drop-shadow(0 0 6px var(--glow-halo));
+  animation: vg-flicker 3.4s ease-in-out infinite;
+  animation-play-state: var(--motion-loops);
+}
+.vg-brand-text {
+  display: grid;
+}
+.vg-brand-name {
+  font: italic 500 31px/0.95 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.vg-brand-sub {
+  font: 400 18px/1 var(--font-hand);
+  color: var(--ember);
+  rotate: -2deg;
+  translate: 6px 2px;
+}
+.vg-side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.vg-side-section {
+  margin: 14px 0 4px 10px;
+  font: 500 10.5px/14px var(--font-mono);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--pencil);
+}
+.vg-side-rule {
+  width: 24px;
+  margin: 10px 0 10px 10px;
+  border: 0;
+  border-top: 1px solid var(--rule-strong);
+}
+
+/* A ribbon bookmark. */
+.vg-ribbon {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 0 28px 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--pencil);
+  font: 500 15px/1.2 var(--font-sans);
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%);
+  transition:
+    background-color var(--dur-instant),
+    color var(--dur-base) var(--ease-glow);
+}
+.vg-ribbon:hover {
+  background: var(--paper-sunken);
+  color: var(--ink);
+}
+.vg-ribbon:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.vg-ribbon.is-active,
+.vg-ribbon.is-active:hover {
+  background: transparent;
+  color: var(--on-glow);
+  font-weight: 600;
+}
+
+/* The lit ribbon: one shape that slides to the active item and sticks out past the strip. */
+.vg-side-lit {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: calc(var(--lit-out) * -1);
+  height: var(--h);
+  translate: 0 var(--y);
+  background: radial-gradient(90% 180% at 0% 50%, var(--glow-core) 0%, var(--glow) 40%);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 50%, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+.is-collapsed .vg-side-lit {
+  left: 14px;
+}
+.vg-side-lit.is-ready {
+  transition:
+    translate var(--dur-base) var(--ease-out),
+    height var(--dur-base) var(--ease-out),
+    left var(--dur-slow) var(--ease-out),
+    right var(--dur-slow) var(--ease-out);
+}
+
+.vg-ribbon-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vg-ribbon-badge {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--ember-soft);
+  color: var(--ember);
+  font: 500 11px/1.4 var(--font-mono);
+}
+.vg-ribbon-badge.is-pip {
+  position: absolute;
+  top: 7px;
+  left: 26px;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  background: var(--ember);
+}
+.is-collapsed .vg-ribbon {
+  padding: 0 22px 0 8px;
+}
+.vg-side-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.vg-side-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: var(--pencil);
+  font: 400 18px/1 var(--font-hand);
+  cursor: pointer;
+  align-self: flex-start;
+}
+.vg-side-toggle:hover {
+  color: var(--ink);
+}
+.vg-side-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

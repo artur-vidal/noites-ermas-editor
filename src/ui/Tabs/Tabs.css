@@ -1,0 +1,76 @@
+.vg-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 0 14px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.vg-tabs + .vg-card,
+.vg-tabs + .vg-tabpanel > .vg-card:first-child {
+  margin-top: -1px;
+}
+.vg-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 22px 8px;
+  border: 0;
+  background: var(--paper-sunken);
+  color: var(--pencil);
+  font: italic 500 19px/1 var(--font-serif);
+  white-space: nowrap;
+  cursor: pointer;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+  transition:
+    padding-top var(--dur-base) var(--ease-paper),
+    background-color var(--dur-base),
+    color var(--dur-fast);
+}
+.vg-tab:hover {
+  color: var(--ink);
+}
+.vg-tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+}
+.vg-tab.is-active {
+  padding-top: 14px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.vg-tab .vg-icon {
+  transition: color var(--dur-base) var(--ease-glow);
+}
+.vg-tab.is-active .vg-icon {
+  color: var(--glow-ink);
+}
+.vg-tab-count {
+  font: 500 11px/1 var(--font-mono);
+  font-style: normal;
+  color: var(--pencil);
+}
+
+/* The panel cross-fades with a 6px slide from the side of the new tab. */
+.vg-tabpanel {
+  min-width: 0;
+}
+.vg-tabpanel[data-from='right'] {
+  animation: vg-tab-from-right var(--dur-base) var(--ease-out);
+}
+.vg-tabpanel[data-from='left'] {
+  animation: vg-tab-from-left var(--dur-base) var(--ease-out);
+}
+@keyframes vg-tab-from-right {
+  from {
+    opacity: 0;
+    translate: calc(6px * var(--motion-distance)) 0;
+  }
+}
+@keyframes vg-tab-from-left {
+  from {
+    opacity: 0;
+    translate: calc(-6px * var(--motion-distance)) 0;
+  }
+}

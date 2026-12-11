@@ -1,0 +1,97 @@
+.vg-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  padding: 0 22px;
+  border: 0;
+  background: none;
+  font: 600 15px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    translate var(--dur-instant) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast),
+    border-color var(--dur-fast),
+    color var(--dur-fast),
+    filter var(--dur-fast);
+}
+/* Lift on hover, press down on click. */
+.vg-btn:hover:not(:disabled) {
+  translate: 0 calc(-1px * var(--motion-distance));
+}
+.vg-btn:active:not(:disabled) {
+  translate: 0 calc(1px * var(--motion-distance));
+  transition-duration: 40ms;
+}
+.vg-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.vg-btn .vg-icon {
+  vertical-align: 0;
+}
+.vg-btn-sm {
+  min-height: var(--control-h-sm);
+  padding: 0 15px;
+  font-size: 14px;
+}
+.vg-btn-icon {
+  width: var(--control-h);
+  padding: 0;
+  border-radius: var(--radius-pill);
+}
+.vg-btn-sm.vg-btn-icon {
+  width: var(--control-h-sm);
+}
+
+/* The lantern: brightens its glow on hover. */
+.vg-btn-primary {
+  border-radius: var(--radius-pill);
+  background: radial-gradient(120% 160% at 50% -10%, var(--glow-core) 0%, var(--glow) 48%);
+  color: var(--on-glow);
+}
+.vg-btn-primary:hover:not(:disabled) {
+  box-shadow: var(--shadow-glow);
+  filter: brightness(1.06);
+}
+.vg-btn-secondary {
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+  color: var(--ink);
+}
+.vg-btn-secondary:hover:not(:disabled) {
+  border-color: var(--glow-ink);
+  background: var(--glow-soft);
+}
+.vg-btn-ghost {
+  color: var(--pencil);
+}
+.vg-btn-ghost:hover:not(:disabled) {
+  color: var(--ink);
+}
+.vg-btn-ghost:hover:not(:disabled) .vg-btn-label {
+  text-decoration: underline wavy var(--glow-ink) 1.5px;
+  text-underline-offset: 6px;
+}
+.vg-btn-ghost.vg-btn-icon:hover:not(:disabled) {
+  background: var(--paper-sunken);
+}
+.vg-btn-danger {
+  border-radius: var(--radius-sm);
+  background: var(--blood-fill);
+  color: var(--on-blood);
+}
+.vg-btn-danger:hover:not(:disabled) {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 3.5px var(--blood);
+}
+.vg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}

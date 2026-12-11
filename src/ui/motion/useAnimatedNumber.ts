@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { rollValue } from './easing';
-import { prefersReducedMotion } from './reducedMotion';
+import { ms } from './reducedMotion';
 import { DURATION } from './tokens';
 
 /**
@@ -16,13 +16,13 @@ export function useAnimatedNumber(value: number, duration: number = DURATION.bas
     const from = shownRef.current;
     if (from === value) return;
     const start = performance.now();
-    const instant = prefersReducedMotion() || duration <= 0;
+    const time = ms(duration);
     let frame = requestAnimationFrame(function step(now) {
-      const elapsed = instant ? duration : now - start;
-      const v = rollValue(from, value, elapsed, duration);
+      const elapsed = time <= 0 ? time : now - start;
+      const v = rollValue(from, value, elapsed, time);
       shownRef.current = v;
       setShown(v);
-      if (elapsed < duration) frame = requestAnimationFrame(step);
+      if (elapsed < time) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
   }, [value, duration]);

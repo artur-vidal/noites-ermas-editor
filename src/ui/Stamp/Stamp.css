@@ -1,0 +1,55 @@
+.vg-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-sm);
+  color: var(--pencil);
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  rotate: var(--tilt-stamp);
+}
+.vg-stamp:nth-child(even) {
+  rotate: calc(var(--tilt-stamp) * -1);
+}
+/* Pressed down onto the paper. */
+.vg-stamp.is-pressed {
+  animation: vg-press var(--dur-fast) var(--ease-paper) both;
+}
+.vg-stamp-glow {
+  color: var(--glow-ink);
+}
+.vg-stamp-ember {
+  color: var(--ember);
+}
+.vg-stamp-tide {
+  color: var(--tide);
+}
+.vg-stamp-blood {
+  color: var(--blood);
+}
+.vg-stamp-x {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-instant);
+}
+.vg-stamp-x:hover {
+  background: var(--paper-sunken);
+}
+.vg-stamp-x:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}

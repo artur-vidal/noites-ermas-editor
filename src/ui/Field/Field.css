@@ -1,0 +1,169 @@
+.vg-field {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.vg-field-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.vg-field-label {
+  font: 400 18px/1.1 var(--font-hand);
+  color: var(--pencil);
+  transition: color var(--dur-fast);
+}
+.vg-field:focus-within .vg-field-label {
+  color: var(--ink);
+}
+.vg-field-control {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* The ruled line. On focus the baseline thickens and turns green. */
+.vg-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 8px 2px 5px;
+  border: 0;
+  border-bottom: 1.5px solid var(--rule-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 17px var(--font-sans);
+  transition:
+    border-color var(--dur-fast),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast);
+}
+.vg-input::placeholder {
+  color: var(--pencil-faint);
+}
+.vg-input:hover:not(:disabled) {
+  border-bottom-color: var(--pencil);
+}
+.vg-input:focus-visible {
+  outline: none;
+  border-bottom-color: var(--glow-ink);
+  box-shadow: inset 0 -1.5px 0 var(--glow-ink);
+  background: var(--glow-soft);
+}
+.vg-input:disabled {
+  opacity: 0.55;
+  border-bottom-style: dashed;
+}
+
+/* A number in its own box. */
+.vg-input-num {
+  flex: none;
+  width: 92px;
+  height: 46px;
+  padding: 0 6px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+  font: 600 21px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+}
+.vg-input-num::-webkit-inner-spin-button,
+.vg-input-num::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+.vg-input-num:focus-visible {
+  box-shadow: 0 0 0 1.5px var(--glow-ink);
+}
+
+.vg-textarea {
+  height: auto;
+  min-height: 96px;
+  padding-top: 6px;
+  line-height: 26px;
+  resize: vertical;
+  /* Ruled lines under the text. */
+  background-image: linear-gradient(transparent 25px, var(--rule) 25px);
+  background-size: 100% 26px;
+  background-attachment: local;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.has-error .vg-input {
+  border-color: var(--blood);
+}
+.vg-field-error {
+  margin: 4px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--blood);
+  animation: vg-rise var(--dur-fast) var(--ease-out);
+}
+.vg-edited {
+  margin-bottom: 4px;
+  font-size: 18px;
+}
+
+.vg-select {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.vg-select select {
+  appearance: none;
+  padding-right: 30px;
+  cursor: pointer;
+}
+.vg-select select option {
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+.vg-select-caret {
+  position: absolute;
+  right: 4px;
+  bottom: 12px;
+  rotate: 90deg;
+  color: var(--pencil);
+  pointer-events: none;
+}
+
+.vg-file {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  cursor: pointer;
+}
+/* Visually hidden but still focusable; the label shows the focus ring. */
+.vg-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.vg-file:focus-within .vg-btn {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.vg-file:hover .vg-btn {
+  border-color: var(--glow-ink);
+  background: var(--glow-soft);
+}
+.vg-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.vg-file-name.is-empty {
+  color: var(--pencil);
+}

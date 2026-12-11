@@ -1,0 +1,60 @@
+/*
+ * Shared keyframes for the Vagalumes components (docs/REDESIGN.md §11).
+ * Distances are multiplied by --motion-distance (0 under reduced motion → plain fade) and
+ * decorative loops use --motion-loops as their play state.
+ */
+@keyframes vg-rise {
+  from {
+    opacity: 0;
+    translate: 0 calc(8px * var(--motion-distance));
+  }
+}
+@keyframes vg-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vg-drop {
+  from {
+    opacity: 0;
+    translate: 0 calc(-12px * var(--motion-distance));
+  }
+}
+@keyframes vg-press {
+  from {
+    opacity: 0;
+    scale: calc(1 + 0.15 * var(--motion-distance));
+    rotate: calc(var(--tilt-stamp) * -2 * var(--motion-distance));
+  }
+}
+@keyframes vg-write {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes vg-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.72;
+  }
+  60% {
+    opacity: 0.95;
+  }
+}
+@keyframes vg-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* First appearance of a list of cards: fade + rise, staggered by --i (max 8). */
+.vg-appear {
+  animation: vg-rise var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+}

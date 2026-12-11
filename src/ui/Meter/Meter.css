@@ -1,0 +1,187 @@
+.vg-meter {
+  --tone: var(--blood-fill);
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.vg-meter-tide {
+  --tone: var(--tide);
+}
+.vg-meter-glow {
+  --tone: var(--glow);
+}
+.vg-meter-ember {
+  --tone: var(--ember);
+}
+.vg-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.vg-meter-label {
+  font: 500 11px/14px var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pencil);
+  transition: color var(--dur-base) var(--ease-glow);
+}
+.vg-meter-value {
+  font: 500 15px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--pencil);
+}
+.vg-meter-value strong {
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--ink);
+  transition: color var(--dur-base) var(--ease-glow);
+}
+.vg-meter-ruler {
+  position: relative;
+  height: 22px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+  overflow: hidden;
+  transition:
+    border-color var(--dur-slow) var(--ease-glow),
+    box-shadow var(--dur-slow) var(--ease-glow);
+}
+/* One tick per point (per 5 points past 50); a taller tick every 5 ticks. Up to 12 points, the
+   ruler is cut into cells. */
+.vg-meter-ruler::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(90deg, var(--rule-strong) 1px, transparent 1px) left bottom /
+      calc(500% * var(--tick, 1) / var(--max)) 11px repeat-x,
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px) left bottom /
+      calc(100% * var(--tick, 1) / var(--max)) 5px repeat-x;
+  pointer-events: none;
+}
+.vg-meter.is-few .vg-meter-ruler::after {
+  background: linear-gradient(90deg, var(--paper-sunken) 2px, transparent 2px) left top /
+    calc(100% / var(--max)) 100% repeat-x;
+}
+
+/* Fill and trail are full-width bars scaled from the left (transform only). */
+.vg-meter-fill,
+.vg-meter-trail,
+.vg-meter-pulse {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  scale: var(--pct) 1;
+}
+.vg-meter-fill {
+  z-index: 1;
+  background: var(--tone);
+  transition: scale var(--dur-base) var(--ease-out);
+}
+/* Damage: the lost part stays red for a moment, then drains. */
+.vg-meter-trail {
+  background: var(--blood);
+  opacity: 0.55;
+  transition: scale var(--dur-slow) var(--ease-in) var(--dur-slow);
+}
+.vg-meter[data-dir='up'] .vg-meter-trail {
+  transition: none;
+}
+/* Healing: a short green glow along the new fill. */
+.vg-meter-pulse {
+  z-index: 1;
+  background: var(--glow-core);
+  box-shadow: 0 0 16px var(--glow-halo);
+  animation: vg-meter-heal var(--dur-slow) var(--ease-glow) both;
+  pointer-events: none;
+}
+@keyframes vg-meter-heal {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.vg-meter-glow .vg-meter-fill {
+  background: linear-gradient(90deg, var(--glow) 70%, var(--glow-core));
+  box-shadow: 0 0 14px var(--glow-halo);
+}
+/* A glow meter past half: the bond is strong, the light runs along the ruler. */
+.vg-meter.is-strong .vg-meter-ruler {
+  border-color: var(--glow-ink);
+  box-shadow: 0 0 18px -4px var(--glow-halo);
+}
+.vg-meter.is-strong .vg-meter-fill {
+  background: linear-gradient(
+    90deg,
+    var(--glow) 0%,
+    var(--glow-core) 25%,
+    var(--glow) 50%,
+    var(--glow-core) 75%,
+    var(--glow) 100%
+  );
+  background-size: 200% 100%;
+  box-shadow: 0 0 16px var(--glow-halo);
+  animation: vg-shimmer 4s linear infinite;
+  animation-play-state: var(--motion-loops);
+}
+.vg-meter.is-strong .vg-meter-label,
+.vg-meter.is-strong .vg-meter-value strong {
+  color: var(--glow-ink);
+}
+.vg-meter.is-compact .vg-meter-value strong {
+  font-size: 18px;
+}
+.vg-meter.is-compact .vg-meter-ruler {
+  height: 10px;
+}
+.vg-meter.is-down .vg-meter-label,
+.vg-meter.is-down .vg-meter-value strong {
+  color: var(--blood);
+}
+
+/* Portas da Morte */
+.vg-meter-doors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  animation: vg-rise var(--dur-base) var(--ease-out);
+}
+.vg-doors {
+  display: flex;
+  gap: 10px;
+}
+.vg-door {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--blood);
+  border-radius: var(--radius-pill);
+  transition: background-color var(--dur-base);
+}
+.vg-door.is-left {
+  background: var(--blood-fill);
+}
+.vg-door.is-lost::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 20px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--blood);
+  translate: -50% -50%;
+  rotate: -45deg;
+  animation: vg-write var(--dur-fast) var(--ease-out);
+}

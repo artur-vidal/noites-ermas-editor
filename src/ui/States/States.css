@@ -1,0 +1,82 @@
+/* Skeleton: shimmers slowly. */
+.vg-skeleton {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--paper-sunken) 0%,
+    var(--rule) 50%,
+    var(--paper-sunken) 100%
+  );
+  background-size: 200% 100%;
+  animation: vg-shimmer 1.6s linear infinite;
+  animation-play-state: var(--motion-loops);
+}
+
+.vg-empty {
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  text-align: center;
+  animation: vg-fade var(--dur-slow) var(--ease-out);
+}
+.vg-empty-icon {
+  display: grid;
+  color: var(--glow-ink);
+  filter: drop-shadow(0 0 8px var(--glow-halo));
+  animation: vg-flicker 3.4s ease-in-out infinite;
+  animation-play-state: var(--motion-loops);
+}
+.vg-empty-title,
+.vg-empty-text {
+  margin: 0;
+}
+.vg-empty-text {
+  max-width: 42ch;
+  color: var(--pencil);
+}
+
+.vg-banner {
+  --tone: var(--ember);
+  --tone-soft: var(--ember-soft);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border: 1.5px solid var(--tone);
+  background: var(--tone-soft);
+  color: var(--ink);
+  animation: vg-banner-in var(--dur-base) var(--ease-out);
+}
+@keyframes vg-banner-in {
+  from {
+    opacity: 0;
+    translate: 0 calc(-100% * var(--motion-distance));
+  }
+}
+.vg-banner-blood {
+  --tone: var(--blood);
+  --tone-soft: var(--blood-soft);
+}
+.vg-banner-tide {
+  --tone: var(--tide);
+  --tone-soft: var(--tide-soft);
+}
+.vg-banner-icon {
+  display: flex;
+  color: var(--tone);
+}
+.vg-banner-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.vg-banner-detail {
+  color: var(--pencil);
+}

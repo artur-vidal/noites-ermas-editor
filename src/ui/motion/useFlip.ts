@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
-import { prefersReducedMotion } from './reducedMotion';
+import { ms } from './reducedMotion';
 import { DURATION, EASING } from './tokens';
 
 type Pos = { left: number; top: number };
@@ -13,8 +13,9 @@ type Pos = { left: number; top: number };
  *   {order.map((id) => <li key={id} ref={flipRef(id)}>…</li>)}
  *
  * Positions use offsetLeft/offsetTop, so scrolling between updates doesn't fake a move.
+ * Pass `{ enter: false }` when the rows animate their own entrance (toasts).
  */
-export function useFlip(version: unknown) {
+export function useFlip(version: unknown, { enter = true }: { enter?: boolean } = {}) {
   const nodes = useRef(new Map<string, HTMLElement>());
   const refs = useRef(new Map<string, (el: HTMLElement | null) => void>());
   const last = useRef(new Map<string, Pos>());
@@ -33,20 +34,22 @@ export function useFlip(version: unknown) {
   }, []);
 
   useLayoutEffect(() => {
-    const animate = mounted.current && !prefersReducedMotion();
+    const time = ms(DURATION.base);
+    const animate = mounted.current && time > 0;
     const next = new Map<string, Pos>();
     for (const [key, el] of nodes.current) {
       const pos = { left: el.offsetLeft, top: el.offsetTop };
       next.set(key, pos);
-      if (!animate) continue;
+      if (!animate || typeof el.animate !== 'function') continue;
       const prev = last.current.get(key);
       if (!prev) {
+        if (!enter) continue;
         el.animate(
           [
             { opacity: 0, transform: 'translateY(4px)' },
             { opacity: 1, transform: 'none' },
           ],
-          { duration: DURATION.base, easing: EASING.out },
+          { duration: time, easing: EASING.out },
         );
         continue;
       }
@@ -54,7 +57,7 @@ export function useFlip(version: unknown) {
       const dy = prev.top - pos.top;
       if (dx || dy) {
         el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
-          duration: DURATION.base,
+          duration: time,
           easing: EASING.out,
         });
       }
@@ -62,7 +65,7 @@ export function useFlip(version: unknown) {
     for (const key of refs.current.keys()) if (!nodes.current.has(key)) refs.current.delete(key);
     last.current = next;
     mounted.current = true;
-  }, [version]);
+  }, [version, enter]);
 
   return flipRef;
 }

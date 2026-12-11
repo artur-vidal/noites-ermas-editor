@@ -47,10 +47,12 @@ export function buildTokensCss(t) {
     }),
   );
 
-  const reduced = t.motion.tokens
-    .filter((m) => m.name.startsWith('dur-') || m.name === 'stagger')
-    .map((m) => `    --${m.name}: 1ms;`)
-    .join('\n');
+  // Reduced motion: the OS setting, or data-motion="reduce" on <html> (the /dev/ui motion lab).
+  const reduced = (indent) =>
+    t.motion.tokens
+      .filter((m) => m.reduced != null)
+      .map((m) => `${indent}--${m.name}: ${m.reduced};`)
+      .join('\n');
 
   return `/* Vagalumes design tokens. Generated from tokens.json by scripts/build-tokens.mjs — do not edit. */
 :root,
@@ -66,8 +68,11 @@ ${fam}
 }
 @media (prefers-reduced-motion: reduce) {
   :root {
-${reduced}
+${reduced('    ')}
   }
+}
+:root[data-motion='reduce'] {
+${reduced('  ')}
 }
 ${styles.join('\n')}
 `;

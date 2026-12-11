@@ -1,0 +1,111 @@
+.vg-dialog-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+.vg-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  animation: vg-fade var(--dur-slow) var(--ease-out) both;
+}
+
+/* A torn note: drops 12px and settles with a tiny overshoot. */
+.vg-dialog {
+  position: relative;
+  box-sizing: border-box;
+  width: min(460px, 100%);
+  display: grid;
+  gap: var(--space-4);
+  padding: 38px 30px 26px;
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-note);
+  rotate: var(--tilt-left);
+  animation: vg-drop var(--dur-slow) var(--ease-paper) both;
+}
+/* The torn bottom edge. */
+.vg-dialog::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 10px;
+  background:
+    linear-gradient(
+      45deg,
+      transparent 33.33%,
+      var(--paper-raised) 33.33%,
+      var(--paper-raised) 66.66%,
+      transparent 66.66%
+    ),
+    linear-gradient(
+      -45deg,
+      transparent 33.33%,
+      var(--paper-raised) 33.33%,
+      var(--paper-raised) 66.66%,
+      transparent 66.66%
+    );
+  background-size: 14px 28px;
+  background-position: 0 -18px;
+}
+/* The wax seal stamps on after the note lands. */
+.vg-seal {
+  position: absolute;
+  top: -20px;
+  right: 24px;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: var(--radius-pill);
+  background: var(--blood-fill);
+  color: var(--on-blood);
+  box-shadow:
+    inset 0 0 0 4px var(--blood-fill),
+    inset 0 0 0 5.5px var(--on-blood);
+  rotate: 12deg;
+  animation: vg-seal var(--dur-fast) var(--ease-paper) var(--dur-base) both;
+}
+@keyframes vg-seal {
+  from {
+    opacity: 0;
+    scale: calc(1 + 0.15 * var(--motion-distance));
+  }
+}
+.vg-dialog-title {
+  margin: 0;
+  padding-right: 56px;
+  font: italic 500 32px/1.05 var(--font-serif);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.vg-dialog-body {
+  color: var(--pencil);
+}
+.vg-dialog-body p {
+  margin: 0;
+}
+.vg-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Closing reverses, faster. */
+.vg-dialog-layer[data-state='closing'] {
+  pointer-events: none;
+}
+.vg-dialog-layer[data-state='closing'] .vg-scrim {
+  animation: vg-fade var(--dur-fast) var(--ease-in) reverse both;
+}
+.vg-dialog-layer[data-state='closing'] .vg-dialog {
+  animation: vg-drop var(--dur-fast) var(--ease-in) reverse both;
+}
+.vg-dialog-layer[data-state='closing'] .vg-seal {
+  animation: none;
+}

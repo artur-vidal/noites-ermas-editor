@@ -1,0 +1,37 @@
+.vg-note {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+  font: 400 21px/1.1 var(--font-hand);
+  color: var(--ember);
+  transition: color var(--dur-slow) var(--ease-glow);
+}
+.vg-note-pencil {
+  color: var(--pencil);
+}
+.vg-note-glow {
+  color: var(--glow-ink);
+}
+.vg-note-blood {
+  color: var(--blood);
+}
+.vg-note.is-writing {
+  animation: vg-write var(--dur-slow) var(--ease-out) both;
+}
+.vg-note-arrow {
+  width: 34px;
+  height: 27px;
+  flex: none;
+}
+.vg-note-arrow-right {
+  scale: -1 1;
+}
+.vg-note-arrow-down {
+  rotate: -35deg;
+}
+.vg-tilt-left {
+  rotate: var(--tilt-left);
+}
+.vg-tilt-right {
+  rotate: var(--tilt-right);
+}
