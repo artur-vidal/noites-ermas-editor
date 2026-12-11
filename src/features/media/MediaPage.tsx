@@ -1,5 +1,5 @@
-import { Icon, Tip } from '../../ui';
-import { useState, type FormEvent } from 'react';
+import { Button, Card, Icon, Tip } from '../../ui';
+import { type CSSProperties, type FormEvent, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { MediaAsset, MediaKind } from './controller';
 import { useMedia, useMediaController } from './mediaContext';
@@ -84,13 +84,13 @@ export function MediaPage() {
       )}
       {media.error && <p className="form-error">{media.error}</p>}
 
-      <div className="cols">
-        <div className="col col-main">
+      <div className="page-split media-layout">
+        <div className="page-split-main">
           <MusicChannel assets={byKind('music')} />
-          <VideoChannel assets={byKind('video')} music={byKind('music')} />
-        </div>
-        <div className="col col-side">
           <AmbienceChannel assets={byKind('ambience')} />
+        </div>
+        <div className="page-split-side">
+          <VideoChannel assets={byKind('video')} music={byKind('music')} />
           <SfxBoard assets={byKind('sfx')} />
           <UploadCard />
         </div>
@@ -132,16 +132,29 @@ function StatusBadge({ row }: { row: PlaybackRow }) {
 
 function NowPlaying({ row, asset }: { row: PlaybackRow; asset: MediaAsset | undefined }) {
   const controller = useMediaController()!;
+  const [, tick] = useState(0);
+  const playing = row.status === 'playing';
+  useEffect(() => {
+    if (!playing) return;
+    const id = window.setInterval(() => tick((n) => n + 1), 500);
+    return () => window.clearInterval(id);
+  }, [playing]);
   if (!asset || row.status === 'idle') return null;
   const pos =
     row.status === 'playing' || row.status === 'paused'
       ? positionAt(row, controller.clock.now(), asset.duration_ms)
       : null;
+  const at = pos?.positionMs ?? 0;
+  const ratio = asset.duration_ms ? Math.min(1, at / asset.duration_ms) : 0;
   return (
     <div className="now-playing">
-      <strong>{asset.title}</strong>
-      <span className="hint">
-        {fmt(pos?.positionMs ?? 0)} / {fmt(asset.duration_ms)}
+      <p className="now-playing-title">{asset.title}</p>
+      <span className="now-playing-bar" aria-hidden="true">
+        <span style={{ '--v': ratio } as CSSProperties} />
+      </span>
+      <span className="now-playing-times">
+        <span>{fmt(at)}</span>
+        <span>{fmt(asset.duration_ms)}</span>
       </span>
     </div>
   );
@@ -153,28 +166,18 @@ function TransportButtons({ channel, row }: { channel: 'music' | 'video'; row: P
   return (
     <>
       {row.status === 'preparing' && (
-        <button type="button" className="btn" onClick={() => void controller.startNow(channel)}>
-          Começar agora
-        </button>
+        <Button onClick={() => void controller.startNow(channel)}>Começar agora</Button>
       )}
       {row.status === 'playing' && (
-        <button type="button" className="btn-ghost" onClick={() => void controller.pause(channel)}>
-          Pausar
-        </button>
+        <Button onClick={() => void controller.pause(channel)}>Pausar</Button>
       )}
       {row.status === 'paused' && (
-        <button type="button" className="btn" onClick={() => void controller.startNow(channel)}>
-          Continuar
-        </button>
+        <Button onClick={() => void controller.startNow(channel)}>Continuar</Button>
       )}
       {row.status !== 'idle' && (
-        <button
-          type="button"
-          className="btn-ghost danger"
-          onClick={() => void controller.stop(channel)}
-        >
+        <Button variant="secondary" onClick={() => void controller.stop(channel)}>
           Parar
-        </button>
+        </Button>
       )}
     </>
   );
@@ -294,11 +297,19 @@ function MusicChannel({ assets }: { assets: MediaAsset[] }) {
   const current = assets.find((a) => a.id === row.asset_id);
   const waitsForVideo = row.start_with === 'video' && row.status === 'preparing';
   return (
-    <section className="card" aria-label="Canal: Música">
-      <div className="card-head">
-        <h2 className="card-title">Música</h2>
-        <StatusBadge row={row} />
-      </div>
+    <Card
+      aria-label="Canal: Música"
+      className="media-channel"
+      tone={row.status === 'playing' ? 'lit' : 'default'}
+      eyebrow={row.status === 'playing' ? 'No ar' : undefined}
+      title="Música"
+      actions={
+        <>
+          <StatusBadge row={row} />
+          <Tip label="Ajuda: um som por vez">Tocar uma música interrompe o ambiente.</Tip>
+        </>
+      }
+    >
       <NowPlaying row={row} asset={current} />
       {waitsForVideo ? (
         <p className="hint">Começa junto com a cutscene.</p>
@@ -314,14 +325,13 @@ function MusicChannel({ assets }: { assets: MediaAsset[] }) {
         <VolumeSlider channel="music" row={row} title="Música" />
       </div>
       <FadeSettings channel="music" row={row} title="Música" transition />
-      <p className="hint">Tocar uma música interrompe o ambiente.</p>
       <AssetList
         assets={assets}
         activeId={row.status !== 'idle' ? row.asset_id : null}
         actionLabel="Tocar"
         onAction={(a) => void controller.prepareMusic(a.id)}
       />
-    </section>
+    </Card>
   );
 }
 
@@ -336,11 +346,13 @@ function VideoChannel({ assets, music }: { assets: MediaAsset[]; music: MediaAss
   const musicRow = media.rows.music;
   const linked = musicRow?.start_with === 'video' && musicRow.status === 'preparing';
   return (
-    <section className="card" aria-label="Canal: Cutscenes">
-      <div className="card-head">
-        <h2 className="card-title">Cutscenes</h2>
-        <StatusBadge row={row} />
-      </div>
+    <Card
+      aria-label="Canal: Cutscenes"
+      className="media-channel"
+      tone={row.status === 'playing' ? 'lit' : 'default'}
+      title="Cutscenes"
+      actions={<StatusBadge row={row} />}
+    >
       <NowPlaying row={row} asset={current} />
       {row.status === 'preparing' && <ReadyList channel="video" row={row} />}
       {row.status === 'preparing' && linked && musicRow && (
@@ -379,7 +391,7 @@ function VideoChannel({ assets, music }: { assets: MediaAsset[]; music: MediaAss
           void controller.prepareVideo(a.id, withMusic || null, !withMusic && stopAudio)
         }
       />
-    </section>
+    </Card>
   );
 }
 
@@ -389,59 +401,60 @@ function AmbienceChannel({ assets }: { assets: MediaAsset[] }) {
   const row = media.rows.ambience;
   if (!row) return null;
   return (
-    <section className="card" aria-label="Canal: Ambiente">
-      <div className="card-head">
-        <h2 className="card-title">Ambiente</h2>
-        <StatusBadge row={row} />
-      </div>
+    <Card
+      aria-label="Canal: Ambiente"
+      className="media-channel"
+      tone={row.status === 'playing' ? 'lit' : 'default'}
+      title="Ambiente"
+      actions={
+        <>
+          <StatusBadge row={row} />
+          <Tip label="Ajuda: ambiente e trilha">Tocar um ambiente interrompe a música.</Tip>
+        </>
+      }
+    >
       <div className="row-actions wrap">
         {row.status !== 'idle' && (
-          <button
-            type="button"
-            className="btn-ghost danger"
-            onClick={() => void controller.stop('ambience')}
-          >
+          <Button variant="secondary" onClick={() => void controller.stop('ambience')}>
             Parar
-          </button>
+          </Button>
         )}
         <LoopToggle channel="ambience" row={row} />
         <VolumeSlider channel="ambience" row={row} title="Ambiente" />
       </div>
       <FadeSettings channel="ambience" row={row} title="Ambiente" />
-      <p className="hint">Tocar um ambiente interrompe a música.</p>
       <AssetList
         assets={assets}
         activeId={row.status !== 'idle' ? row.asset_id : null}
         actionLabel="Tocar"
         onAction={(a) => void controller.playAmbience(a.id)}
       />
-    </section>
+    </Card>
   );
 }
 
 function SfxBoard({ assets }: { assets: MediaAsset[] }) {
   const controller = useMediaController()!;
   return (
-    <section className="card" aria-label="Efeitos sonoros">
-      <h2 className="card-title">Efeitos</h2>
+    <Card aria-label="Efeitos sonoros" className="media-channel" title="Efeitos">
       {assets.length === 0 ? (
         <p className="hint">Nenhum efeito ainda.</p>
       ) : (
         <div className="sfx-grid">
           {assets.map((a) => (
-            <button
+            <Button
               key={a.id}
-              type="button"
-              className="btn-ghost sfx-btn"
+              variant="secondary"
+              size="sm"
               onClick={() => void controller.playSfx(a.id)}
             >
               {a.title}
-            </button>
+            </Button>
           ))}
         </div>
       )}
       <AssetList assets={assets} activeId={null} actionLabel={null} onAction={() => {}} />
-    </section>
+    </Card>
   );
 }
 
@@ -478,25 +491,24 @@ function AssetList({
       {assets.map((a) => (
         <li key={a.id} className={a.id === activeId ? 'is-active' : ''}>
           <span className="asset-title">{a.title}</span>
-          <span className="hint">{fmt(a.duration_ms)}</span>
+          <span className="asset-len">{fmt(a.duration_ms)}</span>
           {actionLabel && (
-            <button
-              type="button"
-              className="btn btn-sm"
+            <Button
+              variant="secondary"
+              size="sm"
               aria-label={`${actionLabel} ${a.title}`}
               onClick={() => onAction(a)}
             >
               {actionLabel}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            className="btn-ghost danger"
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="trash"
             aria-label={`Apagar ${a.title}`}
             onClick={() => void remove(a)}
-          >
-            <Icon name="trash" size={16} />
-          </button>
+          />
         </li>
       ))}
     </ul>
@@ -559,8 +571,14 @@ function UploadCard() {
   }
 
   return (
-    <form className="card" onSubmit={submit} aria-label="Enviar mídia">
-      <h2 className="card-title">Enviar mídia</h2>
+    <Card
+      as="form"
+      tone="sunken"
+      className="media-upload"
+      onSubmit={submit}
+      aria-label="Enviar mídia"
+      title="Enviar mídia"
+    >
       <div>
         <label className="label" htmlFor="up-kind">
           Tipo
@@ -584,7 +602,7 @@ function UploadCard() {
         </label>
         <input
           id="up-files"
-          className="input"
+          className="vg-file"
           type="file"
           accept={accept}
           multiple
@@ -597,9 +615,11 @@ function UploadCard() {
           {w}
         </p>
       ))}
-      <button type="submit" className="btn" disabled={busy || files.length === 0}>
-        {busy ? 'Enviando…' : 'Enviar'}
-      </button>
-    </form>
+      <div>
+        <Button type="submit" icon="plus" disabled={busy || files.length === 0}>
+          {busy ? 'Enviando…' : 'Enviar'}
+        </Button>
+      </div>
+    </Card>
   );
 }

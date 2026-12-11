@@ -1,4 +1,4 @@
-import type { CSSProperties, ElementType, ReactNode } from 'react';
+import type { CSSProperties, ElementType, HTMLAttributes, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { cx } from '../cx';
 import { Note } from '../Note/Note';
@@ -7,7 +7,7 @@ import './Card.css';
 
 export type CardTone = 'default' | 'lit' | 'sunken';
 
-type CardProps = {
+type CardProps = Omit<HTMLAttributes<HTMLElement>, 'title'> & {
   tone?: CardTone;
   eyebrow?: ReactNode;
   title?: ReactNode;
@@ -36,6 +36,7 @@ export function Card({
   as: Tag = 'section',
   className,
   children,
+  ...rest
 }: CardProps) {
   const head = (title || eyebrow || actions) && (
     <header className="vg-card-head">
@@ -54,6 +55,7 @@ export function Card({
   const style = typeof appear === 'number' ? ({ '--i': appear } as CSSProperties) : undefined;
   return (
     <Tag
+      {...rest}
       className={cx(
         'vg-card',
         `vg-card-${tone}`,

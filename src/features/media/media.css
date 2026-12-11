@@ -279,3 +279,129 @@
   display: block;
   margin: 8px 0;
 }
+
+/* ======================================================================
+   Redesign: the "Mídia" artboard.
+   ====================================================================== */
+.media-channel .vg-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.media-channel .vg-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.now-playing {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.now-playing-title {
+  margin: 0;
+  font: 600 18px/1.3 var(--font-sans);
+  color: var(--ink);
+}
+.now-playing-bar {
+  position: relative;
+  display: block;
+  height: 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+  overflow: hidden;
+}
+.now-playing-bar > span {
+  position: absolute;
+  inset: 0;
+  background: var(--glow);
+  transform-origin: left center;
+  scale: var(--v, 0) 1;
+  transition: scale 0.5s linear;
+}
+.now-playing-times {
+  display: flex;
+  justify-content: space-between;
+  font: 500 12px var(--font-mono);
+  color: var(--pencil);
+}
+/* The library: ruled rows, name · length · action. */
+.media-channel .asset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.media-channel .asset-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+}
+.media-channel .asset-list li.is-active .asset-title {
+  color: var(--glow-ink);
+  font-weight: 600;
+}
+.media-channel .asset-title {
+  font: 400 15px var(--font-sans);
+  color: var(--ink);
+}
+.asset-len {
+  font: 500 13px var(--font-mono);
+  color: var(--pencil);
+}
+.media-channel .sfx-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.media-upload .vg-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.vg-file {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 0 8px;
+  border: 0;
+  border-bottom: 1.5px dashed var(--rule-strong);
+  background: none;
+  font: 400 14px var(--font-sans);
+  color: var(--pencil);
+  cursor: pointer;
+}
+.vg-file::file-selector-button {
+  min-height: 34px;
+  margin-right: 14px;
+  padding: 0 15px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    background-color var(--dur-fast);
+}
+.vg-file:hover::file-selector-button {
+  border-color: var(--glow-ink);
+  background: var(--glow-soft);
+}
+.vg-file:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.media-channel input[type='range'] {
+  accent-color: var(--glow);
+}
