@@ -10,11 +10,13 @@ import './shell.css';
 
 const COLLAPSED_KEY = 'vg-sidebar-collapsed';
 
-function readCollapsed(): boolean {
+/** This browser's last choice, or null when it never toggled (then the account decides). */
+function readCollapsed(): boolean | null {
   try {
-    return localStorage.getItem(COLLAPSED_KEY) === '1';
+    const v = localStorage.getItem(COLLAPSED_KEY);
+    return v === null ? null : v === '1';
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -35,11 +37,13 @@ function isActive(pathname: string, path: string, exact = false): boolean {
  * right, and the session pieces (combat banner, offline strip) on top of it.
  */
 export function Shell() {
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, preferences } = useAuth();
   const isGm = profile?.role === 'gm';
   const { pathname } = useLocation();
   const dice = useDice();
-  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [local, setLocal] = useState(readCollapsed);
+  // Order: this browser's last toggle → the account's "start collapsed" → open.
+  const collapsed = local ?? preferences?.sidebarCollapsed ?? false;
   // Fixed pieces (the media dock) sit beside the bookmarks, whatever their width.
   useEffect(() => {
     const root = document.documentElement.style;
@@ -50,14 +54,13 @@ export function Shell() {
   }, [collapsed]);
 
   const toggle = () => {
-    setCollapsed((c) => {
-      try {
-        localStorage.setItem(COLLAPSED_KEY, c ? '0' : '1');
-      } catch {
-        // Storage blocked: the choice lasts for this visit only.
-      }
-      return !c;
-    });
+    const next = !collapsed;
+    try {
+      localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0');
+    } catch {
+      // Storage blocked: the choice lasts for this visit only.
+    }
+    setLocal(next);
   };
 
   const link = (id: string, icon: IconName, label: string, to: string, exact = false) => ({

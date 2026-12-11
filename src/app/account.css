@@ -1,0 +1,65 @@
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+.theme-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.theme-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1.5px solid var(--rule);
+  background: var(--paper-sunken);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    background-color var(--dur-base) var(--ease-glow);
+}
+.theme-choice:hover {
+  border-color: var(--rule-strong);
+}
+.theme-choice.is-on {
+  border-color: var(--glow-ink);
+  background: var(--glow-soft);
+}
+.theme-choice:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* A small swatch of each theme, drawn with that theme's own tokens. */
+.theme-swatch {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--glow-ink);
+  box-shadow: var(--shadow-paper);
+}
+.theme-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.theme-text .small {
+  color: var(--pencil);
+}
+.account-check {
+  align-self: flex-start;
+}
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
