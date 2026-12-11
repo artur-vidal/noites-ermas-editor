@@ -1,6 +1,6 @@
 # Redesign "caderno de campo noturno" · Migration plan
 
-Status: **in progress (2026-12-11)**. Phases 0–1 done on `redesign`; next: Phase 2 (shell and global pieces).
+Status: **in progress (2026-12-11)**. Phases 0–2 done on `redesign`; next: Phase 3 (character sheet).
 
 This plan moves the whole app to the new Vagalumes design system in one go, on a separate branch,
 without changing how the app behaves except for the few new features listed in §7.
@@ -105,6 +105,20 @@ before it spreads across the screens.
   - media dock (bottom-left),
   - cutscene (full screen, no title, collapsed volume that opens on hover/focus).
 - Page and theme changes use the View Transitions API (§11.3).
+
+Done 2026-12-11. Notes from building it:
+
+- Page changes use a CSS entrance on the page (fade + 8px rise, keyed by page; a sheet's tabs
+  don't count) instead of View Transitions: the app uses `BrowserRouter`, where router-driven
+  view transitions aren't available. Theme changes use `switchTheme()` (View Transition "lamp");
+  the switch itself arrives with Minha conta in Phase 4.
+- The collapsed sidebar is remembered per browser (localStorage) for now; the per-account
+  default (`profiles.sidebar_collapsed`) comes with its migration in Phase 4.
+- The sheet header (portrait, name, save status, Rolar dados, Histórico, files) is a first
+  version; Phase 3 finishes it. GM notes moved to a card under the tabs.
+- The dice drawer keeps making room for itself on wide screens (≥ 1100px) so the sheet stays
+  visible while rolling; below that it dims the page without blocking it.
+- Music progress line in the dock: not yet (needs the track length from the audio engine).
 
 ## 6. Phase 3 — Character sheet (`/ficha/:id/:tab?`)
 
