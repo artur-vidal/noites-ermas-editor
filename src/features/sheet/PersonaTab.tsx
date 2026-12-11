@@ -1,6 +1,6 @@
 import { CompendiumPicker } from '../compendium/CompendiumPicker';
 import { spellsFor, toPersona, toSpell } from '../compendium/compendium';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   isBonusLevel,
   parseTier,
@@ -13,7 +13,6 @@ import { CheckboxField, ComboField, NumberField, SelectField, TextArea, TextFiel
 import { ElementIcon } from './ElementIcon';
 import { RESISTANCE_ICONS } from './elements';
 import { ImageDrop } from './ImageDrop';
-import { PageHeader } from './PageHeader';
 import {
   ARCANAS,
   COMBAT_ATTRS,
@@ -25,7 +24,8 @@ import {
   type Persona,
   type Spell,
 } from './schema';
-import { useConfirm } from '../../ui';
+import { Button, Card, EmptyState, Icon, Note, Stamp, Tip, useConfirm } from '../../ui';
+import { useFlipChildren } from '../../ui/motion';
 
 export function PersonaTab({ characterId }: { characterId: string }) {
   const confirm = useConfirm();
@@ -70,58 +70,61 @@ export function PersonaTab({ characterId }: { characterId: string }) {
   }
 
   return (
-    <>
-      <PageHeader
-        title="Persona"
-        hint="Escolha uma Persona à esquerda para ver e editar seus dados."
-      />
-      <div className="persona-layout">
-        <section className="card persona-list">
-          <h2 className="card-title">Suas Personas</h2>
-          <div className="stack-sm">
+    <Card>
+      <div className="pz-layout">
+        <section className="pz-list" aria-label="Suas Personas">
+          <p className="eyebrow pz-count">
+            {cls?.maxPersonas != null
+              ? `${personas.length} de ${cls.maxPersonas} Personas`
+              : `${personas.length} ${personas.length === 1 ? 'Persona' : 'Personas'}`}
+          </p>
+          <div className="pz-slots">
             {personas.map((p, i) => (
               <button
                 key={i}
                 type="button"
-                className={`slot ${i === current ? 'on' : ''}`}
+                className={`pz-slot ${i === current ? 'is-on' : ''}`}
                 aria-pressed={i === current}
                 onClick={() => setSelected(i)}
               >
-                <span className="slot-name">
-                  {p.nome || `Persona ${i + 1}`}
-                  {active === i && <span className="badge">Ativa</span>}
-                  {p.inicial && <span className="badge badge-soft">Inicial</span>}
+                <span className="pz-slot-name">
+                  <span>{p.nome || `Persona ${i + 1}`}</span>
+                  {active === i && <Stamp tone="glow">Ativa</Stamp>}
+                  {p.inicial && <Stamp>Inicial</Stamp>}
                 </span>
-                <span className="slot-meta">
+                <span className="data pz-slot-meta">
                   {p.arcana ? (p.arcana.split(' · ')[1] ?? p.arcana) : 'Arcano —'} · Nv.{' '}
                   {p.nivel ?? '—'}
                 </span>
               </button>
             ))}
           </div>
-          <button type="button" className="btn-ghost add-btn" onClick={add}>
-            + Adicionar Persona
-          </button>
-          <CompendiumPicker
-            kinds={['persona']}
-            label="Persona do compêndio"
-            title="Adicionar Persona do compêndio"
-            closeOnPick
-            onPick={(e) => {
-              if (e.kind !== 'persona') return;
-              void spellsFor(e).then((spells) => {
-                const p = toPersona(
-                  e,
-                  spells,
-                  lists.types.map((t) => t.name),
-                );
-                set(['personas'], [...personas, p]);
-                setSelected(personas.length);
-              });
-            }}
-          />
+          <div className="pz-list-actions">
+            <Button variant="secondary" size="sm" icon="plus" onClick={add}>
+              Adicionar Persona
+            </Button>
+            <CompendiumPicker
+              kinds={['persona']}
+              label="Persona do compêndio"
+              title="Adicionar Persona do compêndio"
+              className="vg-btn vg-btn-ghost vg-btn-sm"
+              closeOnPick
+              onPick={(e) => {
+                if (e.kind !== 'persona') return;
+                void spellsFor(e).then((spells) => {
+                  const p = toPersona(
+                    e,
+                    spells,
+                    lists.types.map((t) => t.name),
+                  );
+                  set(['personas'], [...personas, p]);
+                  setSelected(personas.length);
+                });
+              }}
+            />
+          </div>
           {cls && (
-            <p className={`hint ${overLimit ? 'warn-text' : ''}`}>
+            <p className={`small ${overLimit ? 'is-blood' : 'sheet-muted'}`}>
               {cls.maxPersonas == null
                 ? `${cls.name}: sem limite fixo de Personas.`
                 : `${cls.name}: até ${cls.maxPersonas} Persona${cls.maxPersonas > 1 ? 's' : ''}.`}
@@ -143,12 +146,14 @@ export function PersonaTab({ characterId }: { characterId: string }) {
             onRemove={() => remove(current)}
           />
         ) : (
-          <section className="card">
-            <p className="hint">Nenhuma Persona. Adicione uma à esquerda.</p>
-          </section>
+          <div className="pz-editor">
+            <EmptyState icon="persona" title="Nenhuma Persona ainda.">
+              Adicione uma à esquerda, ou traga do compêndio.
+            </EmptyState>
+          </div>
         )}
       </div>
-    </>
+    </Card>
   );
 }
 
@@ -192,142 +197,156 @@ function PersonaEditor({
   }
 
   return (
-    <div className="stack-lg persona-editor">
-      <section className="card">
-        <div className="card-head">
-          <h2 className="card-title">Identidade</h2>
-          <div className="row-actions">
-            {isActive ? (
-              <span className="badge badge-lg">Persona ativa</span>
-            ) : (
-              <button type="button" className="btn" onClick={onActivate}>
-                Tornar ativa
-              </button>
-            )}
-            <button type="button" className="btn-ghost danger" onClick={onRemove}>
-              Apagar
-            </button>
-          </div>
-        </div>
-        <div className="persona-id">
+    <div className="pz-editor">
+      <section className="pz-id" aria-label="Identidade">
+        <div className="pz-art">
           <ImageDrop
             characterId={characterId}
             path={[...base, 'arte']}
             name={`persona-${index}`}
             label="Arte da Persona"
-            height={200}
+            height={210}
           />
-          <div className="stack">
-            <div className="row-wrap">
-              <TextField
-                path={[...base, 'nome']}
-                label="Nome"
-                style={{ flex: '3 1 200px' }}
-                inputClassName="input-strong"
-              />
-              <NumberField path={[...base, 'nivel']} label="Nível" style={{ flex: '0 1 90px' }} />
-              <NumberField path={[...base, 'pm']} label="PM" style={{ flex: '0 1 90px' }} />
-            </div>
-            <div className="row-wrap">
-              <ComboField
-                path={[...base, 'arcana']}
-                label="Arcano"
-                options={ARCANAS}
-                style={{ flex: '1 1 180px' }}
-              />
-              <TextField
-                path={[...base, 'conviccao']}
-                label="Convicção"
-                style={{ flex: '1 1 180px' }}
+        </div>
+        <div className="pz-id-fields">
+          <div className="pz-name-row">
+            <TextField
+              path={[...base, 'nome']}
+              label="Nome"
+              className="pz-name"
+              inputClassName="title"
+            />
+            <div className="pz-id-actions">
+              {isActive ? (
+                <Stamp tone="glow">Persona ativa</Stamp>
+              ) : (
+                <Button size="sm" icon="persona" onClick={onActivate}>
+                  Tornar ativa
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                icon="trash"
+                aria-label={`Apagar ${persona.nome || `Persona ${index + 1}`}`}
+                onClick={onRemove}
               />
             </div>
           </div>
-        </div>
-        <div>
-          <span className="label">Tipos</span>
-          <div className="chips">
-            {typeChoices.map((t) => (
-              <button
-                key={t.name}
-                type="button"
-                className={`chip ${persona.tipos.includes(t.name) ? 'on' : ''}`}
-                aria-pressed={persona.tipos.includes(t.name)}
-                onClick={() => toggleType(t.name)}
-              >
-                <ElementIcon icon={t.icon} label={t.name} showLabel />
-              </button>
-            ))}
+          <div className="pz-row">
+            <NumberField path={[...base, 'nivel']} label="Nível" />
+            <NumberField path={[...base, 'pm']} label="PM" />
+            {showInicial && <CheckboxField path={[...base, 'inicial']} label="Persona Inicial" />}
+          </div>
+          <div className="pz-row pz-row-wide">
+            <ComboField path={[...base, 'arcana']} label="Arcano" options={ARCANAS} />
+            <TextField path={[...base, 'conviccao']} label="Convicção" />
+          </div>
+          <div className="pz-types-block">
+            <span className="pz-label-row">
+              <span className="vg-field-label">Tipos</span>
+              <Tip label="Ajuda: níveis da Persona">
+                Cada nível da Persona dá +1 PM.
+                {isBonusLevel(level)
+                  ? ` Nível ${level} é de bônus: escolha um — ${PERSONA_LEVEL_BONUSES.join('; ')}.`
+                  : ' A cada 3 níveis ela ganha também um bônus à escolha.'}
+              </Tip>
+            </span>
+            <div className="pz-types">
+              {typeChoices.map((t) => (
+                <button
+                  key={t.name}
+                  type="button"
+                  className={`pz-type ${persona.tipos.includes(t.name) ? 'is-on' : ''}`}
+                  aria-pressed={persona.tipos.includes(t.name)}
+                  onClick={() => toggleType(t.name)}
+                >
+                  <ElementIcon icon={t.icon} label={t.name} showLabel />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-        {showInicial && <CheckboxField path={[...base, 'inicial']} label="Persona Inicial" />}
-        <TextArea path={[...base, 'habilidadeNatural']} label="Habilidade natural" rows={2} />
-        <p className="hint">
-          Cada nível da Persona dá +1 PM.
-          {isBonusLevel(level)
-            ? ` Nível ${level} é de bônus: escolha um — ${PERSONA_LEVEL_BONUSES.join('; ')}.`
-            : ' A cada 3 níveis ela ganha também um bônus à escolha.'}
-        </p>
-        {warnings.length > 0 && (
-          <ul className="warn-list" aria-label="Avisos da Persona">
-            {warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
-        )}
       </section>
 
-      <section className="card">
-        <h2 className="card-title">Resistências</h2>
-        <div className="res-edit-grid">
+      {warnings.length > 0 && (
+        <ul className="sheet-warnings pz-warnings" aria-label="Avisos da Persona">
+          {warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
+
+      <TextArea path={[...base, 'habilidadeNatural']} label="Habilidade natural" rows={2} />
+
+      <section className="pz-section" aria-labelledby={`res-${index}`}>
+        <h3 id={`res-${index}`} className="heading sheet-h">
+          Resistências
+        </h3>
+        <div className="pz-res-grid">
           {RESISTANCE_KEYS.map(({ key, label }) => (
             <SelectField
               key={key}
               path={[...base, 'resistencias', key]}
               label={<ElementIcon icon={RESISTANCE_ICONS[key]} label={label} showLabel />}
               options={RESISTANCE_VALUES.filter(Boolean)}
-              className={`res-edit res-${persona.resistencias[key] || 'none'}`}
+              className={`pz-res pz-res-${persona.resistencias[key] || 'none'}`}
             />
           ))}
         </div>
       </section>
 
-      <section className="card">
-        <div>
-          <h2 className="card-title">Bônus</h2>
-          <p className="hint">
+      <section className="pz-section" aria-labelledby={`bonus-${index}`}>
+        <h3 id={`bonus-${index}`} className="heading sheet-h pz-label-row">
+          Bônus
+          <Tip label="Ajuda: bônus da Persona">
             Somados aos atributos do personagem enquanto esta Persona está ativa.
-          </p>
-        </div>
-        <h3 className="sub">Combate</h3>
-        <div className="bonus-grid">
-          {COMBAT_ATTRS.map(({ key, label }) => (
-            <NumberField
-              key={key}
-              path={[...base, 'bonusCombate', key]}
-              label={`${label} ${key}`}
-              inputClassName="input-sm"
-            />
-          ))}
-        </div>
-        <h3 className="sub">Social</h3>
-        <div className="bonus-grid">
-          {SOCIAL_SKILLS.map(({ key, label }) => (
-            <NumberField
-              key={key}
-              path={[...base, 'bonusSocial', key]}
-              label={label}
-              inputClassName="input-sm"
-            />
-          ))}
+          </Tip>
+        </h3>
+        <div className="pz-bonus">
+          <div className="pz-bonus-box">
+            <p className="eyebrow pz-bonus-title">
+              <Icon name="combat" size={16} />
+              Combate
+            </p>
+            <div className="pz-bonus-fields">
+              {COMBAT_ATTRS.map(({ key, label }) => (
+                <NumberField
+                  key={key}
+                  path={[...base, 'bonusCombate', key]}
+                  label={`${label} ${key}`}
+                  inputClassName="input-sm"
+                />
+              ))}
+            </div>
+          </div>
+          <div className="pz-bonus-box">
+            <p className="eyebrow pz-bonus-title">
+              <Icon name="confidants" size={16} />
+              Social
+            </p>
+            <div className="pz-bonus-fields">
+              {SOCIAL_SKILLS.map(({ key, label }) => (
+                <NumberField
+                  key={key}
+                  path={[...base, 'bonusSocial', key]}
+                  label={label}
+                  inputClassName="input-sm"
+                />
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
       <SpellsCard base={base} magias={persona.magias} />
 
-      <section className="card">
-        <h2 className="card-title">Notas da Persona</h2>
-        <TextArea path={[...base, 'notas']} srLabel="Notas da Persona" rows={4} />
-      </section>
+      <TextArea
+        path={[...base, 'notas']}
+        label="Notas da Persona"
+        rows={3}
+        placeholder="Fusões planejadas, magias que quer aprender…"
+      />
     </div>
   );
 }
@@ -346,7 +365,10 @@ export function SpellsCard({
   const { set } = useSheetActions();
   const sheet = useSheet();
   const d = useDerived();
-  const typeNames = useGameLists().types.map((t) => t.name);
+  const types = useGameLists().types;
+  const typeNames = types.map((t) => t.name);
+  const deckRef = useRef<HTMLDivElement>(null);
+  useFlipChildren(deckRef);
   const [notice, setNotice] = useState<string | null>(null);
 
   /** Spend a use; with none left, cast by paying Energy equal to the spell's Grau. */
@@ -397,117 +419,134 @@ export function SpellsCard({
     set([...base, 'magias', String(i), 'usosAtual'], Math.max(0, current + delta));
   }
 
+  const typeIcon = (name: string) => types.find((t) => t.name === name)?.icon;
   return (
-    <section className="card">
-      <div>
-        <h2 className="card-title">{title}</h2>
-        <p className="hint">Sem usos, conjurar custa Energia igual ao Grau da magia.</p>
+    <section className="pz-section sp-deck" aria-label={title}>
+      <div className="sp-head">
+        <div>
+          <p className="eyebrow sheet-muted">Deck · {magias.length}</p>
+          <h3 className="heading sheet-h pz-label-row">
+            {title}
+            <Tip label="Ajuda: conjurar">
+              Sem usos, conjurar custa Energia igual ao Grau da magia.
+            </Tip>
+          </h3>
+        </div>
+        <div className="sp-head-actions">
+          <CompendiumPicker
+            kinds={['magia']}
+            label="Magia do compêndio"
+            title="Adicionar magia do compêndio"
+            className="vg-btn vg-btn-ghost vg-btn-sm"
+            onPick={(e) => {
+              if (e.kind !== 'magia') return;
+              set([...base, 'magias'], [...magias, toSpell(e)]);
+              setNotice(`${e.nome} adicionada.`);
+            }}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            icon="plus"
+            onClick={() => set([...base, 'magias'], [...magias, emptySpell()])}
+          >
+            Adicionar magia
+          </Button>
+        </div>
       </div>
       {notice && (
-        <p className="form-notice" role="status">
-          {notice}
+        <p className="sp-notice" role="status">
+          <Note tone="glow" write key={notice}>
+            {notice}
+          </Note>
         </p>
       )}
-      {magias.length === 0 && <p className="hint">Nenhuma magia ainda.</p>}
-      <div className="spells">
-        {magias.map((_, i) => {
+      {magias.length === 0 && <Note tone="pencil">nenhuma magia ainda</Note>}
+      <div ref={deckRef} className="sp-list">
+        {magias.map((m, i) => {
           const p = [...base, 'magias', String(i)];
+          const usos = m.usosAtual ?? 0;
           return (
-            <div key={i} className="spell">
-              <div className="row-wrap">
-                <TextField
-                  path={[...p, 'nome']}
-                  label={`Magia ${i + 1}`}
-                  style={{ flex: '3 1 180px' }}
-                  inputClassName="input-strong"
-                />
-                <TextField path={[...p, 'grau']} label="Grau" style={{ flex: '0 1 80px' }} />
-                <button
-                  type="button"
-                  className="btn-ghost danger spell-remove"
-                  aria-label={`Remover magia ${i + 1}`}
-                  onClick={() => remove(i)}
-                >
-                  ✕
-                </button>
+            <article key={i} className={`sp-card ${usos === 0 ? 'is-spent' : ''}`}>
+              <div className="sp-main">
+                <div className="sp-title">
+                  {m.tipo && (
+                    <span className="sp-type">
+                      <ElementIcon icon={typeIcon(m.tipo)} label={m.tipo} />
+                    </span>
+                  )}
+                  <TextField
+                    path={[...p, 'nome']}
+                    srLabel={`Magia ${i + 1}`}
+                    placeholder={`Magia ${i + 1}`}
+                    className="sp-name"
+                    inputClassName="title"
+                  />
+                </div>
+                <div className="sp-meta">
+                  <TextField path={[...p, 'grau']} label="Grau" />
+                  <ComboField path={[...p, 'tipo']} label="Tipo" options={typeNames} />
+                  <TextField path={[...p, 'categoria']} label="Cat." />
+                  <TextField path={[...p, 'alvo']} label="Alvo" />
+                </div>
+                <TextArea path={[...p, 'efeito']} label="Efeito" rows={2} />
               </div>
-              <div className="row-wrap">
-                <ComboField
-                  path={[...p, 'tipo']}
-                  label="Tipo"
-                  options={typeNames}
-                  style={{ flex: '1 1 110px' }}
-                />
-                <TextField path={[...p, 'categoria']} label="Cat." style={{ flex: '1 1 110px' }} />
-                <TextField path={[...p, 'alvo']} label="Alvo" style={{ flex: '1 1 110px' }} />
-              </div>
-              <TextArea path={[...p, 'efeito']} label="Efeito" rows={2} />
-              <div className="spell-uses">
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  aria-label={`Conjurar ${magias[i]?.nome || `magia ${i + 1}`}`}
+              <div className="sp-act">
+                <Button
+                  size="sm"
+                  icon="actions"
+                  aria-label={`Conjurar ${m.nome || `magia ${i + 1}`}`}
                   onClick={() => cast(i)}
                 >
                   Conjurar
-                </button>
-                <span className="label">Usos</span>
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  aria-label="Gastar um uso"
-                  onClick={() => use(i, -1)}
-                >
-                  −
-                </button>
-                <NumberField
-                  path={[...p, 'usosAtual']}
-                  srLabel="Usos atuais"
-                  inputClassName="input-sm"
-                />
-                <span className="vital-sep">/</span>
-                <NumberField
-                  path={[...p, 'usosMax']}
-                  srLabel="Usos máximos"
-                  inputClassName="input-sm"
-                />
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  aria-label="Recuperar um uso"
-                  onClick={() => use(i, 1)}
-                >
-                  +
-                </button>
+                </Button>
+                <div className="sp-uses" role="group" aria-label="Usos">
+                  <span className="vg-field-label">usos</span>
+                  <button
+                    type="button"
+                    className="step"
+                    aria-label="Gastar um uso"
+                    onClick={() => use(i, -1)}
+                  >
+                    −
+                  </button>
+                  <NumberField
+                    path={[...p, 'usosAtual']}
+                    srLabel="Usos atuais"
+                    inputClassName="input-xs"
+                  />
+                  <span className="vital-sep">/</span>
+                  <NumberField
+                    path={[...p, 'usosMax']}
+                    srLabel="Usos máximos"
+                    inputClassName="input-xs"
+                  />
+                  <button
+                    type="button"
+                    className="step"
+                    aria-label="Recuperar um uso"
+                    onClick={() => use(i, 1)}
+                  >
+                    +
+                  </button>
+                </div>
                 <NumberField
                   path={[...p, 'reprimidas']}
                   label="Repr."
-                  className="spell-repr"
-                  inputClassName="input-sm"
+                  className="sp-repr"
+                  inputClassName="input-xs"
+                />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon="trash"
+                  aria-label={`Remover magia ${i + 1}`}
+                  onClick={() => remove(i)}
                 />
               </div>
-            </div>
+            </article>
           );
         })}
-      </div>
-      <div className="comp-actions">
-        <button
-          type="button"
-          className="btn-ghost add-btn"
-          onClick={() => set([...base, 'magias'], [...magias, emptySpell()])}
-        >
-          + Adicionar magia
-        </button>
-        <CompendiumPicker
-          kinds={['magia']}
-          label="Magia do compêndio"
-          title="Adicionar magia do compêndio"
-          onPick={(e) => {
-            if (e.kind !== 'magia') return;
-            set([...base, 'magias'], [...magias, toSpell(e)]);
-            setNotice(`${e.nome} adicionada.`);
-          }}
-        />
       </div>
     </section>
   );

@@ -1796,3 +1796,370 @@ a.attr-bonus:hover {
 .is-glow {
   color: var(--glow-ink);
 }
+
+/* ----- Persona tab ----- */
+.pz-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) 48px;
+  align-items: flex-start;
+}
+.pz-list {
+  flex: 1 1 240px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pz-count {
+  margin: 0;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.pz-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pz-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--rule);
+  background: var(--paper-sunken);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    background-color var(--dur-base) var(--ease-glow);
+}
+.pz-slot:hover {
+  border-color: var(--rule-strong);
+}
+.pz-slot.is-on {
+  border-color: var(--glow-ink);
+  background: var(--glow-soft);
+}
+.pz-slot:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pz-slot-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font: italic 500 22px/1.1 var(--font-serif);
+}
+.pz-slot-name .vg-stamp {
+  font-style: normal;
+}
+.pz-slot-meta {
+  color: var(--pencil);
+}
+.pz-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+}
+.pz-editor {
+  flex: 4 1 600px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+.pz-id {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+}
+.pz-art {
+  flex: none;
+  width: 168px;
+}
+.pz-art .drop {
+  border: 0;
+  border-radius: 0;
+  background: var(--paper-sunken);
+  box-shadow:
+    0 0 0 6px var(--paper-raised),
+    var(--shadow-paper);
+  color: var(--pencil);
+  font: 400 18px var(--font-hand);
+}
+.pz-id-fields {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.pz-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.pz-name {
+  flex: 1 1 220px;
+}
+.pz-name .vg-input.title {
+  height: auto;
+  padding: 0 0 6px;
+  border-bottom-style: dashed;
+}
+.pz-id-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 24px;
+}
+.pz-row-wide > * {
+  flex: 1 1 180px;
+}
+.pz-label-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pz-types-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pz-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pz-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px 0 10px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--pencil);
+  font: 500 14px var(--font-sans);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    background-color var(--dur-base) var(--ease-glow),
+    color var(--dur-fast);
+}
+.pz-type:hover {
+  color: var(--ink);
+}
+.pz-type.is-on {
+  border-color: var(--glow-ink);
+  background: var(--glow-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+.pz-type .el-img {
+  height: 18px;
+}
+.pz-warnings {
+  margin: 0;
+  padding: 12px 16px 12px 34px;
+  list-style: disc;
+  font-size: 14px;
+}
+.pz-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pz-res-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 18px 16px;
+}
+.pz-res .vg-field-label .el {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pz-res .vg-field-label .el-img {
+  height: 18px;
+}
+.pz-res .vg-select select.vg-input {
+  height: 36px;
+  padding: 0 26px 0 8px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+  font: 600 13px var(--font-mono);
+  transition:
+    border-color var(--dur-base),
+    color var(--dur-base),
+    background-color var(--dur-base);
+}
+.pz-res .vg-select-caret {
+  bottom: 10px;
+}
+.pz-res-Fraco .vg-select select.vg-input {
+  border-color: var(--blood);
+  color: var(--blood);
+  background: var(--blood-soft);
+}
+.pz-res-Resiste .vg-select select.vg-input {
+  border-color: var(--tide);
+  color: var(--tide);
+  background: var(--tide-soft);
+}
+.pz-res-Reflete .vg-select select.vg-input,
+.pz-res-Absorve .vg-select select.vg-input {
+  border-color: var(--glow-ink);
+  color: var(--glow-ink);
+  background: var(--glow-soft);
+}
+.pz-res-Anula .vg-select select.vg-input {
+  border-color: var(--ink);
+}
+.pz-bonus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.pz-bonus-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 18px;
+  border: 1px solid var(--rule);
+  background: var(--paper-sunken);
+}
+.pz-bonus-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.pz-bonus-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+}
+.pz-bonus-fields .vg-field-label {
+  font-size: 15px;
+}
+
+/* Spell deck */
+.sp-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+.sp-head p {
+  margin: 0 0 6px;
+  text-transform: uppercase;
+}
+.sp-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sp-notice {
+  margin: 0;
+}
+.sp-list {
+  display: flex;
+  flex-direction: column;
+}
+.sp-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 24px;
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+  animation: vg-rise var(--dur-base) var(--ease-out);
+}
+.sp-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sp-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sp-type .el-img {
+  height: 30px;
+}
+.sp-name {
+  flex: 1;
+}
+.sp-name .vg-input.title {
+  height: auto;
+  padding: 0 0 4px;
+  border-bottom-color: transparent;
+}
+.sp-name .vg-input.title:hover,
+.sp-name .vg-input.title:focus-visible {
+  border-bottom-color: var(--rule-strong);
+}
+.sp-meta {
+  display: grid;
+  grid-template-columns: 70px repeat(3, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+.sp-meta .vg-input {
+  height: 32px;
+  font: 500 13px var(--font-mono);
+}
+.sp-meta .vg-field-label {
+  font-size: 15px;
+}
+.sp-act {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.sp-uses {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sp-repr {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+.sp-repr .vg-field-label {
+  font-size: 15px;
+}
+/* A spell without uses left dims, like a light going out. */
+.sp-card.is-spent .sp-title {
+  opacity: 0.6;
+  transition: opacity var(--dur-slow) var(--ease-glow);
+}
+@media (max-width: 700px) {
+  .sp-card {
+    grid-template-columns: 1fr;
+  }
+  .sp-act {
+    align-items: flex-start;
+  }
+}

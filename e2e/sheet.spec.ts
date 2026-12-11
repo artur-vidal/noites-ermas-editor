@@ -77,7 +77,7 @@ test('personas, spells and inventory persist', async ({ browser }) => {
   await ana.getByRole('button', { name: 'Trevas' }).click();
   await ana.getByLabel('Gelo').selectOption('Fraco');
   await ana.getByLabel('Força FOR').fill('1');
-  await ana.getByRole('button', { name: '+ Adicionar magia' }).click();
+  await ana.getByRole('button', { name: 'Adicionar magia' }).click();
   await ana.getByLabel('Magia 1', { exact: true }).fill('Eiha');
   await ana.getByLabel('Usos máximos').fill('3');
   await ana.getByLabel('Usos atuais').fill('3');
@@ -283,7 +283,7 @@ test('casting spends uses, then Energy equal to the Grau', async ({ browser }) =
   await ana.getByLabel('Energia atual').fill('5');
 
   await ana.getByRole('tab', { name: 'Persona', exact: true }).click();
-  await ana.getByRole('button', { name: '+ Adicionar magia' }).click();
+  await ana.getByRole('button', { name: 'Adicionar magia' }).click();
   await ana.getByLabel('Magia 1', { exact: true }).fill('Agilao');
   await ana.getByLabel('Grau').fill('II');
   await ana.getByLabel('Usos atuais').fill('1');
