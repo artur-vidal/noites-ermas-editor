@@ -1,17 +1,28 @@
 .vg-meter {
   --tone: var(--blood-fill);
+  /* What a change leaves behind: the lost part when it drops, a glow when it rises. */
+  --trail: var(--blood);
+  --pulse: var(--glow-core);
+  --pulse-halo: var(--glow-halo);
   display: grid;
   gap: 6px;
   min-width: 0;
 }
 .vg-meter-tide {
   --tone: var(--tide);
+  --trail: var(--tide);
+  --pulse: var(--tide);
+  --pulse-halo: color-mix(in srgb, var(--tide) 45%, transparent);
 }
 .vg-meter-glow {
   --tone: var(--glow);
+  --trail: var(--glow);
 }
 .vg-meter-ember {
   --tone: var(--ember);
+  --trail: var(--ember);
+  --pulse: var(--ember);
+  --pulse-halo: color-mix(in srgb, var(--ember) 45%, transparent);
 }
 .vg-meter-head {
   display: flex;
@@ -81,20 +92,20 @@
   background: var(--tone);
   transition: scale var(--dur-base) var(--ease-out);
 }
-/* Damage: the lost part stays red for a moment, then drains. */
+/* A drop: the lost part stays in the meter's color for a moment, then drains. */
 .vg-meter-trail {
-  background: var(--blood);
+  background: var(--trail);
   opacity: 0.55;
   transition: scale var(--dur-slow) var(--ease-in) var(--dur-slow);
 }
 .vg-meter[data-dir='up'] .vg-meter-trail {
   transition: none;
 }
-/* Healing: a short green glow along the new fill. */
+/* A rise: a short glow, in the meter's color, along the new fill. */
 .vg-meter-pulse {
   z-index: 1;
-  background: var(--glow-core);
-  box-shadow: 0 0 16px var(--glow-halo);
+  background: var(--pulse);
+  box-shadow: 0 0 16px var(--pulse-halo);
   animation: vg-meter-heal var(--dur-slow) var(--ease-glow) both;
   pointer-events: none;
 }

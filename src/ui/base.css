@@ -758,7 +758,8 @@ input[type='file']::file-selector-button:hover {
 }
 
 /* Page title with its explanation behind a "?". */
-.page-title-tip {
+.page-title-tip,
+.card-title-tip {
   display: flex;
   align-items: center;
   gap: 8px;

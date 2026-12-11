@@ -1,4 +1,4 @@
-import { EmptyState, Loading, Meter, SkeletonRows } from '../../ui';
+import { EmptyState, Loading, Meter, SkeletonRows, Tip } from '../../ui';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/auth/context';
@@ -25,17 +25,17 @@ export function ConfidantsCard({ characterId }: { characterId: string }) {
   return (
     <section className="card">
       <div>
-        <h2 className="card-title">Confidentes</h2>
-        <p className="hint">
-          Um confidente por arcano.
-          {!isGm && ' Só o mestre altera.'}
-          {isGm && (
-            <>
-              {' '}
-              <Link to="/mestre/confidentes">Editar no painel do mestre →</Link>
-            </>
-          )}
-        </p>
+        <h2 className="card-title card-title-tip">
+          Confidentes
+          <Tip label="Ajuda: sobre os vínculos">
+            Um confidente por arcano. Só o mestre altera.
+          </Tip>
+        </h2>
+        {isGm && (
+          <p className="hint">
+            <Link to="/mestre/confidentes">Editar no painel do mestre →</Link>
+          </p>
+        )}
       </div>
       {error && <p className="form-error">{error}</p>}
       {!rows ? (
