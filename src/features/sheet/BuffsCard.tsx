@@ -113,7 +113,7 @@ export function BuffsCard() {
       </form>
 
       {buffs.length === 0 ? (
-        <Note tone="pencil">nenhum buff</Note>
+        <Note tone="pencil">Nenhum buff ativo.</Note>
       ) : (
         <ul ref={listRef} className="fx-rows" aria-label="Buffs">
           {buffs.map((b, i) => {

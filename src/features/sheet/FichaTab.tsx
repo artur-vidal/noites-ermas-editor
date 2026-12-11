@@ -354,6 +354,12 @@ function SocialCard() {
                 }
               >
                 {TIER_LABELS[s.tier]}
+                {s.buffs !== 0 && (
+                  <span className="social-grau-buff">
+                    {s.buffs > 0 ? '+' : ''}
+                    {s.buffs}
+                  </span>
+                )}
               </span>
               <span role="cell" className="social-title">
                 <TextField

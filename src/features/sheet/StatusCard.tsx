@@ -88,7 +88,7 @@ export function StatusCard({ defs, danoPorTurno }: { defs: StatusDef[]; danoPorT
       </form>
 
       {list.length === 0 ? (
-        <Note tone="pencil">nenhuma condição</Note>
+        <Note tone="pencil">Nenhuma condição.</Note>
       ) : (
         <ul ref={listRef} className="fx-rows" aria-label="Condições ativas">
           {list.map((st, i) => {

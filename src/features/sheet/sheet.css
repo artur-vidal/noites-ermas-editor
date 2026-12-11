@@ -2235,3 +2235,13 @@ a.attr-bonus:hover {
   color: var(--ink);
   border-bottom-color: var(--rule);
 }
+
+.social-grau {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+}
+.social-grau-buff {
+  font: 600 11px var(--font-mono);
+}
