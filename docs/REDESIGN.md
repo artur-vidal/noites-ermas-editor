@@ -1,6 +1,6 @@
 # Redesign "caderno de campo noturno" · Migration plan
 
-Status: **in progress (2026-12-11)**. Phases 0–2 done on `redesign`; next: Phase 3 (character sheet).
+Status: **in progress (2026-12-12)**. Phases 0–3 done on `redesign`; next: Phase 4 (other pages).
 
 This plan moves the whole app to the new Vagalumes design system in one go, on a separate branch,
 without changing how the app behaves except for the few new features listed in §7.
@@ -140,6 +140,22 @@ Order by use: header → Ficha → Combate → Persona → Classe → Informaç�
 - **Live values move** (§11.3 "Values"): PV/Energia meters drain or fill, totals roll to the new
   number, and anything changed by someone else (usually the GM) glows briefly so the player sees
   what happened.
+
+Done 2026-12-12. Notes from building it:
+
+- Header: class, arcana, player and level are fields under the name (level locked for
+  players, showing the automatic value).
+- Spells stay editable inline (name as a title-style field, meta row, effect) instead of a
+  read card with an edit button: picked spells must be fillable right away, and players edit
+  them often at the table.
+- "Changed by someone else": `SheetSync` records each newer server copy with `updated_by` and
+  the previous data; `useRemoteFlash(path)` lights fields, attribute boxes and vitals for ~2 s
+  when another user changed them (static mark under reduced motion, cleared on focus).
+- Class sections: Cartas de Magia got the card pattern; the other 14 sections use the
+  notebook look through the sheet's style bridge (rule-separated sections, new buttons and
+  fields) and still need the one-by-one review with the user.
+- Tab panels have no accessible name (a panel named "Classe" also matched the "Classe"
+  field); `Field` tips are named just "Ajuda" for the same reason.
 
 ## 7. Phase 4 — Other pages
 
