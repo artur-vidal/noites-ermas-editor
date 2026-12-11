@@ -360,3 +360,8 @@
   height: 30px;
   object-fit: contain;
 }
+
+/* The compendium uses the whole width beside the bookmarks (long tables, the open entry). */
+.shell-main:has(.comp-browser.is-page) {
+  max-width: none;
+}

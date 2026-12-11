@@ -30,14 +30,8 @@
   inset: 0;
   z-index: calc(var(--z-drawer) - 1);
   background: var(--scrim);
-  opacity: 0.6;
-  pointer-events: none;
+  cursor: pointer;
   animation: vg-fade var(--dur-slow) var(--ease-out) both;
-}
-@media (min-width: 1100px) {
-  .dice-scrim {
-    display: none;
-  }
 }
 .dice-panel-head {
   display: flex;
@@ -517,13 +511,6 @@
 .derived-roll:disabled {
   cursor: default;
   border-bottom-color: transparent;
-}
-
-/* Wide screens: the page shrinks to make room for the open panel. */
-@media (min-width: 1100px) {
-  body.dice-open .shell-page {
-    margin-right: min(460px, 100vw);
-  }
 }
 
 /* ======================================================================

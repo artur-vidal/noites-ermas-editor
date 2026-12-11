@@ -22,13 +22,6 @@ export function DicePanel() {
   const { open, setOpen, character, rolls, secret, setSecret, clear } = useDice();
   const isGm = useAuth().profile?.role === 'gm';
 
-  // On wide screens the page makes room for the panel instead of hiding under it.
-  useEffect(() => {
-    if (!open) return;
-    document.body.classList.add('dice-open');
-    return () => document.body.classList.remove('dice-open');
-  }, [open]);
-
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -42,7 +35,8 @@ export function DicePanel() {
 
   return (
     <>
-      <div className="dice-scrim" aria-hidden="true" />
+      {/* The drawer sits over the app; a click on the dimmed page closes it. */}
+      <div className="dice-scrim" aria-hidden="true" onClick={() => setOpen(false)} />
       <aside className="dice-panel" aria-label="Dados">
         <header className="dice-panel-head">
           <h2 className="title dice-panel-title">

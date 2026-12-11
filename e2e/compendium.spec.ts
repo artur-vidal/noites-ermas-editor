@@ -128,9 +128,12 @@ test('a player equips from the compendium: damage roll and armor reduction are a
   await expect(ana.getByLabel('Arma', { exact: true })).toHaveValue('Lâmina de Teste');
   await expect(ana.getByLabel('Técnica total')).toHaveText('1');
   await ana.getByRole('button', { name: 'Rolar dano: 3d8 + 2' }).click();
-  const total = Number(
-    await ana.getByRole('complementary', { name: 'Dados' }).getByTestId('roll-total').textContent(),
-  );
+  const latest = ana
+    .getByRole('region', { name: 'Histórico de rolagens' })
+    .locator('.roll-card')
+    .first();
+  await expect(latest).toContainText('Dano');
+  const total = Number(await latest.locator('.roll-total').textContent());
   expect(total).toBeGreaterThanOrEqual(5);
   expect(total).toBeLessThanOrEqual(26);
   await ana.getByRole('button', { name: 'Fechar dados' }).click();
