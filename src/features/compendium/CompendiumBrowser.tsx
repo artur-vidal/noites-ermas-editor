@@ -11,7 +11,7 @@ import {
   Tabs,
 } from '../../ui';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { equipmentIconUrl, TYPE_ICONS } from '../sheet/elements';
+import { equipmentIconUrl, RESISTANCE_ICONS, TYPE_ICONS } from '../sheet/elements';
 import { ElementIcon } from '../sheet/ElementIcon';
 import { RESISTANCE_KEYS } from '../sheet/schema';
 import {
@@ -72,6 +72,7 @@ export function EntryDetails({ e }: { e: CompendiumEntry }) {
   const d = e.dados as Record<string, unknown>;
   return (
     <div className="comp-details">
+      {e.kind === 'persona' && <PersonaTypes d={e.dados} />}
       <dl className="comp-defs">
         <Row label="Custo" value={d.custo} tone="tide" />
         {e.kind === 'magia' && (
@@ -117,8 +118,56 @@ const RES_LABEL: Record<string, string> = Object.fromEntries(
   RESISTANCE_KEYS.map((r) => [r.key, r.label]),
 );
 
+const RES_TONE: Record<string, string> = {
+  Fraco: 'blood',
+  Absorve: 'ember',
+  Resiste: 'tide',
+  Anula: 'tide',
+  Reflete: 'tide',
+};
+
+/** A creature's types and its interactions, as icons. */
+function PersonaTypes({ d }: { d: Partial<PersonaData> }) {
+  const tipos = (d.tipo ?? '')
+    .split('/')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const res = Object.entries(d.resistencias ?? {}).filter(([, v]) => v);
+  if (tipos.length === 0 && res.length === 0) return null;
+  return (
+    <div className="comp-types">
+      {tipos.length > 0 && (
+        <div className="comp-types-group">
+          <span className="comp-types-label">Tipos</span>
+          <ul className="comp-types-list" aria-label="Tipos">
+            {tipos.map((t) => (
+              <li key={t} className="comp-type">
+                <ElementIcon icon={TYPE_ICONS[t]} label={t} showLabel />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {res.length > 0 && (
+        <div className="comp-types-group">
+          <span className="comp-types-label">Interações</span>
+          <ul className="comp-types-list" aria-label="Interações">
+            {res.map(([k, v]) => (
+              <li key={k} className={`comp-res is-${RES_TONE[v] ?? 'neutral'}`}>
+                <ElementIcon icon={RESISTANCE_ICONS[k]} label={RES_LABEL[k] ?? k} />
+                <span>
+                  {v} <span className="comp-res-of">a {RES_LABEL[k] ?? k}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PersonaDetails({ d }: { d: Partial<PersonaData> }) {
-  const res = Object.entries(d.resistencias ?? {});
   return (
     <>
       <Row label="PV" value={d.pv !== undefined ? String(d.pv) : ''} />
@@ -134,11 +183,6 @@ function PersonaDetails({ d }: { d: Partial<PersonaData> }) {
       <Row label="Bônus de Habilidade" value={d.bonus} wide />
       <Row label="Carta de Magia" value={d.carta} wide />
       <Row label="Habilidade Natural" value={d.habilidadeNatural} wide />
-      <Row
-        label="Interações"
-        value={res.map(([k, v]) => `${v} a ${RES_LABEL[k] ?? k}`).join(' · ')}
-        wide
-      />
       {(d.habilidades ?? []).map((h) => (
         <Row key={h.nome} label={h.nome} value={h.texto || '—'} wide />
       ))}
