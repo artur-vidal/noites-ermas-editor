@@ -10,4 +10,5 @@ export {
 export { animateOut, usePresence, type PresenceState } from './presence';
 export { useAnimatedNumber } from './useAnimatedNumber';
 export { useFlip } from './useFlip';
+export { useFlipChildren } from './useFlipChildren';
 export { switchTheme, withViewTransition } from './viewTransition';

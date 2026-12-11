@@ -16,6 +16,7 @@ import {
   Sidebar,
   Skeleton,
   Stamp,
+  StampList,
   SubTabs,
   Tabs,
   TextArea,
@@ -451,7 +452,7 @@ function StampsDemo() {
   const [next, setNext] = useState(1);
   return (
     <div className="devui-stack">
-      <div className="devui-row">
+      <StampList label="Condições">
         {list.map((s) => (
           <Stamp
             key={s.id}
@@ -462,7 +463,7 @@ function StampsDemo() {
             {s.label}
           </Stamp>
         ))}
-      </div>
+      </StampList>
       <div>
         <Button
           variant="secondary"
