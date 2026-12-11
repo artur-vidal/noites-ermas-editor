@@ -74,9 +74,11 @@ interface Base<K extends CompendiumKind, D> {
   fonte: string;
   pagina: number | null;
   dados: Partial<D>;
+  /** Hidden from the players (only the GM sees it). */
+  oculto?: boolean;
 }
 
-const COLUMNS = 'id, kind, nome, fonte, pagina, dados';
+const COLUMNS = 'id, kind, nome, fonte, pagina, dados, oculto';
 
 /** Lowercase without accents, like the `busca` column. */
 export function fold(s: string): string {
@@ -200,6 +202,7 @@ export async function saveTableEntry(
   kind: CompendiumKind,
   nome: string,
   dados: Record<string, unknown>,
+  oculto = false,
 ): Promise<CompendiumEntry> {
   const slug =
     fold(nome)
@@ -212,9 +215,18 @@ export async function saveTableEntry(
     fonte: 'Mesa',
     pagina: null,
     dados,
+    oculto,
   } as CompendiumEntry;
   await importCompendium([entry]);
+  if (oculto) await setEntryHidden(entry.id, true);
   return entry;
+}
+
+/** GM: hides an entry from the players, or reveals it. */
+export async function setEntryHidden(id: string, oculto: boolean): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.from('compendium').update({ oculto }).eq('id', id);
+  if (error) throw new Error(error.message);
 }
 
 /** GM: removes an entry the table made. */

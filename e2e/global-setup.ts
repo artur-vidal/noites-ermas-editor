@@ -97,6 +97,8 @@ export async function resetPlayerSheet() {
   await fetch(`${url}/rest/v1/gm_notes?character_id=not.is.null`, { method: 'DELETE', headers });
   // GM list changes removed.
   await fetch(`${url}/rest/v1/list_items?kind=neq.__none__`, { method: 'DELETE', headers });
+  // Compendium entries made by the table in earlier tests.
+  await fetch(`${url}/rest/v1/compendium?id=like.*:mesa:*`, { method: 'DELETE', headers });
   // No confidants for anyone.
   await fetch(`${url}/rest/v1/character_confidants?id=not.is.null`, { method: 'DELETE', headers });
 }

@@ -288,6 +288,8 @@ test('the GM adds a weapon to the compendium; players find it; the GM removes it
   await form.getByLabel('Nome', { exact: true }).fill('Lança da Mesa');
   await form.getByLabel('Categoria').selectOption('Arma Longa');
   await form.getByLabel('Dano').fill('FORd8');
+  // New entries start hidden; this one goes straight to the players.
+  await form.getByLabel(/Adicionar oculta/).uncheck();
   await form.getByRole('button', { name: 'Salvar no compêndio' }).click();
   await expect(gm.getByRole('complementary', { name: 'Entrada aberta' })).toContainText(
     'Lança da Mesa',

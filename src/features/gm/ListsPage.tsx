@@ -149,8 +149,9 @@ export function ListsPage() {
   );
 }
 
+/** Only the table's own entries are marked; the book's are the default. */
 function SourceBadge({ source }: { source: 'livro' | 'mesa' }) {
-  return <span className={`src-badge ${source}`}>{source === 'livro' ? 'Livro' : 'Mesa'}</span>;
+  return source === 'mesa' ? <span className="src-badge mesa">Mesa</span> : null;
 }
 
 /**

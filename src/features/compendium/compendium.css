@@ -546,3 +546,71 @@
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* Hidden from the players: hatched and quieter in the GM's list. */
+.comp-item.is-hidden {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 10px,
+    color-mix(in srgb, var(--rule) 35%, transparent) 10px 11px
+  );
+}
+.comp-item.is-hidden .comp-item-name strong {
+  color: var(--pencil);
+}
+.comp-hidden-tag {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-sm);
+  font: 500 10px var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pencil);
+  vertical-align: middle;
+}
+.comp-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.comp-panel-state {
+  flex: 1 1 100%;
+  color: var(--pencil);
+}
+.comp-panel-state b {
+  color: var(--ink);
+}
+.comp-new-hidden {
+  align-self: flex-start;
+}
+
+/* The open entry's icon: bigger, no box around it. */
+.comp-panel-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.comp-panel-icon .el-img {
+  width: auto;
+  height: 52px;
+}
+.comp-panel-icon .comp-equip-img {
+  width: 64px;
+  height: 52px;
+}
+
+/* Equipment pictures share the spells' proportions: same size, in the list and the panel. */
+.comp-equip-img {
+  width: auto;
+  height: 20px;
+}
+.comp-panel-icon .comp-equip-img {
+  width: auto;
+  height: 52px;
+}

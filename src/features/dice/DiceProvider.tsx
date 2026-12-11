@@ -35,6 +35,8 @@ export function DiceProvider({ children }: { children: ReactNode }) {
   const { session, profile } = useAuth();
   const me = profile?.id ?? null;
   const [rolls, setRolls] = useState<RollRow[]>([]);
+  /** How many of my rolls are still tumbling. */
+  const rollingRef = useRef(0);
   const [open, setOpenState] = useState(false);
   const [character, setCharacter] = useState<DiceCharacter | null>(null);
   const [secret, setSecret] = useState(false);
@@ -81,6 +83,9 @@ export function DiceProvider({ children }: { children: ReactNode }) {
           return;
         }
         const row = p.new as RollRow;
+        // My own roll waits for its tumble to end (roll() adds it then), so the log and the
+        // animation finish together.
+        if (p.eventType === 'INSERT' && row.user_id === me && rollingRef.current > 0) return;
         setRolls((list) => upsert(list, row));
         if (p.eventType === 'INSERT' && row.user_id !== me && !openRef.current) {
           setUnseen((n) => n + 1);
@@ -108,6 +113,7 @@ export function DiceProvider({ children }: { children: ReactNode }) {
       if (!client) return null;
       const useChar = req.withCharacter !== false && character !== null;
       setStage({ pending: req.terms, row: null, error: null });
+      rollingRef.current++;
       const [{ data, error }] = await Promise.all([
         client.rpc('roll_dice', {
           p_character: useChar ? character!.id : null,
@@ -120,7 +126,9 @@ export function DiceProvider({ children }: { children: ReactNode }) {
           p_secret: secret,
         }),
         wait(MIN_TUMBLE_MS),
-      ]);
+      ]).finally(() => {
+        rollingRef.current--;
+      });
       if (error || !data) {
         setStage({ pending: null, row: null, error: message(error) });
         return null;

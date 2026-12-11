@@ -88,6 +88,7 @@ export function NewEntryForm({
   const [tipos, setTipos] = useState<string[]>([]);
   const [res, setRes] = useState<Record<string, string>>({});
   const [skills, setSkills] = useState<PersonaSkill[]>([]);
+  const [hidden, setHidden] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -176,7 +177,7 @@ export function NewEntryForm({
     setBusy(true);
     setError(null);
     try {
-      onSaved(await saveTableEntry(kind, val('nome').trim(), dados()));
+      onSaved(await saveTableEntry(kind, val('nome').trim(), dados(), hidden));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -388,6 +389,10 @@ export function NewEntryForm({
           {error}
         </p>
       )}
+      <label className="comp-new-check comp-new-hidden">
+        <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
+        Adicionar oculta (só o mestre vê até revelar)
+      </label>
       <div className="comp-new-actions">
         <Button variant="ghost" onClick={onCancel} disabled={busy}>
           Cancelar

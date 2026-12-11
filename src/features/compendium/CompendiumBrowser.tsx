@@ -21,6 +21,7 @@ import { useAuth } from '../../app/auth/context';
 import {
   deleteTableEntry,
   isTableEntry,
+  setEntryHidden,
   KIND_LABEL,
   PAGE_SIZE,
   type PersonaData,
@@ -228,7 +229,15 @@ function EntryIcon({ e }: { e: CompendiumEntry }) {
 }
 
 /** The open entry, in the page's side panel. */
-function EntryPanel({ e, onDelete }: { e: CompendiumEntry; onDelete?: () => void }) {
+function EntryPanel({
+  e,
+  onDelete,
+  onToggleHidden,
+}: {
+  e: CompendiumEntry;
+  onDelete?: () => void;
+  onToggleHidden?: () => void;
+}) {
   const sub = e.kind === 'magia' ? spellType(e) : summary(e);
   const hasIcon = e.kind === 'magia' ? !!entryIcon(e) : !!(e.dados as { icone?: string }).icone;
   return (
@@ -248,11 +257,36 @@ function EntryPanel({ e, onDelete }: { e: CompendiumEntry; onDelete?: () => void
         </div>
       </div>
       <EntryDetails e={e} />
-      {onDelete && (
-        <div>
-          <Button variant="ghost" size="sm" icon="trash" onClick={onDelete}>
-            Apagar do compêndio
-          </Button>
+      {(onToggleHidden || onDelete) && (
+        <div className="comp-panel-actions">
+          {onToggleHidden && (
+            <>
+              <span className="small comp-panel-state">
+                {e.oculto ? (
+                  <>
+                    <b>Oculta</b> · só você vê
+                  </>
+                ) : (
+                  <>
+                    <b>Revelada</b> · os jogadores veem
+                  </>
+                )}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={e.oculto ? 'eye' : 'eye-off'}
+                onClick={onToggleHidden}
+              >
+                {e.oculto ? 'Revelar aos jogadores' : 'Ocultar dos jogadores'}
+              </Button>
+            </>
+          )}
+          {onDelete && (
+            <Button variant="ghost" size="sm" icon="trash" onClick={onDelete}>
+              Apagar do compêndio
+            </Button>
+          )}
         </div>
       )}
     </div>
@@ -399,7 +433,10 @@ export function CompendiumBrowser({
         {results.map((e) => {
           const isOpen = asPage ? openEntry?.id === e.id : open === e.id;
           return (
-            <li key={e.id} className={`comp-item ${isOpen ? 'is-open' : ''}`}>
+            <li
+              key={e.id}
+              className={`comp-item ${isOpen ? 'is-open' : ''} ${e.oculto ? 'is-hidden' : ''}`}
+            >
               <div className="comp-item-head">
                 <button
                   type="button"
@@ -416,7 +453,10 @@ export function CompendiumBrowser({
                       <EntryIcon e={e} />
                     </span>
                   )}
-                  <strong>{e.nome}</strong>
+                  <strong>
+                    {e.nome}
+                    {e.oculto && <span className="comp-hidden-tag">oculta</span>}
+                  </strong>
                   <span className="small comp-item-sum">{summary(e)}</span>
                   <span className="data comp-item-cost">
                     {(e.dados as { custo?: string }).custo ?? ''}
@@ -534,6 +574,16 @@ export function CompendiumBrowser({
                   ) : openEntry ? (
                     <EntryPanel
                       e={openEntry}
+                      onToggleHidden={
+                        isGm
+                          ? async () => {
+                              const next = !openEntry.oculto;
+                              await setEntryHidden(openEntry.id, next);
+                              setOpenEntry({ ...openEntry, oculto: next });
+                              setReload((n) => n + 1);
+                            }
+                          : undefined
+                      }
                       onDelete={
                         isGm && isTableEntry(openEntry.id)
                           ? async () => {
