@@ -943,3 +943,35 @@ input[type='file']::file-selector-button:hover {
   flex-direction: column;
   gap: 18px;
 }
+
+/* Confidentes as in the artboard: arcano 1.2 · confidente 1.4 · vínculo 2 · remove. */
+.cf-row {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 2fr) 40px;
+  gap: 8px 24px;
+}
+.cf-rows-ro .cf-row {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 2fr);
+}
+.cf-row-head {
+  padding: 0 0 8px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.cf-row-head > span {
+  font: 400 16px/1.2 var(--font-hand);
+  color: var(--pencil);
+}
+.cf-head-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.cf-arcana {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cf-ro-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

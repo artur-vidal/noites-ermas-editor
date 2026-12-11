@@ -126,10 +126,15 @@ export function ConfidantsPage() {
                 </EmptyState>
               ) : (
                 <div className="cf-rows">
-                  <div className="cf-row cf-row-head" aria-hidden="true">
-                    <span className="field-label">arcano</span>
-                    <span className="field-label">confidente</span>
-                    <span className="field-label">vínculo</span>
+                  <div className="cf-row cf-row-head">
+                    <span>arcano</span>
+                    <span>confidente</span>
+                    <span className="cf-head-tip">
+                      vínculo
+                      <Tip label="Ajuda: vínculo">
+                        De 0 a 100. Passando de 50 a relação já é próxima e a régua brilha mais.
+                      </Tip>
+                    </span>
                     <span />
                   </div>
                   {rows.map((row) => (

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 
 /**
- * A character's confidant: at most one per Major Arcana (0–21), with the bond rank (0–99).
+ * A character's confidant: at most one per Major Arcana (0–21), with the bond rank (0–100).
  * Players read their own characters' confidants; only the GM changes them (RLS).
  */
 export interface Confidant {
@@ -14,7 +14,7 @@ export interface Confidant {
   updated_at: string;
 }
 
-export const RANK_MAX = 99;
+export const RANK_MAX = 100;
 
 const order = (a: Confidant, b: Confidant) =>
   a.character_id === b.character_id

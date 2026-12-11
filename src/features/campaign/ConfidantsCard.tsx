@@ -1,4 +1,4 @@
-import { EmptyState, Loading, SkeletonRows } from '../../ui';
+import { EmptyState, Loading, Meter, SkeletonRows } from '../../ui';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/auth/context';
@@ -45,37 +45,32 @@ export function ConfidantsCard({ characterId }: { characterId: string }) {
       ) : rows.length === 0 ? (
         <EmptyState icon="confidants" title="Nenhum confidente ainda." />
       ) : (
-        <table className="table cf-table">
-          <thead>
-            <tr>
-              <th>Arcano</th>
-              <th>Confidente</th>
-              <th>Rank</th>
-              <th aria-hidden="true" />
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => {
-              const [num, name] = (ARCANAS[row.arcana] ?? '').split(' · ');
-              return (
-                <tr key={row.id}>
-                  <th scope="row" className="arcana-cell">
-                    <span className="arcana-num">{num}</span> {name}
-                  </th>
-                  <td className="ro-cell" aria-label={`Confidente de ${name}`}>
-                    {row.nome || '—'}
-                  </td>
-                  <td className="cell-num ro-cell" aria-label={`Rank de ${name}`}>
+        <div className="cf-rows cf-rows-ro">
+          <div className="cf-row cf-row-head">
+            <span>arcano</span>
+            <span>confidente</span>
+            <span>vínculo</span>
+          </div>
+          {rows.map((row) => {
+            const [num, name] = (ARCANAS[row.arcana] ?? '').split(' · ');
+            return (
+              <div key={row.id} className="cf-row">
+                <span className="cf-arcana">
+                  <span className="arcana-num">{num}</span> {name}
+                </span>
+                <span className="body-strong cf-ro-name" aria-label={`Confidente de ${name}`}>
+                  {row.nome || '—'}
+                </span>
+                <span className="cf-ro-bond">
+                  <span className="vg-sr" aria-label={`Rank de ${name}`}>
                     {row.rank}
-                  </td>
-                  <td className="cf-bond">
-                    <BondRuler rank={row.rank} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                  </span>
+                  <Meter label="Vínculo" value={row.rank} max={RANK_MAX} tone="glow" compact />
+                </span>
+              </div>
+            );
+          })}
+        </div>
       )}
     </section>
   );

@@ -8,7 +8,7 @@ create table public.character_confidants (
   character_id  uuid not null references public.characters (id) on delete cascade,
   arcana        smallint not null check (arcana between 0 and 21),
   nome          text not null default '' check (char_length(nome) <= 80),
-  rank          smallint not null default 0 check (rank between 0 and 99),
+  rank          smallint not null default 0 check (rank between 0 and 100),
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now(),
   updated_by    uuid references public.profiles (id) on delete set null,
@@ -16,7 +16,7 @@ create table public.character_confidants (
 );
 
 comment on table public.character_confidants is
-  'A character''s confidants: at most one per Major Arcana (0–21), with the bond rank (0–99).';
+  'A character''s confidants: at most one per Major Arcana (0–21), with the bond rank (0–100).';
 
 create trigger character_confidants_touch
   before update on public.character_confidants

@@ -53,8 +53,8 @@ select throws_ok(
   $$insert into public.character_confidants (character_id, arcana) values ('00000000-0000-0000-0000-00000000aaaa', 6)$$,
   '23505', null, 'one confidant per Arcana for each character');
 select throws_ok(
-  $$update public.character_confidants set rank = 100 where arcana = 6$$,
-  '23514', null, 'rank goes from 0 to 99');
+  $$update public.character_confidants set rank = 101 where arcana = 6$$,
+  '23514', null, 'rank goes from 0 to 100');
 update public.character_confidants set rank = 12 where arcana = 0
   and character_id = '00000000-0000-0000-0000-00000000aaaa';
 select results_eq(
