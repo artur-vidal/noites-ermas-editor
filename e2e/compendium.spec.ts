@@ -124,7 +124,7 @@ test('a player equips from the compendium: damage roll and armor reduction are a
   await ana.getByLabel('Vitalidade base').fill('2');
 
   // Weapon: fields filled, its +1 TEC applied, damage rolled from FORd8 + 2.
-  await pick(ana, '📖 Arma', 'lâmina teste', /^Equipar: Lâmina de Teste/);
+  await pick(ana, 'Arma', 'lâmina teste', /^Equipar: Lâmina de Teste/);
   await expect(ana.getByLabel('Arma', { exact: true })).toHaveValue('Lâmina de Teste');
   await expect(ana.getByLabel('Técnica total')).toHaveText('1');
   await ana.getByRole('button', { name: 'Rolar dano: 3d8 + 2' }).click();
@@ -136,13 +136,13 @@ test('a player equips from the compendium: damage roll and armor reduction are a
   await ana.getByRole('button', { name: 'Fechar dados' }).click();
 
   // Armor: VIT + 2 = 4 damage reduction, +1 AGI.
-  await pick(ana, '📖 Armadura', 'colete', /^Vestir: Colete de Teste/);
+  await pick(ana, 'Armadura', 'colete', /^Vestir: Colete de Teste/);
   await expect(ana.getByText(/Armadura: 4 de redução de dano/)).toBeVisible();
   await expect(ana.getByLabel('Agilidade total')).toHaveText('1');
 
   // Persona spell from the compendium.
   await ana.getByRole('tab', { name: 'Persona', exact: true }).click();
-  await pick(ana, '📖 Magia do compêndio', 'raio de teste', /^Adicionar: Raio de Teste/);
+  await pick(ana, 'Magia do compêndio', 'raio de teste', /^Adicionar: Raio de Teste/);
   await ana.keyboard.press('Escape');
   await expect(ana.getByLabel('Magia 1', { exact: true })).toHaveValue('Raio de Teste');
   await expect(ana.getByLabel('Grau').first()).toHaveValue('II');
@@ -151,7 +151,7 @@ test('a player equips from the compendium: damage roll and armor reduction are a
   // Inventory item keeps its effect.
   await ana.getByRole('tab', { name: 'Informações' }).click();
   await ana.getByRole('tab', { name: 'Inventário' }).click();
-  await pick(ana, '📖 Item do compêndio', 'poção', /^Adicionar: Poção de Teste/);
+  await pick(ana, 'Item do compêndio', 'poção', /^Adicionar: Poção de Teste/);
   await ana.keyboard.press('Escape');
   await expect(ana.getByLabel('Item 1', { exact: true })).toHaveValue('Poção de Teste');
   await expect(ana.getByLabel('Efeito do item 1')).toHaveValue('Recupera 10 PV, 1 aliado');
@@ -246,7 +246,7 @@ test('a Persona from the compendium, and a Shadow from the bestiary in combat', 
   await ana.getByRole('link', { name: 'Minha ficha' }).click();
   await saved(ana);
   await ana.getByRole('tab', { name: 'Persona', exact: true }).click();
-  await pick(ana, '📖 Persona do compêndio', 'fada', /^Adicionar: Fada de Teste/);
+  await pick(ana, 'Persona do compêndio', 'fada', /^Adicionar: Fada de Teste/);
   await expect(ana.getByLabel('Nome', { exact: true })).toHaveValue('Fada de Teste');
   // Its skill that exists in the compendium came in as the full spell.
   await expect(ana.getByLabel('Magia 1', { exact: true })).toHaveValue('Raio de Teste');
@@ -261,7 +261,7 @@ test('a Persona from the compendium, and a Shadow from the bestiary in combat', 
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
   await fetch(`${url}/rest/v1/combat_entries?id=not.is.null`, { method: 'DELETE', headers });
   await gm.getByRole('link', { name: 'Combate', exact: true }).click();
-  await pick(gm, '📖 Do bestiário', 'fada', /^Usar: Fada de Teste/);
+  await pick(gm, 'Do bestiário', 'fada', /^Usar: Fada de Teste/);
   const form = gm.locator('form.combat-enemy-form');
   await expect(form.getByLabel('PV')).toHaveValue('40');
   await expect(form.getByLabel('AGI')).toHaveValue('5');

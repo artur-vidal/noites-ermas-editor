@@ -1,7 +1,12 @@
 /* Character sheet screens, following docs/design/vagalumes-layout. */
 
-/* ----- header: portrait, name, save status, actions ----- */
+/* ----- header: portrait, name, save status, actions; identity row ----- */
 .sheet-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.sheet-head-top {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -9,52 +14,79 @@
 }
 .sheet-portrait {
   flex: none;
-  width: 120px;
+  width: 160px;
+  rotate: -2deg;
 }
 .sheet-portrait .drop {
-  border-radius: var(--radius-sm);
+  border: 0;
+  border-radius: 0;
   background: var(--paper-sunken);
   box-shadow:
     0 0 0 6px var(--paper),
     var(--shadow-paper);
+  color: var(--pencil);
+  font: 400 18px var(--font-hand);
 }
 .sheet-head-id {
-  flex: 1 1 260px;
+  flex: 1 1 360px;
   min-width: 0;
+}
+.sheet-name-field .vg-field-label {
+  font: 500 11px/14px var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.sheet-name-field .vg-input.sheet-name {
+  height: auto;
+  padding: 0 0 8px;
+  border-bottom: 1.5px dashed var(--rule);
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+.sheet-name-field .vg-input.sheet-name::placeholder {
+  color: var(--pencil-faint);
+}
+.sheet-head-actions {
+  flex: none;
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.sheet-head-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 4px;
 }
-.sheet-name {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.sheet-name.is-empty,
-.sheet-muted {
-  color: var(--pencil);
-}
-.sheet-muted {
-  margin: 0;
+.sheet-head-tools a.vg-btn {
+  text-decoration: none;
 }
 .sync-status {
   margin: 0;
   min-height: 24px;
 }
-.sheet-head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
+.sheet-head-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--space-5) var(--space-6);
+  align-items: end;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
 }
-.sheet-head-actions a.vg-btn {
-  text-decoration: none;
+.sheet-muted {
+  margin: 0;
+  color: var(--pencil);
 }
 .sheet-tab {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding-top: var(--space-5);
+  gap: var(--space-6);
+}
+.sheet-tabs-wrap {
+  display: flex;
+  flex-direction: column;
 }
 
 /* ----- image drop ----- */
@@ -975,4 +1007,535 @@ a.attr-bonus:hover {
   flex-basis: 100%;
   margin: 0;
   text-align: right;
+}
+
+/* ======================================================================
+   Redesign (Phase 3): the notebook look for the sheet's tabs.
+   ====================================================================== */
+
+/* ----- bridge: older markup inside the sheet takes the notebook look ----- */
+.sheet-tab .card {
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
+}
+.sheet-tab .card-title {
+  margin: 0;
+  font: italic 500 24px/1.1 var(--font-serif);
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--ink);
+}
+.sheet-tab .card-title::before {
+  display: none;
+}
+.sheet-tab .hint {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--pencil);
+}
+.sheet-tab .label,
+.sheet-tab .sub {
+  font: 400 18px/1.1 var(--font-hand);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--pencil);
+}
+.sheet-tab .input:not(.vg-input) {
+  height: 40px;
+  padding: 8px 2px 5px;
+  border: 0;
+  border-bottom: 1.5px solid var(--rule-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 16px var(--font-sans);
+}
+.sheet-tab textarea.input:not(.vg-input) {
+  height: auto;
+}
+.sheet-tab .input:not(.vg-input):focus-visible {
+  outline: none;
+  border-bottom-color: var(--glow-ink);
+  box-shadow: inset 0 -1.5px 0 var(--glow-ink);
+  background: var(--glow-soft);
+}
+.sheet-tab .btn {
+  min-height: var(--control-h-sm);
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: radial-gradient(120% 160% at 50% -10%, var(--glow-core) 0%, var(--glow) 48%);
+  color: var(--on-glow);
+  font: 600 14px var(--font-sans);
+  transition:
+    translate var(--dur-instant) var(--ease-out),
+    box-shadow var(--dur-fast);
+}
+.sheet-tab .btn:hover:not(:disabled) {
+  translate: 0 calc(-1px * var(--motion-distance));
+  box-shadow: var(--shadow-glow);
+}
+.sheet-tab .btn-ghost {
+  border-radius: var(--radius-sm);
+  color: var(--pencil);
+  font-family: var(--font-sans);
+}
+.sheet-tab .btn-ghost:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--paper-sunken);
+}
+.sheet-tab .table th {
+  font: 500 11px/14px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pencil);
+  border-bottom-color: var(--rule);
+}
+.sheet-tab .table td {
+  border-bottom-color: var(--rule);
+}
+.sheet-tab hr.sep {
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
+
+/* ----- shared bits ----- */
+.sheet-h {
+  margin: 0;
+}
+.sheet-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-5);
+}
+.sheet-row > * {
+  flex: 1 1 140px;
+}
+.sheet-row > .grow-2 {
+  flex-grow: 2;
+}
+.sheet-field .sheet-control {
+  align-items: center;
+  gap: 4px;
+}
+.sheet-field .vg-input.is-auto::placeholder {
+  color: var(--pencil);
+  font-style: italic;
+}
+.sheet-field .vg-input.is-locked {
+  border-style: dashed;
+  background: transparent;
+  color: var(--pencil);
+}
+.sheet-field .vg-input-num.input-sm {
+  width: 64px;
+  height: 38px;
+  font-size: 17px;
+}
+.sheet-field .vg-input-num.input-xs {
+  width: 52px;
+  height: 30px;
+  font-size: 14px;
+}
+.sheet-field .vg-input-num.input-lg {
+  width: 96px;
+  height: 52px;
+  font-size: 24px;
+}
+.sheet-reset {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--pencil);
+  cursor: pointer;
+}
+.sheet-reset:hover {
+  color: var(--ink);
+  background: var(--paper-sunken);
+}
+.sheet-readout {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 46px;
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: var(--radius-sm);
+  font: 600 21px var(--font-mono);
+  color: var(--ink);
+}
+.sheet-check input,
+.markers input {
+  accent-color: var(--glow);
+  width: 16px;
+  height: 16px;
+}
+
+/* Changed by someone else (usually the GM): a soft green glow that fades (~2s). Under
+   reduced motion it stays as a static mark until the field is focused. */
+@keyframes sheet-remote {
+  0%,
+  35% {
+    background-color: var(--glow-soft);
+    box-shadow: 0 0 0 2px var(--glow-ink);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+.sheet-field.is-remote .vg-input,
+.attr-box.is-remote .attr-box-total,
+.vital.is-remote .vg-meter-ruler {
+  animation: sheet-remote 2.2s var(--ease-glow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-field.is-remote .vg-input,
+  .attr-box.is-remote .attr-box-total,
+  .vital.is-remote .vg-meter-ruler {
+    box-shadow: 0 0 0 2px var(--glow-ink);
+  }
+}
+:root[data-motion='reduce'] .sheet-field.is-remote .vg-input,
+:root[data-motion='reduce'] .attr-box.is-remote .attr-box-total,
+:root[data-motion='reduce'] .vital.is-remote .vg-meter-ruler {
+  box-shadow: 0 0 0 2px var(--glow-ink);
+}
+
+/* ----- notices ----- */
+.sheet-warnings {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--ember);
+  background: var(--ember-soft);
+  color: var(--ink);
+}
+.sheet-warnings > .vg-icon {
+  color: var(--ember);
+  margin-top: 2px;
+}
+.sheet-warnings .warn-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+.gains {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ----- Ficha: vitals + equipment ----- */
+.ficha-top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-6) var(--space-7);
+}
+.ficha-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.vital {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.vital-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.vital-edit .vg-input-num {
+  width: 72px;
+  height: 38px;
+  font-size: 17px;
+}
+.vital-sep {
+  font: 500 18px var(--font-mono);
+  color: var(--pencil);
+}
+.steps {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.step {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--pencil);
+  font: 500 13px var(--font-mono);
+  cursor: pointer;
+  transition:
+    color var(--dur-instant),
+    border-color var(--dur-instant),
+    translate var(--dur-instant);
+}
+.step:hover {
+  color: var(--ink);
+  border-color: var(--rule-strong);
+}
+.step:active {
+  translate: 0 1px;
+}
+.vital-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-5);
+}
+.vital-fields > .vg-field {
+  flex: 0 1 auto;
+}
+.vital-markers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.vital-markers .markers {
+  display: flex;
+  gap: 12px;
+}
+.sheet-danger {
+  border-color: var(--blood);
+}
+
+/* ----- Ficha: attributes ----- */
+.attr-boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+.attr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.attr-box-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.attr-box-total {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 52px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+  font: 600 24px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  transition:
+    border-color var(--dur-base) var(--ease-glow),
+    color var(--dur-base) var(--ease-glow),
+    box-shadow var(--dur-base) var(--ease-glow);
+}
+/* Buffed: green border and number (the buff "lights" the box). */
+.attr-box.is-up .vg-field-label,
+.attr-box.is-up .attr-box-total {
+  color: var(--glow-ink);
+}
+.attr-box.is-up .attr-box-total {
+  border-color: var(--glow-ink);
+  animation: attr-lit var(--dur-slow) var(--ease-glow);
+}
+@keyframes attr-lit {
+  from {
+    box-shadow: 0 0 18px var(--glow-halo);
+  }
+}
+.attr-box.is-down .attr-box-total {
+  border-color: var(--blood);
+  color: var(--blood);
+}
+.attr-box-parts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.attr-bonus {
+  font: 500 12px var(--font-mono);
+  color: var(--pencil);
+  text-decoration: none;
+}
+.attr-bonus.pos {
+  color: var(--glow-ink);
+}
+.attr-bonus.neg {
+  color: var(--blood);
+}
+.attr-box-note {
+  font: 500 11px var(--font-mono);
+  color: var(--glow-ink);
+}
+.attr-box-note.is-neg {
+  color: var(--blood);
+}
+
+/* Roll buttons (hit, dodge, initiative) */
+.roll-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+.roll-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: 500 15px var(--font-sans);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    background-color var(--dur-fast),
+    translate var(--dur-instant);
+}
+.roll-btn b {
+  font: 600 15px var(--font-mono);
+}
+.roll-btn:hover:not(:disabled) {
+  border-color: var(--glow-ink);
+  background: var(--glow-soft);
+}
+.roll-btn:active:not(:disabled) {
+  translate: 0 1px;
+}
+.roll-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ----- Ficha: active effects + social skills ----- */
+.ficha-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-6);
+  align-items: start;
+}
+.social-grid {
+  display: flex;
+  flex-direction: column;
+}
+.social-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 82px 52px minmax(0, 1.2fr);
+  gap: 12px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+}
+.social-row.social-head {
+  border-top: 0;
+  padding-bottom: 4px;
+}
+.social-head .vg-field-label {
+  font-size: 16px;
+}
+.social-grau-head {
+  display: flex;
+  align-items: center;
+}
+.social-icon-cell {
+  display: flex;
+  align-items: center;
+}
+.social-icon-text {
+  font: 500 10px var(--font-mono);
+  color: var(--pencil);
+}
+.social-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.social-pts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.social-grau {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: var(--radius-sm);
+  font: 600 15px var(--font-mono);
+  transition: color var(--dur-base) var(--ease-glow);
+}
+.social-grau.is-up {
+  border-color: var(--glow-ink);
+  color: var(--glow-ink);
+}
+.social-grau.is-down {
+  color: var(--blood);
+}
+.social-title .vg-input {
+  font-size: 14px;
+}
+.mini-bonus {
+  font: 500 11px var(--font-mono);
+  color: var(--glow-ink);
+}
+
+/* Fixes after the first look */
+.vg-card-actions a.vg-btn,
+.sheet-tab a.vg-btn {
+  text-decoration: none;
+}
+.sheet-check {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  font: 500 14px var(--font-mono);
+  color: var(--pencil);
+}
+.sheet-check input {
+  accent-color: var(--blood-fill);
+}
+.attr-box .attr-bonus {
+  height: 30px;
+  padding: 0 6px;
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-sm);
+}
+.attr-box .attr-bonus.pos {
+  border: 1px solid var(--glow-ink);
+}
+.attr-box .attr-bonus.neg {
+  border: 1px solid var(--blood);
+}
+.social-row {
+  grid-template-columns: 56px minmax(0, 1fr) 82px 52px minmax(0, 1.2fr);
+}
+.social-icon-cell .social-icon {
+  display: block;
+  max-width: 56px;
+  object-fit: contain;
 }

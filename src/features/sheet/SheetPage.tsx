@@ -17,7 +17,10 @@ import {
 import { GmNotes } from '../gm/GmNotes';
 import { useDice, useDiceCharacter } from '../dice/diceContext';
 import { SheetFiles } from './SheetFiles';
-import { SheetContext, useDerived, useSheet, useSheetSelect } from './context';
+import { SheetContext, useDerived, useGmOnlyLock, useSheet, useSheetSelect } from './context';
+import { ComboField, NumberField, TextField } from './fields';
+import { ARCANAS } from './schema';
+import { useGameLists } from '../campaign/gameListsContext';
 import { ClasseTab } from './class/ClasseTab';
 import { CombateTab } from './CombateTab';
 import { FichaTab } from './FichaTab';
@@ -96,6 +99,8 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
   const navigate = useNavigate();
   const dice = useDice();
   const ident = sheet.ficha.identidade;
+  const lists = useGameLists();
+  const gmOnly = useGmOnlyLock();
 
   const unavailable = useUnavailable();
   // Quick rolls in the dice panel use this sheet while it is open.
@@ -124,32 +129,55 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
   return (
     <>
       <header className="sheet-head">
-        <div className="sheet-portrait">
-          <ImageDrop
-            characterId={id}
-            path={['ficha', 'identidade', 'retrato']}
-            name="retrato"
-            label="Retrato"
+        <div className="sheet-head-top">
+          <div className="sheet-portrait">
+            <ImageDrop
+              characterId={id}
+              path={['ficha', 'identidade', 'retrato']}
+              name="retrato"
+              label="Retrato"
+              height={200}
+            />
+          </div>
+          <div className="sheet-head-id">
+            <TextField
+              path={['ficha', 'identidade', 'personagem']}
+              label="Personagem"
+              placeholder="Novo personagem"
+              className="sheet-name-field"
+              inputClassName="display-l sheet-name"
+            />
+          </div>
+          <div className="sheet-head-actions">
+            <SaveStatus />
+            <Button icon="dice" onClick={() => dice.setOpen(true)}>
+              Rolar dados
+            </Button>
+            <div className="sheet-head-tools">
+              {isGm && (
+                <Link to={`/mestre/historico/${id}`} className="vg-btn vg-btn-ghost vg-btn-sm">
+                  <Icon name="history" size={16} />
+                  <span className="vg-btn-label">Histórico</span>
+                </Link>
+              )}
+              <SheetFiles characterId={id} />
+            </div>
+          </div>
+        </div>
+        <div className="sheet-head-fields">
+          <ComboField
+            path={['ficha', 'identidade', 'classe']}
+            label="Classe"
+            options={lists.classes.map((c) => c.name)}
           />
-        </div>
-        <div className="sheet-head-id">
-          <h1 className={`display-l sheet-name ${ident.personagem ? '' : 'is-empty'}`}>{name}</h1>
-          <p className="small sheet-muted">
-            {ident.classe || 'Sem classe'} · Nv. {d.level}
-          </p>
-          <SaveStatus />
-        </div>
-        <div className="sheet-head-actions">
-          <Button icon="dice" onClick={() => dice.setOpen(true)}>
-            Rolar dados
-          </Button>
-          {isGm && (
-            <Link to={`/mestre/historico/${id}`} className="vg-btn vg-btn-ghost vg-btn-sm">
-              <Icon name="history" size={16} />
-              <span className="vg-btn-label">Histórico</span>
-            </Link>
-          )}
-          <SheetFiles characterId={id} />
+          <ComboField path={['ficha', 'identidade', 'arcana']} label="Arcano" options={ARCANAS} />
+          <TextField path={['ficha', 'identidade', 'jogador']} label="Jogador" />
+          <NumberField
+            path={['ficha', 'identidade', 'nivel']}
+            label="Nível"
+            auto={d.levelFromExp}
+            locked={gmOnly}
+          />
         </div>
       </header>
       <Tabs

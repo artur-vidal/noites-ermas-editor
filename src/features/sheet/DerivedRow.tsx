@@ -17,55 +17,46 @@ export function DerivedRow({ d }: { d: Derived }) {
     });
   }
 
+  const pools: { key: 'acerto' | 'esquiva'; label: string }[] = [
+    { key: 'acerto', label: 'Acerto' },
+    { key: 'esquiva', label: 'Esquiva' },
+  ];
   return (
-    <div className="derived-row">
-      <span>
-        Acerto{' '}
-        <button
-          type="button"
-          className="derived-roll"
-          disabled={!canRoll || d.acerto.blocked}
-          aria-label={`Rolar acerto: ${formatPool(d.acerto)}`}
-          onClick={() => rollPool('acerto')}
-        >
-          <strong>{formatPool(d.acerto)}</strong>
-        </button>
-      </span>
-      <span>
-        Esquiva{' '}
-        <button
-          type="button"
-          className="derived-roll"
-          disabled={!canRoll || d.esquiva.blocked}
-          aria-label={`Rolar esquiva: ${formatPool(d.esquiva)}`}
-          onClick={() => rollPool('esquiva')}
-        >
-          <strong>{formatPool(d.esquiva)}</strong>
-        </button>
-      </span>
-      <span>
-        Iniciativa{' '}
-        <button
-          type="button"
-          className="derived-roll"
-          disabled={!canRoll}
-          aria-label={`Rolar iniciativa: ${withModifier('1d12', d.iniciativa)}`}
-          onClick={() => {
-            setOpen(true);
-            void roll({
-              kind: 'iniciativa',
-              label: 'Iniciativa',
-              terms: [{ n: 1, sides: 12, sign: 1 }],
-              modifier: d.iniciativa,
-            });
-          }}
-        >
-          <strong>{withModifier('1d12', d.iniciativa)}</strong>
-        </button>
-      </span>
-      <span>
-        Movimento <strong>{d.movimento}</strong>
-      </span>
+    <div className="roll-row" role="group" aria-label="Rolagens">
+      {pools.map(({ key, label }) => {
+        const p = d[key];
+        return (
+          <button
+            key={key}
+            type="button"
+            className="roll-btn"
+            disabled={!canRoll || p.blocked}
+            aria-label={`Rolar ${label.toLowerCase()}: ${formatPool(p)}`}
+            onClick={() => rollPool(key)}
+          >
+            <span>{label}</span>
+            <b>{formatPool(p)}</b>
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        className="roll-btn"
+        disabled={!canRoll}
+        aria-label={`Rolar iniciativa: ${withModifier('1d12', d.iniciativa)}`}
+        onClick={() => {
+          setOpen(true);
+          void roll({
+            kind: 'iniciativa',
+            label: 'Iniciativa',
+            terms: [{ n: 1, sides: 12, sign: 1 }],
+            modifier: d.iniciativa,
+          });
+        }}
+      >
+        <span>Iniciativa</span>
+        <b>{withModifier('1d12', d.iniciativa)}</b>
+      </button>
     </div>
   );
 }

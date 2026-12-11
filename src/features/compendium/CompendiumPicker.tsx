@@ -1,3 +1,4 @@
+import { Button, Icon } from '../../ui';
 import { useEffect, useRef, useState } from 'react';
 import type { CompendiumEntry, CompendiumKind } from './compendium';
 import { CompendiumBrowser } from './CompendiumBrowser';
@@ -34,7 +35,8 @@ export function CompendiumPicker({
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)}>
-        📖 {label}
+        <Icon name="compendium" size={16} />
+        {label}
       </button>
       <dialog
         ref={ref}
@@ -47,14 +49,7 @@ export function CompendiumPicker({
       >
         <header className="comp-dialog-head">
           <h2 className="card-title">{title}</h2>
-          <button
-            type="button"
-            className="btn-ghost"
-            aria-label="Fechar"
-            onClick={() => setOpen(false)}
-          >
-            ✕
-          </button>
+          <Button variant="ghost" icon="close" aria-label="Fechar" onClick={() => setOpen(false)} />
         </header>
         {open && (
           <CompendiumBrowser

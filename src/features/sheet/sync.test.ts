@@ -258,4 +258,20 @@ describe('SheetSync after a save is acknowledged', () => {
     ]);
     expect(sync.getSnapshot().sheet.personas[0]?.nome).toBe('Arsène');
   });
+
+  it('records newer server copies as remote changes, with who saved them and the data before', async () => {
+    const t = fakeTransport(row({ ficha: { vitais: { pvAtual: 30 } } }));
+    const sync = new SheetSync('c1', t.transport);
+    await sync.start();
+    expect(sync.getSnapshot().remote).toBeNull(); // the first load isn't a change
+
+    t.push({ ...row({ ficha: { vitais: { pvAtual: 22 } } }, 2), updated_by: 'gm' });
+    const remote = sync.getSnapshot().remote!;
+    expect(remote.by).toBe('gm');
+    expect(remote.before).toEqual({ ficha: { vitais: { pvAtual: 30 } } });
+    expect(remote.after).toEqual({ ficha: { vitais: { pvAtual: 22 } } });
+
+    t.push(row({ ficha: { vitais: { pvAtual: 1 } } }, 1)); // stale: ignored
+    expect(sync.getSnapshot().remote!.seq).toBe(remote.seq);
+  });
 });

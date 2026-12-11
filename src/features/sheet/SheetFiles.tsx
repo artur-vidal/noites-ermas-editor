@@ -9,7 +9,7 @@ import {
   replaceSheetPatches,
   sheetFile,
 } from './exportJson';
-import { useConfirm } from '../../ui';
+import { Button, useConfirm } from '../../ui';
 
 /** Sidebar: download this sheet as JSON; the GM can also replace it from a file. */
 export function SheetFiles({ characterId }: { characterId: string }) {
@@ -59,19 +59,14 @@ export function SheetFiles({ characterId }: { characterId: string }) {
 
   return (
     <div className="sheet-files">
-      <button type="button" className="btn-ghost" onClick={exportSheet}>
+      <Button variant="ghost" size="sm" onClick={exportSheet}>
         Exportar ficha (JSON)
-      </button>
+      </Button>
       {isGm && (
         <>
-          <button
-            type="button"
-            className="btn-ghost"
-            disabled={busy}
-            onClick={() => input.current?.click()}
-          >
+          <Button variant="ghost" size="sm" disabled={busy} onClick={() => input.current?.click()}>
             {busy ? 'Importando…' : 'Importar ficha (JSON)'}
-          </button>
+          </Button>
           <input
             ref={input}
             type="file"

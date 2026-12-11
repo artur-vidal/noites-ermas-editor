@@ -144,7 +144,7 @@ describe('Field', () => {
     );
     const input = screen.getByLabelText('Nome');
     expect(input.tagName).toBe('INPUT');
-    expect(screen.getByRole('button', { name: 'Ajuda: Nome' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ajuda' })).toBeTruthy();
     expect(screen.getByRole('tooltip').textContent).toBe('Como aparece no grupo.');
   });
   it('marks the control invalid and describes it with the error', () => {

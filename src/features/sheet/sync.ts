@@ -33,6 +33,20 @@ export interface SheetSnapshot {
   sheet: Sheet;
   row: CharacterRow | null;
   error: string | null;
+  /** The last change that came from the server after the first load (see RemoteChange). */
+  remote: RemoteChange | null;
+}
+
+/**
+ * A newer server copy arrived (realtime or a reload). `by` is who saved it; `before`/`after`
+ * are the stored documents, so a field can tell whether this change touched it (and light up
+ * when someone else changed it).
+ */
+export interface RemoteChange {
+  seq: number;
+  by: string | null;
+  before: unknown;
+  after: unknown;
 }
 
 interface PendingChange {
@@ -71,13 +85,21 @@ export class SheetSync {
   private rawJson = '';
   private sheet: Sheet = normalizeSheet({});
   private disposed = false;
+  private remote: RemoteChange | null = null;
+  private remoteSeq = 0;
 
   constructor(
     private readonly id: string,
     private readonly transport: Transport,
     private readonly now: () => number = Date.now,
   ) {
-    this.snapshot = { status: 'loading', sheet: normalizeSheet({}), row: null, error: null };
+    this.snapshot = {
+      status: 'loading',
+      sheet: normalizeSheet({}),
+      row: null,
+      error: null,
+      remote: null,
+    };
   }
 
   // ----- lifecycle -----
@@ -229,7 +251,16 @@ export class SheetSync {
   // ----- remote changes -----
 
   private receive(row: CharacterRow): void {
-    if (this.server && row.version < this.server.version) return; // stale/out of order
+    const prev = this.server;
+    if (prev && row.version < prev.version) return; // stale/out of order
+    if (prev && row.version > prev.version) {
+      this.remote = {
+        seq: ++this.remoteSeq,
+        by: row.updated_by,
+        before: prev.data,
+        after: row.data,
+      };
+    }
     this.server = row;
     this.emit();
   }
@@ -262,6 +293,7 @@ export class SheetSync {
       sheet: this.sheet,
       row: this.server,
       error: this.error,
+      remote: this.remote,
     };
     for (const l of this.listeners) l();
   }

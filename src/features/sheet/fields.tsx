@@ -2,7 +2,10 @@ import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { useField, useSheetActions } from './context';
 import type { Path } from './path';
 import type { Num } from './schema';
+import { Icon } from '../../ui';
 import { Toggle } from '../../ui/LocalFirstInputs';
+import { useRemoteFlash } from './useRemoteFlash';
+import '../../ui/Field/Field.css';
 
 interface BaseProps {
   path: Path;
@@ -18,7 +21,7 @@ interface BaseProps {
 function Label({ id, label, srLabel }: { id: string; label?: ReactNode; srLabel?: string }) {
   if (label) {
     return (
-      <label className="label" htmlFor={id}>
+      <label className="vg-field-label" htmlFor={id}>
         {label}
       </label>
     );
@@ -33,9 +36,46 @@ function Label({ id, label, srLabel }: { id: string; label?: ReactNode; srLabel?
   return null;
 }
 
+/** The field's wrapper: the ruled-line look, plus the glow when someone else changed it. */
+function FieldShell({
+  path,
+  className,
+  style,
+  children,
+}: {
+  path: Path;
+  className?: string;
+  style?: CSSProperties;
+  children: (clearFlash: () => void) => ReactNode;
+}) {
+  const { flash, clear } = useRemoteFlash(path);
+  return (
+    <div
+      className={`vg-field sheet-field ${flash ? 'is-remote' : ''} ${className ?? ''}`}
+      style={style}
+    >
+      {children(clear)}
+    </div>
+  );
+}
+
+function ResetButton({ auto, onReset }: { auto: string | number; onReset: () => void }) {
+  return (
+    <button
+      type="button"
+      className="sheet-reset"
+      title={`Voltar ao automático (${auto})`}
+      aria-label="Voltar ao valor automático"
+      onClick={onReset}
+    >
+      <Icon name="history" size={14} />
+    </button>
+  );
+}
+
 /**
  * Text input. If `auto` is given, an empty field shows the computed text (e.g. a social title)
- * and typing replaces it; ↺ clears the override.
+ * and typing replaces it; the reset button clears the override.
  */
 export function TextField({
   path,
@@ -52,31 +92,28 @@ export function TextField({
   const { flush } = useSheetActions();
   const isAuto = auto !== undefined && !value;
   return (
-    <div className={className} style={style}>
-      <Label id={id} label={label} srLabel={srLabel} />
-      <div className="num-wrap">
-        <input
-          id={id}
-          className={`input ${isAuto ? 'is-auto' : ''} ${inputClassName ?? ''}`}
-          value={value ?? ''}
-          placeholder={isAuto ? auto : placeholder}
-          title={isAuto ? 'Automático. Digite para substituir.' : undefined}
-          onChange={(e) => setValue(e.target.value)}
-          onBlur={flush}
-        />
-        {auto !== undefined && !isAuto && (
-          <button
-            type="button"
-            className="num-reset"
-            title={`Voltar ao automático (${auto})`}
-            aria-label="Voltar ao valor automático"
-            onClick={() => setValue('', 0)}
-          >
-            ↺
-          </button>
-        )}
-      </div>
-    </div>
+    <FieldShell path={path} className={className} style={style}>
+      {(clear) => (
+        <>
+          <Label id={id} label={label} srLabel={srLabel} />
+          <div className="vg-field-control sheet-control">
+            <input
+              id={id}
+              className={`vg-input ${isAuto ? 'is-auto' : ''} ${inputClassName ?? ''}`}
+              value={value ?? ''}
+              placeholder={isAuto ? auto : placeholder}
+              title={isAuto ? 'Automático. Digite para substituir.' : undefined}
+              onFocus={clear}
+              onChange={(e) => setValue(e.target.value)}
+              onBlur={flush}
+            />
+            {auto !== undefined && !isAuto && (
+              <ResetButton auto={auto} onReset={() => setValue('', 0)} />
+            )}
+          </div>
+        </>
+      )}
+    </FieldShell>
   );
 }
 
@@ -93,18 +130,23 @@ export function TextArea({
   const [value, setValue] = useField<string>(path);
   const { flush } = useSheetActions();
   return (
-    <div className={className} style={style}>
-      <Label id={id} label={label} srLabel={srLabel} />
-      <textarea
-        id={id}
-        className="input"
-        rows={rows}
-        value={value ?? ''}
-        placeholder={placeholder}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={flush}
-      />
-    </div>
+    <FieldShell path={path} className={className} style={style}>
+      {(clear) => (
+        <>
+          <Label id={id} label={label} srLabel={srLabel} />
+          <textarea
+            id={id}
+            className="vg-input vg-textarea"
+            rows={rows}
+            value={value ?? ''}
+            placeholder={placeholder}
+            onFocus={clear}
+            onChange={(e) => setValue(e.target.value)}
+            onBlur={flush}
+          />
+        </>
+      )}
+    </FieldShell>
   );
 }
 
@@ -116,8 +158,8 @@ function parseNum(text: string): Num | undefined {
 }
 
 /**
- * Number input that tolerates partial typing ("-", "") and stores `null` when empty.
- * If `auto` is given, an empty field shows the computed value and a ↺ button restores it.
+ * Number in its own box. Tolerates partial typing ("-", "") and stores `null` when empty.
+ * If `auto` is given, an empty field shows the computed value and a reset button restores it.
  */
 export function NumberField({
   path,
@@ -147,45 +189,46 @@ export function NumberField({
   const shown = draft && Object.is(draft.base, value) ? draft.text : stored;
 
   return (
-    <div className={className} style={style}>
-      <Label id={id} label={label} srLabel={srLabel} />
-      <div className="num-wrap">
-        <input
-          id={id}
-          className={`input num ${isAuto ? 'is-auto' : ''} ${inputClassName ?? ''}`}
-          inputMode="decimal"
-          readOnly={locked !== undefined}
-          aria-readonly={locked !== undefined}
-          value={shown}
-          placeholder={isAuto ? String(auto) : placeholder}
-          title={
-            locked ??
-            (isAuto ? `Automático${title ? ` (${title})` : ''}. Digite para substituir.` : title)
-          }
-          onFocus={() => setDraft({ text: shown, base: value })}
-          onChange={(e) => {
-            const n = parseNum(e.target.value);
-            setDraft({ text: e.target.value, base: n !== undefined ? n : value });
-            if (n !== undefined) setValue(n);
-          }}
-          onBlur={() => {
-            setDraft(null);
-            flush();
-          }}
-        />
-        {auto !== undefined && !isAuto && locked === undefined && (
-          <button
-            type="button"
-            className="num-reset"
-            title={`Voltar ao automático (${auto})`}
-            aria-label="Voltar ao valor automático"
-            onClick={() => setValue(null, 0)}
-          >
-            ↺
-          </button>
-        )}
-      </div>
-    </div>
+    <FieldShell path={path} className={className} style={style}>
+      {(clear) => (
+        <>
+          <Label id={id} label={label} srLabel={srLabel} />
+          <div className="vg-field-control sheet-control">
+            <input
+              id={id}
+              className={`vg-input vg-input-num ${isAuto ? 'is-auto' : ''} ${locked !== undefined ? 'is-locked' : ''} ${inputClassName ?? ''}`}
+              inputMode="decimal"
+              readOnly={locked !== undefined}
+              aria-readonly={locked !== undefined}
+              value={shown}
+              placeholder={isAuto ? String(auto) : placeholder}
+              title={
+                locked ??
+                (isAuto
+                  ? `Automático${title ? ` (${title})` : ''}. Digite para substituir.`
+                  : title)
+              }
+              onFocus={() => {
+                clear();
+                setDraft({ text: shown, base: value });
+              }}
+              onChange={(e) => {
+                const n = parseNum(e.target.value);
+                setDraft({ text: e.target.value, base: n !== undefined ? n : value });
+                if (n !== undefined) setValue(n);
+              }}
+              onBlur={() => {
+                setDraft(null);
+                flush();
+              }}
+            />
+            {auto !== undefined && !isAuto && locked === undefined && (
+              <ResetButton auto={auto} onReset={() => setValue(null, 0)} />
+            )}
+          </div>
+        </>
+      )}
+    </FieldShell>
   );
 }
 
@@ -203,23 +246,31 @@ export function SelectField({
   const opts = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o));
   const known = value === '' || opts.some((o) => o.value === value);
   return (
-    <div className={className} style={style}>
-      <Label id={id} label={label} srLabel={srLabel} />
-      <select
-        id={id}
-        className="input"
-        value={value ?? ''}
-        onChange={(e) => setValue(e.target.value, 0)}
-      >
-        <option value="">{placeholder}</option>
-        {!known && <option value={value}>{value}</option>}
-        {opts.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
+    <FieldShell path={path} className={className} style={style}>
+      {(clear) => (
+        <>
+          <Label id={id} label={label} srLabel={srLabel} />
+          <div className="vg-select">
+            <select
+              id={id}
+              className="vg-input"
+              value={value ?? ''}
+              onFocus={clear}
+              onChange={(e) => setValue(e.target.value, 0)}
+            >
+              <option value="">{placeholder}</option>
+              {!known && <option value={value}>{value}</option>}
+              {opts.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            <Icon name="chevron-right" size={16} className="vg-select-caret" />
+          </div>
+        </>
+      )}
+    </FieldShell>
   );
 }
 
@@ -232,36 +283,42 @@ export function ComboField({
   className,
   style,
   placeholder,
+  inputClassName,
 }: BaseProps & { options: readonly string[] }) {
   const listId = useId();
   const id = useId();
   const [value, setValue] = useField<string>(path);
   const { flush } = useSheetActions();
   return (
-    <div className={className} style={style}>
-      <Label id={id} label={label} srLabel={srLabel} />
-      <input
-        id={id}
-        className="input"
-        list={listId}
-        value={value ?? ''}
-        placeholder={placeholder}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={flush}
-      />
-      <datalist id={listId}>
-        {options.map((o) => (
-          <option key={o} value={o} />
-        ))}
-      </datalist>
-    </div>
+    <FieldShell path={path} className={className} style={style}>
+      {(clear) => (
+        <>
+          <Label id={id} label={label} srLabel={srLabel} />
+          <input
+            id={id}
+            className={`vg-input ${inputClassName ?? ''}`}
+            list={listId}
+            value={value ?? ''}
+            placeholder={placeholder}
+            onFocus={clear}
+            onChange={(e) => setValue(e.target.value)}
+            onBlur={flush}
+          />
+          <datalist id={listId}>
+            {options.map((o) => (
+              <option key={o} value={o} />
+            ))}
+          </datalist>
+        </>
+      )}
+    </FieldShell>
   );
 }
 
 export function CheckboxField({ path, label }: { path: Path; label: string }) {
   const [value, setValue] = useField<boolean>(path);
   return (
-    <label className="check">
+    <label className="check sheet-check">
       <Toggle checked={Boolean(value)} onChecked={(v) => setValue(v, 0)} />
       <span>{label}</span>
     </label>

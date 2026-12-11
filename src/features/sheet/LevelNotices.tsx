@@ -1,3 +1,4 @@
+import { Button, Card, Icon } from '../../ui';
 import { useSheetActions } from './context';
 import { levelGains, type Derived } from './derived';
 
@@ -25,47 +26,49 @@ export function LevelUpNotice({ d, seen }: { d: Derived; seen: number | null }) 
   );
 
   return (
-    <section className="card notice" role="status" aria-label="Subida de nível">
-      <div>
-        <h2 className="card-title">
-          {levels.length === 1 ? `Nível ${d.level}!` : `Níveis ${from + 1}–${d.level}!`}
-        </h2>
-        <p className="hint">Você ganhou:</p>
-      </div>
-      <ul className="gains">
-        <li>
-          <strong>+{total.social}</strong> ponto(s) de Habilidade Social
-        </li>
-        {total.combat > 0 && (
+    <div role="status" aria-label="Subida de nível">
+      <Card
+        tone="lit"
+        eyebrow="Subida de nível · você ganhou"
+        title={levels.length === 1 ? `Nível ${d.level}!` : `Níveis ${from + 1}–${d.level}!`}
+      >
+        <ul className="gains">
           <li>
-            <strong>+{total.combat}</strong> ponto(s) de Habilidade de Combate (lembre de recalcular
-            PV se for em VIT; isso é automático)
+            <strong>+{total.social}</strong> ponto(s) de Habilidade Social
           </li>
-        )}
-        {total.feats > 0 && (
-          <li>
-            <strong>{total.feats}</strong> Talento(s) — escolha em Informações → Progresso
-          </li>
-        )}
-        {d.classe.def?.key === 'desconvidado' ? (
-          <li>
-            <strong>+{levels.length}</strong> nível(is) para cada Persona Inicial
-          </li>
-        ) : (
-          <li>
-            <strong>+{levels.length}</strong> nível(is) para distribuir entre suas Personas
-          </li>
-        )}
-        {d.classe.def?.key === 'sombra' && (
-          <li>
-            <strong>+{total.social}</strong> PM de Sombra (Mente Moldável)
-          </li>
-        )}
-      </ul>
-      <button type="button" className="btn" onClick={() => set(['ficha', 'nivelVisto'], d.level)}>
-        Entendi
-      </button>
-    </section>
+          {total.combat > 0 && (
+            <li>
+              <strong>+{total.combat}</strong> ponto(s) de Habilidade de Combate (lembre de
+              recalcular PV se for em VIT; isso é automático)
+            </li>
+          )}
+          {total.feats > 0 && (
+            <li>
+              <strong>{total.feats}</strong> Talento(s) — escolha em Informações → Progresso
+            </li>
+          )}
+          {d.classe.def?.key === 'desconvidado' ? (
+            <li>
+              <strong>+{levels.length}</strong> nível(is) para cada Persona Inicial
+            </li>
+          ) : (
+            <li>
+              <strong>+{levels.length}</strong> nível(is) para distribuir entre suas Personas
+            </li>
+          )}
+          {d.classe.def?.key === 'sombra' && (
+            <li>
+              <strong>+{total.social}</strong> PM de Sombra (Mente Moldável)
+            </li>
+          )}
+        </ul>
+        <div>
+          <Button icon="check" onClick={() => set(['ficha', 'nivelVisto'], d.level)}>
+            Entendi
+          </Button>
+        </div>
+      </Card>
+    </div>
   );
 }
 
@@ -73,8 +76,8 @@ export function LevelUpNotice({ d, seen }: { d: Derived; seen: number | null }) 
 export function RuleWarnings({ warnings }: { warnings: string[] }) {
   if (warnings.length === 0) return null;
   return (
-    <section className="card warn-card" aria-label="Avisos de regra">
-      <h2 className="card-title">Avisos</h2>
+    <section className="sheet-warnings" aria-label="Avisos de regra">
+      <Icon name="alert" size={20} />
       <ul className="warn-list">
         {warnings.map((w) => (
           <li key={w}>{w}</li>

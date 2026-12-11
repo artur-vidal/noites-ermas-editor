@@ -1,270 +1,171 @@
 import { Link, useParams } from 'react-router';
-import { useDerived, useField, useGmOnlyLock, useSheet } from './context';
-import { EquipmentTools } from './EquipmentTools';
-import { DerivedRow } from './DerivedRow';
-import { explain, TIER_LABELS } from './derived';
-import { CheckboxField, ComboField, NumberField, TextField } from './fields';
-import { LevelUpNotice, RuleWarnings } from './LevelNotices';
-import { PageHeader } from './PageHeader';
-import { ARCANAS, COMBAT_ATTRS, SOCIAL_SKILLS } from './schema';
+import { Card, Icon, Meter, Note, Stamp, StampList, Tip } from '../../ui';
+import { useAnimatedNumber } from '../../ui/motion';
 import { useGameLists } from '../campaign/gameListsContext';
+import { markersLeft } from '../combat/combat';
+import { useDerived, useField, useSheet } from './context';
+import { DerivedRow } from './DerivedRow';
+import { explain, TIER_LABELS, type Derived } from './derived';
+import { EquipmentTools } from './EquipmentTools';
+import { CheckboxField, NumberField, TextField } from './fields';
+import { LevelUpNotice, RuleWarnings } from './LevelNotices';
+import { buffTargetLabel, COMBAT_ATTRS, SOCIAL_SKILLS, type CombatAttr } from './schema';
+import { SocialIcon } from './SocialIcon';
+import { useRemoteFlash } from './useRemoteFlash';
 
 export function FichaTab() {
-  const gmOnly = useGmOnlyLock();
   const sheet = useSheet();
-  const lists = useGameLists();
-  const { id } = useParams();
   const d = useDerived();
 
   return (
     <>
-      <PageHeader title="Ficha" hint="Tudo o que você usa à mesa durante uma sessão." />
       <LevelUpNotice d={d} seen={sheet.ficha.nivelVisto} />
       <RuleWarnings warnings={d.warnings} />
 
-      <section className="card">
-        <h2 className="card-title">Identidade</h2>
-        <div className="row-wrap">
-          <TextField
-            path={['ficha', 'identidade', 'personagem']}
-            label="Personagem"
-            style={{ flex: '3 1 300px' }}
-            inputClassName="input-lg input-strong"
-          />
-          <TextField
-            path={['ficha', 'identidade', 'jogador']}
-            label="Jogador"
-            style={{ flex: '2 1 200px' }}
-            inputClassName="input-lg"
-          />
+      <Card className={d.inDeathsDoor ? 'sheet-danger' : undefined}>
+        <div className="ficha-top">
+          <Vitals d={d} />
+          <Equipment />
         </div>
-        <div className="row-wrap">
-          <ComboField
-            path={['ficha', 'identidade', 'classe']}
-            label="Classe"
-            options={lists.classes.map((c) => c.name)}
-            style={{ flex: '2 1 200px' }}
-          />
-          <ComboField
-            path={['ficha', 'identidade', 'arcana']}
-            label="Arcano"
-            options={ARCANAS}
-            style={{ flex: '2 1 200px' }}
-          />
-          <NumberField
-            path={['ficha', 'identidade', 'nivel']}
-            label="Nível"
-            auto={d.levelFromExp}
-            locked={gmOnly}
-            style={{ flex: '0 1 110px' }}
-          />
+      </Card>
+
+      <Card title="Atributos">
+        <div className="attr-boxes">
+          {COMBAT_ATTRS.map(({ key, label }) => (
+            <AttrBox key={key} attr={key} label={label} d={d} />
+          ))}
         </div>
-      </section>
+        <DerivedRow d={d} />
+      </Card>
 
-      <div className="cols">
-        <div className="col col-main">
-          <section className="card">
-            <div>
-              <h2 className="card-title">Combate</h2>
-              <p className="hint">Base + bônus (buffs ativos) + Persona ativa = total.</p>
-            </div>
-            <div className="attr-grid">
-              {COMBAT_ATTRS.map(({ key, label }) => {
-                const a = d.attr[key];
-                return (
-                  <div key={key} className="attr">
-                    <div className="attr-label">
-                      {label} <span className="attr-key">{key}</span>
-                    </div>
-                    <div className="attr-total" aria-label={`${label} total`}>
-                      {a.total}
-                    </div>
-                    <div className="attr-parts">
-                      <NumberField
-                        path={['ficha', 'combate', key, 'base']}
-                        srLabel={`${label} base`}
-                        placeholder="base"
-                        inputClassName="input-sm"
-                      />
-                      <Link
-                        to={`/ficha/${id}/combate`}
-                        className={`attr-bonus ${a.buffs > 0 ? 'pos' : a.buffs < 0 ? 'neg' : ''}`}
-                        aria-label={`${label} bônus`}
-                        title="Soma dos buffs ativos. Clique para editar na aba Combate."
-                      >
-                        {a.buffs === 0 ? 'bônus' : a.buffs > 0 ? `+${a.buffs}` : a.buffs}
-                      </Link>
-                    </div>
-                    {a.persona !== 0 && (
-                      <div className="attr-persona">
-                        {a.persona > 0 ? '+' : ''}
-                        {a.persona} Persona
-                      </div>
-                    )}
-                    {a.other !== 0 && (
-                      <div className="attr-persona neg" title={explain(a.parts)}>
-                        {a.other > 0 ? '+' : ''}
-                        {a.other} efeitos
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <DerivedRow d={d} />
-
-            <hr className="sep" />
-            <h3 className="sub">Equipamento</h3>
-            <EquipmentTools />
-            <div className="stack">
-              <div className="row-wrap">
-                <TextField
-                  path={['ficha', 'equipamento', 'arma', 'nome']}
-                  label="Arma"
-                  style={{ flex: '3 1 220px' }}
-                />
-                <TextField
-                  path={['ficha', 'equipamento', 'arma', 'dano']}
-                  label="Dano"
-                  style={{ flex: '0 1 110px' }}
-                />
-                <TextField
-                  path={['ficha', 'equipamento', 'arma', 'alcance']}
-                  label="Alcance"
-                  style={{ flex: '0 1 110px' }}
-                />
-              </div>
-              <TextField path={['ficha', 'equipamento', 'arma', 'efeito']} label="Efeito" />
-            </div>
-            <hr className="sep" />
-            <div className="stack">
-              <div className="row-wrap">
-                <TextField
-                  path={['ficha', 'equipamento', 'armadura', 'nome']}
-                  label="Armadura"
-                  style={{ flex: '3 1 220px' }}
-                />
-                <TextField
-                  path={['ficha', 'equipamento', 'armadura', 'reducao']}
-                  label="Red. de dano"
-                  style={{ flex: '0 1 130px' }}
-                />
-              </div>
-              <TextField path={['ficha', 'equipamento', 'armadura', 'efeito']} label="Efeito" />
-            </div>
-            <hr className="sep" />
-            <div className="stack">
-              <TextField path={['ficha', 'equipamento', 'acessorio', 'nome']} label="Acessório" />
-              <TextField path={['ficha', 'equipamento', 'acessorio', 'efeito']} label="Efeito" />
-            </div>
-          </section>
-
-          <SocialCard />
-        </div>
-
-        <div className="col col-side">
-          <section className={`card ${d.inDeathsDoor ? 'is-danger' : ''}`}>
-            <h2 className="card-title">Vida e energia</h2>
-            <div className="vital">
-              <span className="label">Pontos de vida</span>
-              <div className="vital-row">
-                <NumberField
-                  path={['ficha', 'vitais', 'pvAtual']}
-                  srLabel="PV atuais"
-                  inputClassName="input-lg"
-                />
-                <span className="vital-sep">/</span>
-                <NumberField
-                  path={['ficha', 'vitais', 'pvMax']}
-                  srLabel="PV máximos"
-                  auto={d.pvMaxAuto}
-                  title={explain(d.pvMaxParts)}
-                  inputClassName="input-lg"
-                />
-              </div>
-              <StepButtons path={['ficha', 'vitais', 'pvAtual']} />
-            </div>
-            <div className="vital">
-              <span className="label">Energia</span>
-              <div className="vital-row">
-                <NumberField
-                  path={['ficha', 'vitais', 'energiaAtual']}
-                  srLabel="Energia atual"
-                  inputClassName="input-lg"
-                />
-                <span className="vital-sep">/</span>
-                <NumberField
-                  path={['ficha', 'vitais', 'energiaMax']}
-                  srLabel="Energia máxima"
-                  auto={d.energiaMaxAuto}
-                  title={explain(d.energiaMaxParts)}
-                  inputClassName="input-lg"
-                />
-              </div>
-              <StepButtons path={['ficha', 'vitais', 'energiaAtual']} />
-            </div>
-            <div className="row-wrap">
-              <NumberField
-                path={['ficha', 'vitais', 'reducaoDano']}
-                label="Red. de dano"
-                style={{ flex: '1 1 90px' }}
-              />
-              <NumberField
-                path={['ficha', 'vitais', 'cargasSorte']}
-                label={`Cargas de Sorte`}
-                placeholder={`/ ${d.attr.SOR.total}`}
-                style={{ flex: '1 1 90px' }}
-              />
-            </div>
-            {d.reducaoDanoParts.some((p) => p.source !== 'Ficha') && (
-              <p className="hint">
-                Redução de dano total: <strong>{d.reducaoDano}</strong> (
-                {explain(d.reducaoDanoParts)})
-              </p>
-            )}
-            {d.energyPenalty > 0 && (
-              <p className="hint danger-text">
-                Energia negativa: −{d.energyPenalty} VIT e −{d.energyPenalty} AGI
-                {d.passedOut && '. VIT chegou a 0: desmaiado até o fim do combate.'}
-              </p>
-            )}
-            <div>
-              <span className="label">Marcadores · Portas da Morte</span>
-              <div className="markers">
-                {[0, 1, 2].map((i) => (
-                  <CheckboxField
-                    key={i}
-                    path={['ficha', 'vitais', 'marcadores', String(i)]}
-                    label={`${i + 1}`}
-                  />
-                ))}
-              </div>
-              {d.inDeathsDoor && (
-                <p className="hint danger-text">
-                  PV em 0 ou menos: Portas da Morte. Role 1d12; se for maior que sua VIT (
-                  {d.attr.VIT.total}), perca um marcador.
-                </p>
-              )}
-            </div>
-          </section>
-        </div>
+      <div className="ficha-pair">
+        <ActiveEffects />
+        <SocialCard />
       </div>
     </>
   );
 }
 
-function StepButtons({ path }: { path: string[] }) {
+/** PV, Energia and Luck as rulers, with the exact numbers editable underneath. */
+function Vitals({ d }: { d: Derived }) {
+  const sheet = useSheet();
+  const v = sheet.ficha.vitais;
+  const pv = v.pvAtual ?? d.pvMax;
+  const energia = v.energiaAtual ?? d.energiaMax;
+  const pvFlash = useRemoteFlash(['ficha', 'vitais', 'pvAtual'], ['ficha', 'vitais', 'pvMax']);
+  const enFlash = useRemoteFlash(
+    ['ficha', 'vitais', 'energiaAtual'],
+    ['ficha', 'vitais', 'energiaMax'],
+  );
+
+  return (
+    <section className="ficha-col" aria-labelledby="vitais-title">
+      <h2 id="vitais-title" className="heading sheet-h">
+        Vitais
+      </h2>
+
+      <div className={`vital ${pvFlash.flash ? 'is-remote' : ''}`}>
+        <Meter label="Pontos de Vida" value={pv} max={d.pvMax} marks={markersLeft(v.marcadores)} />
+        <div className="vital-edit">
+          <NumberField
+            path={['ficha', 'vitais', 'pvAtual']}
+            srLabel="PV atuais"
+            placeholder={String(d.pvMax)}
+          />
+          <span className="vital-sep">/</span>
+          <NumberField
+            path={['ficha', 'vitais', 'pvMax']}
+            srLabel="PV máximos"
+            auto={d.pvMaxAuto}
+            title={explain(d.pvMaxParts)}
+          />
+          <StepButtons path={['ficha', 'vitais', 'pvAtual']} what="PV" />
+        </div>
+      </div>
+
+      <div className={`vital ${enFlash.flash ? 'is-remote' : ''}`}>
+        <Meter label="Energia" tone="tide" value={energia} max={d.energiaMax} />
+        <div className="vital-edit">
+          <NumberField
+            path={['ficha', 'vitais', 'energiaAtual']}
+            srLabel="Energia atual"
+            placeholder={String(d.energiaMax)}
+          />
+          <span className="vital-sep">/</span>
+          <NumberField
+            path={['ficha', 'vitais', 'energiaMax']}
+            srLabel="Energia máxima"
+            auto={d.energiaMaxAuto}
+            title={explain(d.energiaMaxParts)}
+          />
+          <StepButtons path={['ficha', 'vitais', 'energiaAtual']} what="Energia" />
+        </div>
+      </div>
+      {d.energyPenalty > 0 && (
+        <Note tone="blood">
+          energia negativa: −{d.energyPenalty} VIT e −{d.energyPenalty} AGI
+          {d.passedOut && ' · VIT em 0: desmaiado até o fim do combate'}
+        </Note>
+      )}
+
+      <Meter
+        label="Sorte"
+        tone="ember"
+        value={v.cargasSorte ?? 0}
+        max={Math.max(1, d.attr.SOR.total)}
+        compact
+      />
+
+      <div className="vital-fields">
+        <NumberField
+          path={['ficha', 'vitais', 'cargasSorte']}
+          label="Cargas de Sorte"
+          placeholder={`/ ${d.attr.SOR.total}`}
+        />
+        <NumberField path={['ficha', 'vitais', 'reducaoDano']} label="Red. de dano" />
+        <div className="vg-field sheet-field">
+          <span className="vg-field-label">Movimento</span>
+          <span className="sheet-readout">{d.movimento}</span>
+        </div>
+      </div>
+      {d.reducaoDanoParts.some((p) => p.source !== 'Ficha') && (
+        <p className="small sheet-muted">
+          Redução de dano total: <strong>{d.reducaoDano}</strong> ({explain(d.reducaoDanoParts)})
+        </p>
+      )}
+
+      <div className="vital-markers">
+        <span className="vg-field-label">Marcadores · Portas da Morte</span>
+        <Tip label="Ajuda: Portas da Morte">
+          Com PV em 0 ou menos, role 1d12; se passar da sua VIT ({d.attr.VIT.total}), perca um
+          marcador.
+        </Tip>
+        <div className="markers">
+          {[0, 1, 2].map((i) => (
+            <CheckboxField
+              key={i}
+              path={['ficha', 'vitais', 'marcadores', String(i)]}
+              label={`${i + 1}`}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function StepButtons({ path, what }: { path: string[]; what: string }) {
   const [value, setValue] = useField<number | null>(path);
   const step = (delta: number) => setValue((value ?? 0) + delta, 0);
   return (
-    <div className="steps" aria-label="Ajuste rápido">
-      {[-10, -5, -1].map((s) => (
-        <button key={s} type="button" className="btn-ghost" onClick={() => step(s)}>
+    <div className="steps" role="group" aria-label={`Ajuste rápido de ${what}`}>
+      {[-5, -1].map((s) => (
+        <button key={s} type="button" className="step" onClick={() => step(s)}>
           {s}
         </button>
       ))}
-      {[1, 5, 10].map((s) => (
-        <button key={s} type="button" className="btn-ghost" onClick={() => step(s)}>
+      {[1, 5].map((s) => (
+        <button key={s} type="button" className="step" onClick={() => step(s)}>
           +{s}
         </button>
       ))}
@@ -272,68 +173,199 @@ function StepButtons({ path }: { path: string[] }) {
   );
 }
 
+function Equipment() {
+  return (
+    <section className="ficha-col" aria-labelledby="equip-title">
+      <h2 id="equip-title" className="heading sheet-h">
+        Equipamento principal
+      </h2>
+      <EquipmentTools />
+      <TextField path={['ficha', 'equipamento', 'arma', 'nome']} label="Arma" />
+      <div className="sheet-row">
+        <TextField path={['ficha', 'equipamento', 'arma', 'dano']} label="Dano" />
+        <TextField path={['ficha', 'equipamento', 'arma', 'alcance']} label="Alcance" />
+      </div>
+      <TextField path={['ficha', 'equipamento', 'arma', 'efeito']} label="Efeito" />
+      <div className="sheet-row">
+        <TextField
+          path={['ficha', 'equipamento', 'armadura', 'nome']}
+          label="Armadura"
+          className="grow-2"
+        />
+        <TextField path={['ficha', 'equipamento', 'armadura', 'reducao']} label="Red. de dano" />
+      </div>
+      <TextField path={['ficha', 'equipamento', 'armadura', 'efeito']} label="Efeito" />
+      <TextField
+        path={['ficha', 'equipamento', 'acessorio', 'nome']}
+        label="Acessório"
+        placeholder="Nenhum acessório"
+      />
+      <TextField path={['ficha', 'equipamento', 'acessorio', 'efeito']} label="Efeito" />
+    </section>
+  );
+}
+
+/**
+ * One attribute: the total in a box (green when raised, red when lowered), the breakdown in
+ * a Tip, and the base value and buff sum underneath.
+ */
+function AttrBox({ attr, label, d }: { attr: CombatAttr; label: string; d: Derived }) {
+  const { id } = useParams();
+  const a = d.attr[attr];
+  const total = useAnimatedNumber(a.total);
+  const flash = useRemoteFlash(['ficha', 'combate', attr, 'base']);
+  const extra = a.total - (a.base ?? 0);
+  const mood = a.buffs + a.persona + a.other > 0 ? 'up' : extra < 0 ? 'down' : '';
+  return (
+    <div className={`attr-box ${mood ? `is-${mood}` : ''} ${flash.flash ? 'is-remote' : ''}`}>
+      <span className="attr-box-head">
+        <span className="vg-field-label">{label}</span>
+        <Tip label={`Origem: ${attr}`}>{explain(a.parts) || 'Sem valor ainda.'}</Tip>
+      </span>
+      <span className="attr-box-total" aria-label={`${label} total`}>
+        {total}
+      </span>
+      <div className="attr-box-parts">
+        <NumberField
+          path={['ficha', 'combate', attr, 'base']}
+          srLabel={`${label} base`}
+          placeholder="base"
+          inputClassName="input-xs"
+        />
+        <Link
+          to={`/ficha/${id}/combate`}
+          className={`attr-bonus ${a.buffs > 0 ? 'pos' : a.buffs < 0 ? 'neg' : ''}`}
+          aria-label={`${label} bônus`}
+          title="Soma dos buffs ativos. Clique para editar na aba Combate."
+        >
+          {a.buffs === 0 ? 'bônus' : a.buffs > 0 ? `+${a.buffs}` : a.buffs}
+        </Link>
+      </div>
+      {a.persona !== 0 && (
+        <span className="attr-box-note">
+          {a.persona > 0 ? '+' : ''}
+          {a.persona} Persona
+        </span>
+      )}
+      {a.other !== 0 && (
+        <span className="attr-box-note is-neg">
+          {a.other > 0 ? '+' : ''}
+          {a.other} efeitos
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** What is active right now, as stamps. Editing happens in the Combate tab. */
+function ActiveEffects() {
+  const sheet = useSheet();
+  const { id } = useParams();
+  const { statuses } = useGameLists();
+  const status = sheet.ficha.status.filter((s) => s.ativo);
+  const buffs = sheet.ficha.buffs.filter((b) => b.ativo && b.valor);
+  const names = new Map(statuses.map((s) => [s.key, s.nome]));
+  return (
+    <Card
+      title="Buffs e condições"
+      eyebrow="Ativos agora"
+      actions={
+        <Link to={`/ficha/${id}/combate`} className="vg-btn vg-btn-secondary vg-btn-sm">
+          <Icon name="plus" size={16} />
+          <span className="vg-btn-label">Adicionar</span>
+        </Link>
+      }
+    >
+      {status.length + buffs.length === 0 ? (
+        <Note tone="pencil">nada ativo agora</Note>
+      ) : (
+        <StampList label="Efeitos ativos">
+          {status.map((s) => (
+            <Stamp key={s.id} tone="blood">
+              {names.get(s.key) ?? s.nome}
+              {s.rodadas !== null ? ` · ${s.rodadas}` : ''}
+            </Stamp>
+          ))}
+          {buffs.map((b) => (
+            <Stamp key={b.id} tone={(b.valor ?? 0) > 0 ? 'glow' : 'blood'}>
+              {buffTargetLabel(b.alvo)} {(b.valor ?? 0) > 0 ? '+' : ''}
+              {b.valor}
+              {b.duracao !== null ? ` · ${b.duracao}` : ''}
+            </Stamp>
+          ))}
+        </StampList>
+      )}
+    </Card>
+  );
+}
+
 function SocialCard() {
   const d = useDerived();
   return (
-    <section className="card">
-      <div>
-        <h2 className="card-title">Habilidades sociais</h2>
-        <p className="hint">
-          O Grau vem dos pontos (com a Persona ativa); buffs sociais somam Grau.
-        </p>
+    <Card title="Habilidades sociais" eyebrow="Grau pelos pontos">
+      <div className="social-grid" role="table" aria-label="Habilidades sociais">
+        <div className="social-row social-head" role="row">
+          <span role="columnheader" aria-label="Ícone" />
+          <span role="columnheader">Habilidade</span>
+          <span role="columnheader" className="vg-field-label">
+            pontos
+          </span>
+          <span role="columnheader" className="social-grau-head">
+            <span className="vg-field-label">grau</span>
+            <Tip label="Ajuda: como o grau é calculado">
+              Vem dos pontos (com a Persona ativa); buffs sociais somam Grau.
+            </Tip>
+          </span>
+          <span role="columnheader" className="vg-field-label">
+            título
+          </span>
+        </div>
+        {SOCIAL_SKILLS.map(({ key, label }) => {
+          const s = d.social[key];
+          return (
+            <div key={key} className="social-row" role="row">
+              <span role="cell" className="social-icon-cell">
+                <SocialIcon skill={key} label={label} size={26} />
+              </span>
+              <span role="rowheader" className="body-strong social-name">
+                {label}
+              </span>
+              <span role="cell" className="social-pts">
+                <NumberField
+                  path={['ficha', 'social', key, 'pontos']}
+                  srLabel={`${label} pontos`}
+                  inputClassName="input-sm"
+                />
+                {s.persona !== 0 && (
+                  <span className="mini-bonus" title="Pontos da Persona ativa">
+                    {s.persona > 0 ? '+' : ''}
+                    {s.persona}
+                  </span>
+                )}
+              </span>
+              <span
+                role="cell"
+                className={`social-grau ${s.buffs > 0 ? 'is-up' : s.buffs < 0 ? 'is-down' : ''}`}
+                aria-label={`${label} grau`}
+                title={
+                  s.buffs !== 0
+                    ? `Grau ${TIER_LABELS[s.baseTier]} pelos pontos, ${s.buffs > 0 ? '+' : ''}${s.buffs} de buffs`
+                    : undefined
+                }
+              >
+                {TIER_LABELS[s.tier]}
+              </span>
+              <span role="cell" className="social-title">
+                <TextField
+                  path={['ficha', 'social', key, 'titulo']}
+                  srLabel={`${label} título`}
+                  auto={s.title}
+                />
+              </span>
+            </div>
+          );
+        })}
       </div>
-      <table className="table social-table">
-        <thead>
-          <tr>
-            <th />
-            <th>Pts.</th>
-            <th>Grau</th>
-            <th>Título</th>
-          </tr>
-        </thead>
-        <tbody>
-          {SOCIAL_SKILLS.map(({ key, label }) => {
-            const s = d.social[key];
-            return (
-              <tr key={key}>
-                <th scope="row">{label}</th>
-                <td className="cell-num">
-                  <NumberField
-                    path={['ficha', 'social', key, 'pontos']}
-                    srLabel={`${label} pontos`}
-                    inputClassName="input-sm"
-                  />
-                  {s.persona !== 0 && (
-                    <span className="mini-bonus" title="Pontos da Persona ativa">
-                      {s.persona > 0 ? '+' : ''}
-                      {s.persona}
-                    </span>
-                  )}
-                </td>
-                <td className="cell-tier" aria-label={`${label} grau`}>
-                  {TIER_LABELS[s.tier]}
-                  {s.buffs !== 0 && (
-                    <span
-                      className={`tier-buff ${s.buffs < 0 ? 'neg' : ''}`}
-                      title={`Grau ${TIER_LABELS[s.baseTier]} pelos pontos, ${s.buffs > 0 ? '+' : ''}${s.buffs} de buffs`}
-                    >
-                      {s.buffs > 0 ? '+' : ''}
-                      {s.buffs}
-                    </span>
-                  )}
-                </td>
-                <td>
-                  <TextField
-                    path={['ficha', 'social', key, 'titulo']}
-                    srLabel={`${label} título`}
-                    auto={s.title}
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </section>
+    </Card>
   );
 }

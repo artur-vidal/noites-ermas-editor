@@ -39,9 +39,9 @@ export function Field({
           <label className="vg-field-label" htmlFor={id}>
             {label}
           </label>
-          {hint && (
-            <Tip label={`Ajuda: ${typeof label === 'string' ? label : ''}`.trim()}>{hint}</Tip>
-          )}
+          {/* Named just "Ajuda": the tip text is its description, and the field keeps its own
+              name (a "Ajuda: Nome" button would also match searches for the field). */}
+          {hint && <Tip>{hint}</Tip>}
         </div>
         <div className="vg-field-control">
           {children}
