@@ -85,7 +85,6 @@ test('GM runs a fight: initiative from the sheet, hidden enemy, damage and turns
 
   // Player: it's their turn; the order shows Pixie but not the hidden enemy.
   await expect(banner(ana)).toContainText('É a sua vez!');
-  await banner(ana).getByRole('button', { name: 'Ver ordem' }).click();
   await expect(banner(ana).getByRole('listitem')).toHaveText(['30Akira', '20Pixie']);
 
   // Damage: the enemy is defeated; Akira's sheet loses PV live.

@@ -184,84 +184,120 @@
 
 /* ---------- banner ---------- */
 .combat-banner {
-  margin-bottom: 20px;
-  padding: 10px 14px;
-  border: 1px solid var(--border-hover);
-  border-radius: var(--radius);
-  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: var(--z-banner);
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  padding: 12px var(--space-6) 12px var(--space-8);
+  background: var(--paper);
+  border-bottom: 1.5px solid var(--rule-strong);
+  box-shadow: var(--shadow-paper);
+  /* Combat starts: the strip slides down from the top. */
+  animation: combat-banner-in var(--dur-moment) var(--ease-paper) both;
+  transition:
+    border-color var(--dur-slow) var(--ease-glow),
+    box-shadow var(--dur-slow) var(--ease-glow);
+}
+@keyframes combat-banner-in {
+  from {
+    opacity: 0;
+    translate: 0 calc(-100% * var(--motion-distance));
+  }
 }
 .combat-banner.is-mine {
-  border-color: var(--accent);
-  box-shadow: 0 0 18px rgb(99 212 38 / 0.25);
-}
-.combat-banner .hint {
-  margin: 0;
-}
-.combat-banner-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
+  border-bottom-color: var(--glow-ink);
+  box-shadow:
+    var(--shadow-paper),
+    0 8px 24px -12px var(--glow-halo);
 }
 .combat-banner-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-.combat-banner-actions {
-  margin-left: auto;
   display: flex;
-  gap: 6px;
-}
-.combat-banner-link {
-  display: inline-flex;
   align-items: center;
-  text-decoration: none;
+  gap: 10px;
+  flex: none;
+}
+.combat-banner-eyebrow {
+  color: var(--pencil);
+}
+.combat-banner-round {
+  font: italic 500 22px/1 var(--font-serif);
 }
 .combat-banner-order {
+  flex: 1 1 280px;
+  min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: 2px;
   list-style: none;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
-.combat-banner-order li {
-  display: inline-flex;
+.combat-turn {
+  display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 12px 4px 4px;
-  border: 1px solid var(--border-input);
-  border-radius: 999px;
-  font-size: 14px;
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  border: 1.5px solid var(--rule);
+  border-radius: var(--radius-pill);
+  font: 500 14px var(--font-sans);
+  color: var(--pencil);
+  white-space: nowrap;
+  /* The turn passes: the glow moves from one name to the next. */
+  transition:
+    background-color var(--dur-base) var(--ease-glow),
+    border-color var(--dur-base) var(--ease-glow),
+    color var(--dur-base) var(--ease-glow),
+    box-shadow var(--dur-base) var(--ease-glow);
 }
-.combat-banner-order li.is-turn {
-  border-color: var(--accent);
-  color: var(--text);
+.combat-turn b {
+  font: 600 12px var(--font-mono);
+  color: var(--pencil);
+  transition: color var(--dur-base);
 }
-.combat-banner-order li.is-mine {
-  font-weight: 700;
+.combat-turn.is-mine {
+  border-color: var(--glow-ink);
+  color: var(--ink);
 }
-.combat-banner-order li.is-defeated {
-  opacity: 0.45;
+.combat-turn.is-turn {
+  border-color: var(--glow);
+  background: var(--glow);
+  color: var(--on-glow);
+  font-weight: 600;
+  box-shadow: var(--shadow-glow);
+}
+.combat-turn.is-turn b {
+  color: var(--on-glow);
+}
+.combat-turn.is-defeated {
   text-decoration: line-through;
+  opacity: 0.55;
 }
-.combat-banner-init {
-  min-width: 28px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--nav-active);
-  display: inline-grid;
-  place-items: center;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.combat-banner-side {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  margin-left: auto;
+}
+.combat-banner-now {
+  color: var(--pencil);
+}
+.combat-banner-now strong {
+  color: var(--ink);
+}
+.combat-banner-side a.vg-btn {
+  text-decoration: none;
+}
+@media (max-width: 900px) {
+  .combat-banner {
+    padding: 10px var(--space-4);
+  }
 }
 
 .combat-enemy-head {
@@ -302,4 +338,9 @@
 .chip-res.res-Absorve {
   border-color: var(--accent);
   color: var(--accent-light);
+}
+/* The banner sits at the very top: its tips open downwards. */
+.combat-banner .vg-tip-text {
+  top: calc(100% + 8px);
+  bottom: auto;
 }

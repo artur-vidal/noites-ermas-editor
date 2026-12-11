@@ -5,22 +5,38 @@
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 60;
-  width: min(420px, 100vw);
+  z-index: var(--z-drawer);
+  box-sizing: border-box;
+  width: min(460px, 100vw);
   overflow-y: auto;
-  padding: 20px 20px 32px;
+  padding: 28px 28px 32px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  background: var(--bg-sunken);
-  border-left: 1px solid var(--border);
-  box-shadow: -12px 0 40px rgb(0 0 0 / 0.45);
-  animation: dice-slide 160ms ease-out;
+  gap: 20px;
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-note);
+  /* Slides in from the right edge. */
+  animation: dice-slide var(--dur-slow) var(--ease-out) both;
 }
 @keyframes dice-slide {
   from {
-    transform: translateX(24px);
+    translate: calc(48px * var(--motion-distance)) 0;
     opacity: 0;
+  }
+}
+/* Below wide screens the page behind dims (it stays usable: rolls from the sheet still work). */
+.dice-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-drawer) - 1);
+  background: var(--scrim);
+  opacity: 0.6;
+  pointer-events: none;
+  animation: vg-fade var(--dur-slow) var(--ease-out) both;
+}
+@media (min-width: 1100px) {
+  .dice-scrim {
+    display: none;
   }
 }
 .dice-panel-head {
@@ -30,10 +46,6 @@
 }
 .dice-panel-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 26px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* ---------- a die ---------- */
@@ -112,9 +124,9 @@
 .roll-stage {
   min-height: 112px;
   padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -136,13 +148,11 @@
   justify-content: space-between;
 }
 .roll-stage-total {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 56px;
-  line-height: 1;
-  color: var(--accent);
-  text-shadow: 0 0 18px rgb(99 212 38 / 0.35);
+  font: 600 52px/1 var(--font-mono);
+  color: var(--glow-ink);
+  text-shadow: 0 0 18px var(--glow-halo);
   font-variant-numeric: tabular-nums;
+  animation: vg-rise var(--dur-base) var(--ease-out);
 }
 .roll-stage-foot {
   display: flex;
@@ -163,7 +173,7 @@
   white-space: nowrap;
 }
 .roll-mod.tag-sorte {
-  color: #e7c14a;
+  color: var(--ember);
 }
 .roll-badge {
   padding: 2px 10px;
@@ -173,12 +183,12 @@
   white-space: nowrap;
 }
 .roll-badge.ok {
-  background: rgb(99 212 38 / 0.16);
-  color: var(--accent-light);
+  background: var(--glow-soft);
+  color: var(--glow-ink);
 }
 .roll-badge.bad {
-  background: rgb(224 86 106 / 0.16);
-  color: #f08a99;
+  background: var(--blood-soft);
+  color: var(--blood);
 }
 
 /* ---------- tabs, sections, controls ---------- */
@@ -187,27 +197,33 @@
   display: flex;
   gap: 4px;
   padding: 4px;
-  border-radius: var(--radius);
-  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: var(--paper-sunken);
 }
 .dice-tabs button,
 .dice-segment button {
   flex: 1;
   min-height: 36px;
   border: 0;
-  border-radius: var(--legacy-radius-sm);
+  border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--text-soft);
-  font: 600 14px var(--font-body);
+  color: var(--pencil);
+  font: 500 14px var(--font-sans);
   cursor: pointer;
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    color var(--dur-fast);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .dice-tabs button[aria-selected='true'],
 .dice-segment button[aria-checked='true'] {
-  background: var(--nav-active);
-  color: var(--text);
+  background: var(--paper-raised);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-paper);
 }
 .dice-tabs button:disabled {
   opacity: 0.45;
@@ -222,12 +238,16 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
 }
 .dice-section .sub,
 .dice-log .sub {
   margin: 0;
+  font: 500 11px/14px var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pencil);
 }
 .dice-quick {
   display: grid;
@@ -398,19 +418,19 @@
   gap: 8px;
 }
 .roll-card {
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
   display: flex;
   flex-direction: column;
   gap: 6px;
+  animation: vg-rise var(--dur-base) var(--ease-out);
 }
 .roll-card.is-secret {
   border-style: dashed;
 }
 .roll-secret {
-  color: #e7c14a;
+  color: var(--ember);
 }
 .roll-card-head,
 .roll-card-body {
@@ -430,10 +450,7 @@
   color: var(--text-soft);
 }
 .roll-total {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 34px;
-  line-height: 1;
+  font: 600 30px/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 .roll-card-foot {
@@ -446,51 +463,44 @@
   display: none;
 }
 
-/* ---------- toasts for other people's rolls ---------- */
-.dice-toasts {
-  position: fixed;
-  /* Above the media dock (bottom-right), clear of the combat banner. */
-  bottom: 84px;
-  right: 20px;
-  align-items: flex-end;
-  z-index: 55;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.dice-toast {
+/* ---------- toasts for other people's rolls (inside the Toast system) ---------- */
+.roll-toast {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  border: 1px solid var(--border-hover);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text-soft);
-  font: 500 14px var(--font-body);
+  gap: 14px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
-  animation: dice-slide 160ms ease-out;
 }
-.dice-toast-who {
-  color: var(--text);
-  font-weight: 700;
+.roll-toast-what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--pencil);
 }
-.dice-toast-total {
-  font-family: var(--font-display);
-  font-size: 24px;
-  color: var(--accent);
+.roll-toast-what b {
+  color: var(--ink);
+}
+.roll-toast-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.roll-toast-total .stat.is-glow {
+  color: var(--glow-ink);
+}
+.roll-toast-total .stat.is-blood {
+  color: var(--blood);
 }
 
 /* ---------- entry points ---------- */
-.dice-open-btn {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-  text-align: left;
-}
 .derived-roll {
   padding: 0;
   border: 0;
@@ -511,7 +521,7 @@
 
 /* Wide screens: the page shrinks to make room for the open panel. */
 @media (min-width: 1100px) {
-  body.dice-open .shell-main {
-    margin-right: min(420px, 100vw);
+  body.dice-open .shell-page {
+    margin-right: min(460px, 100vw);
   }
 }

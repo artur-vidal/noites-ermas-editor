@@ -18,7 +18,7 @@ import { TIER_LABELS, withModifier } from '../sheet/derived';
 import { useDice, type DiceCharacter } from './diceContext';
 import { DieFace, DieShape } from './DieFace';
 import { OutcomeBadge, RollCard, RollDice } from './RollCard';
-import { useConfirm } from '../../ui';
+import { Button, useConfirm } from '../../ui';
 
 type Tab = 'personagem' | 'bandeja';
 
@@ -48,82 +48,83 @@ export function DicePanel() {
   if (!open) return null;
 
   return (
-    <aside className="dice-panel" aria-label="Dados">
-      <header className="dice-panel-head">
-        <h2 className="dice-panel-title">Dados</h2>
-        <button
-          type="button"
-          className="btn-ghost"
-          onClick={() => setOpen(false)}
-          aria-label="Fechar dados"
-        >
-          ✕
-        </button>
-      </header>
+    <>
+      <div className="dice-scrim" aria-hidden="true" />
+      <aside className="dice-panel" aria-label="Dados">
+        <header className="dice-panel-head">
+          <h2 className="title dice-panel-title">Dados</h2>
+          <Button
+            variant="ghost"
+            icon="close"
+            onClick={() => setOpen(false)}
+            aria-label="Fechar dados"
+          />
+        </header>
 
-      <RollStage />
+        <RollStage />
 
-      <div className="dice-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={shownTab === 'personagem'}
-          disabled={!character}
-          title={character ? undefined : 'Abra uma ficha para rolar pelo personagem'}
-          onClick={() => setTab('personagem')}
-        >
-          {character ? character.name : 'Personagem'}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={shownTab === 'bandeja'}
-          onClick={() => setTab('bandeja')}
-        >
-          Bandeja
-        </button>
-      </div>
-
-      {shownTab === 'personagem' && character ? <CharacterRolls c={character} /> : <TrayRolls />}
-
-      <label className="dice-secret">
-        <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} />
-        {isGm ? 'Rolagem secreta (só você vê)' : 'Só o mestre vê o resultado'}
-      </label>
-
-      <section className="dice-log" aria-label="Histórico de rolagens">
-        <div className="dice-log-head">
-          <h3 className="sub">Histórico da mesa</h3>
-          {isGm && rolls.length > 0 && (
-            <button
-              type="button"
-              className="btn-ghost btn-xs danger"
-              onClick={async () => {
-                if (
-                  await confirm({
-                    title: 'Apagar todo o histórico de rolagens?',
-                    tone: 'danger',
-                    confirmLabel: 'Apagar',
-                  })
-                )
-                  void clear();
-              }}
-            >
-              Limpar
-            </button>
-          )}
+        <div className="dice-tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={shownTab === 'personagem'}
+            disabled={!character}
+            title={character ? undefined : 'Abra uma ficha para rolar pelo personagem'}
+            onClick={() => setTab('personagem')}
+          >
+            {character ? character.name : 'Personagem'}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={shownTab === 'bandeja'}
+            onClick={() => setTab('bandeja')}
+          >
+            Bandeja
+          </button>
         </div>
-        {rolls.length === 0 ? (
-          <p className="hint">Nenhuma rolagem ainda.</p>
-        ) : (
-          <ul className="plain-list dice-log-list">
-            {rolls.map((r) => (
-              <RollCard key={r.id} row={r} />
-            ))}
-          </ul>
-        )}
-      </section>
-    </aside>
+
+        {shownTab === 'personagem' && character ? <CharacterRolls c={character} /> : <TrayRolls />}
+
+        <label className="dice-secret">
+          <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} />
+          {isGm ? 'Rolagem secreta (só você vê)' : 'Só o mestre vê o resultado'}
+        </label>
+
+        <section className="dice-log" aria-label="Histórico de rolagens">
+          <div className="dice-log-head">
+            <h3 className="sub">Histórico da mesa</h3>
+            {isGm && rolls.length > 0 && (
+              <button
+                type="button"
+                className="btn-ghost btn-xs danger"
+                onClick={async () => {
+                  if (
+                    await confirm({
+                      title: 'Apagar todo o histórico de rolagens?',
+                      tone: 'danger',
+                      confirmLabel: 'Apagar',
+                    })
+                  )
+                    void clear();
+                }}
+              >
+                Limpar
+              </button>
+            )}
+          </div>
+          {rolls.length === 0 ? (
+            <p className="hint">Nenhuma rolagem ainda.</p>
+          ) : (
+            <ul className="plain-list dice-log-list">
+              {rolls.map((r) => (
+                <RollCard key={r.id} row={r} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </aside>
+    </>
   );
 }
 
