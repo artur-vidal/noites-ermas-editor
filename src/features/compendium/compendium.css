@@ -599,11 +599,11 @@
 }
 .comp-panel-icon .el-img {
   width: auto;
-  height: 52px;
+  height: 40px;
 }
 .comp-panel-icon .comp-equip-img {
-  width: 64px;
-  height: 52px;
+  width: 50px;
+  height: 40px;
 }
 
 /* Equipment pictures share the spells' proportions: same size, in the list and the panel. */
@@ -613,5 +613,5 @@
 }
 .comp-panel-icon .comp-equip-img {
   width: auto;
-  height: 52px;
+  height: 40px;
 }
