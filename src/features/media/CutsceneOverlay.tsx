@@ -4,10 +4,13 @@ import type { PlaybackRow } from './timeline';
 import { useMedia, useMediaController } from './mediaContext';
 import { VideoFollower } from './videoSync';
 import { Button, Icon } from '../../ui';
+import { ms } from '../../ui/motion/reducedMotion';
+import { DURATION } from '../../ui/motion/tokens';
 
 /**
- * Full-screen cutscene for everyone: fades in from black, no title, a thin progress line and
- * a volume pill that opens on hover/focus. Shows the controller's single (gesture-unlocked)
+ * Full-screen cutscene for everyone: fades in from black (and out when it ends), no title, no
+ * progress bar, and a
+ * volume pill that opens on hover/focus. Shows the controller's single (gesture-unlocked)
  * <video> and keeps it on the shared timeline. Only the GM can stop it.
  */
 export function CutsceneOverlay() {
@@ -18,12 +21,31 @@ export function CutsceneOverlay() {
   const followerRef = useRef<VideoFollower | null>(null);
   const rowRef = useRef<PlaybackRow | null>(null);
   const [mutedByBrowser, setMutedByBrowser] = useState(false);
-  const video = media.video;
+  // When the cutscene ends (or the GM stops it), keep the last frame a moment and fade out.
+  const [last, setLast] = useState(media.video);
+  const [leaving, setLeaving] = useState(false);
+  if (media.video && media.video !== last) {
+    setLast(media.video);
+    if (leaving) setLeaving(false);
+  }
+  if (!media.video && last && !leaving) setLeaving(true);
+  useEffect(() => {
+    if (!leaving) return;
+    followerRef.current?.stop();
+    controller?.videoElement().pause();
+    const t = setTimeout(() => {
+      setLeaving(false);
+      setLast(null);
+    }, ms(DURATION.moment));
+    return () => clearTimeout(t);
+  }, [leaving, controller]);
+
+  const video = media.video ?? (leaving ? last : null);
   const isGm = profile?.role === 'gm';
   const show = Boolean(video?.loaded && media.joined);
-  const row = video?.row ?? null;
+  const row = media.video?.row ?? null;
   useEffect(() => {
-    rowRef.current = row;
+    if (row) rowRef.current = row;
   }, [row]);
 
   useEffect(() => {
@@ -53,7 +75,12 @@ export function CutsceneOverlay() {
   const title = video.asset?.title ?? 'Cutscene';
 
   return (
-    <div className="cutscene" role="dialog" aria-label={`Cutscene: ${title}`}>
+    <div
+      className={`cutscene ${leaving ? 'is-leaving' : ''}`}
+      role="dialog"
+      aria-label={`Cutscene: ${title}`}
+      aria-hidden={leaving || undefined}
+    >
       {show ? (
         <div ref={hostRef} className="cutscene-host" />
       ) : (
@@ -61,8 +88,7 @@ export function CutsceneOverlay() {
           {media.joined ? 'Carregando a cutscene…' : 'Clique em “Entrar na sessão” para assistir.'}
         </p>
       )}
-      {show && <Progress />}
-      {mutedByBrowser && (
+      {mutedByBrowser && !leaving && (
         <Button
           icon="volume"
           className="cutscene-unmute"
@@ -71,7 +97,7 @@ export function CutsceneOverlay() {
           Ativar som
         </Button>
       )}
-      {controller && (
+      {controller && !leaving && (
         <label className="cutscene-vol">
           <Icon name="volume" size={20} label="Volume" />
           <input
@@ -85,7 +111,7 @@ export function CutsceneOverlay() {
           />
         </label>
       )}
-      {isGm && controller && (
+      {isGm && controller && !leaving && (
         <Button
           variant="secondary"
           size="sm"
@@ -98,21 +124,4 @@ export function CutsceneOverlay() {
       )}
     </div>
   );
-}
-
-/** A thin glowing line along the bottom that follows the video's position. */
-function Progress() {
-  const controller = useMediaController();
-  const bar = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!controller) return;
-    const el = controller.videoElement();
-    let frame = requestAnimationFrame(function tick() {
-      const pct = el.duration > 0 ? Math.min(1, el.currentTime / el.duration) : 0;
-      if (bar.current) bar.current.style.scale = `${pct} 1`;
-      frame = requestAnimationFrame(tick);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [controller]);
-  return <span ref={bar} className="cutscene-progress" aria-hidden="true" />;
 }

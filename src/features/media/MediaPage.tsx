@@ -154,6 +154,9 @@ function NowPlaying({ row, asset }: { row: PlaybackRow; asset: MediaAsset | unde
       </span>
       <span className="now-playing-times">
         <span>{fmt(at)}</span>
+        <span className="now-playing-sep" aria-hidden="true">
+          /
+        </span>
         <span>{fmt(asset.duration_ms)}</span>
       </span>
     </div>

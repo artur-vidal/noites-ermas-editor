@@ -189,17 +189,6 @@
   margin-left: 10px;
   opacity: 1;
 }
-.cutscene-progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: #6ee03a;
-  box-shadow: 0 0 12px rgb(110 224 58 / 0.6);
-  transform-origin: left center;
-  scale: 0 1;
-}
 
 /* ----- GM media page ----- */
 .now-playing {
@@ -378,4 +367,25 @@
   color: var(--pencil);
   border-color: currentColor;
   background: none;
+}
+/* "1:42 / 3:58": the position, a slash with room around it, the length. */
+.now-playing .now-playing-times {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.now-playing-sep {
+  color: var(--pencil-faint, var(--pencil));
+}
+/* The end of a cutscene: the last frame fades to nothing. */
+.cutscene.is-leaving {
+  pointer-events: none;
+  animation: cutscene-out var(--dur-moment) var(--ease-in) both;
+}
+@keyframes cutscene-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
