@@ -1,6 +1,6 @@
 import type { SectionKind } from '../../../rules/classes';
+import { Card, EmptyState } from '../../../ui';
 import { useDerived } from '../context';
-import { PageHeader } from '../PageHeader';
 import { ClassInfoCard, ClassUsesCard } from './ClassCards';
 import {
   CartasMagiaSection,
@@ -43,51 +43,52 @@ export function ClasseTab() {
   const def = d.classe.def;
   if (!def) {
     return (
-      <>
-        <PageHeader title="Classe" hint="Escolha a classe na Ficha." />
-        <section className="card">
-          <p className="hint">Esta classe não tem recursos próprios na ficha.</p>
-        </section>
-      </>
+      <Card>
+        <EmptyState icon="actions" title="Esta classe não tem recursos próprios na ficha.">
+          Escolha a classe no cabeçalho da ficha.
+        </EmptyState>
+      </Card>
     );
   }
+  const facts = [
+    { n: d.classe.maxPersonas === null ? '∞' : d.classe.maxPersonas, label: 'Personas' },
+    { n: d.classe.maxTypes, label: 'Tipos' },
+    { n: d.classe.maxSpells, label: 'Magias' },
+  ];
+  const hasSide = def.uses.length + def.pools.length + def.info.length > 0;
+
   return (
-    <>
-      <PageHeader
-        title={def.nome}
-        hint={
-          def.base
-            ? 'Variante: segue a classe base com os poderes abaixo.'
-            : 'Recursos e poderes da classe.'
-        }
-      />
-      <div className="cols">
-        <div className="col col-main">
+    <Card>
+      <div className="cls-layout">
+        <div className="cls-main">
+          <header className="cls-head">
+            <div>
+              <p className="eyebrow cls-eyebrow">{def.base ? 'Classe · variante' : 'Classe'}</p>
+              <h2 className="display-l cls-name">{def.nome}</h2>
+            </div>
+            <dl className="cls-facts" aria-label="Limites da classe">
+              {facts.map((f) => (
+                <div key={f.label} className="cls-fact">
+                  <dt>{f.label}</dt>
+                  <dd>{f.n}</dd>
+                </div>
+              ))}
+            </dl>
+          </header>
           {def.sections.map((s) => (
-            <div key={s} className="contents">
+            <div key={s} className="cls-section">
               {SECTION[s]()}
             </div>
           ))}
-          {def.sections.length === 0 && <ClassInfoCard def={def} />}
         </div>
-        <div className="col col-side">
-          <ClassUsesCard def={def} />
-          {def.sections.length > 0 && <ClassInfoCard def={def} />}
-          <section className="card">
-            <h2 className="card-title">Limites</h2>
-            <dl className="summary">
-              <dt>Personas</dt>
-              <dd>
-                {d.classe.maxPersonas === null ? 'sem limite' : `até ${d.classe.maxPersonas}`}
-              </dd>
-              <dt>Tipos</dt>
-              <dd>até {d.classe.maxTypes} na criação</dd>
-              <dt>Magias</dt>
-              <dd>até {d.classe.maxSpells} por deck</dd>
-            </dl>
-          </section>
-        </div>
+
+        {hasSide && (
+          <aside className="cls-side" aria-label="Usos e poderes">
+            <ClassUsesCard def={def} />
+            <ClassInfoCard def={def} />
+          </aside>
+        )}
       </div>
-    </>
+    </Card>
   );
 }

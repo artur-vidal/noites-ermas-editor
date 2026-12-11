@@ -393,7 +393,7 @@ test('Desconvidado gets two Initial Personas', async ({ browser }) => {
     ana.getByRole('group', { name: 'Trocar Persona Inicial ativa' }).getByRole('button'),
   ).toHaveCount(2);
   await ana.getByRole('tab', { name: 'Persona', exact: true }).click();
-  await expect(ana.locator('.persona-list .badge-soft')).toHaveCount(2);
+  await expect(ana.locator('.pz-slot').filter({ hasText: 'Inicial' })).toHaveCount(2);
 });
 
 test('GM party overview is live and shows who is online', async ({ browser }) => {

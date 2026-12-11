@@ -1,3 +1,4 @@
+import { Button } from '../../../ui';
 import {
   BERSERK_BONUSES,
   NAVI_SPELLS,
@@ -161,9 +162,10 @@ export function BanqueteSection() {
                   inputClassName="input-sm"
                 />
               ))}
-              <button
-                type="button"
-                className="btn-ghost danger"
+              <Button
+                variant="ghost"
+                size="sm"
+                icon="trash"
                 aria-label={`Esquecer bônus da Sombra ${i + 1}`}
                 onClick={() =>
                   set(
@@ -171,9 +173,7 @@ export function BanqueteSection() {
                     list.filter((_, j) => j !== i),
                   )
                 }
-              >
-                ✕
-              </button>
+              />
             </div>
           );
         })}

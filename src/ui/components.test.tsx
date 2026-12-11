@@ -97,7 +97,7 @@ describe('Tabs', () => {
     expect(ficha.getAttribute('aria-selected')).toBe('true');
     expect(ficha.tabIndex).toBe(0);
     expect(screen.getByRole('tab', { name: /Combate/ }).tabIndex).toBe(-1);
-    expect(screen.getByRole('tabpanel', { name: 'Ficha' }).textContent).toBe('painel ficha');
+    expect(screen.getByRole('tabpanel').textContent).toBe('painel ficha');
   });
   it('arrow keys move, select and focus; the panel comes from the right', () => {
     render(<Harness />);

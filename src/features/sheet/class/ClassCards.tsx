@@ -1,10 +1,18 @@
+import { useRef } from 'react';
 import { RESET_LABEL, usesMax, type ClassDef } from '../../../rules/classes';
+import { Button, Note, Tip } from '../../../ui';
+import { useFlipChildren } from '../../../ui/motion';
 import { useDerived, useSheetActions, useSheet } from '../context';
 import { spendUsePatch, usesLeft } from '../classUses';
 import { CheckboxField, NumberField, TextField } from '../fields';
 import { emptyClassEntry, type ClassEntry } from '../schema';
 
-/** Limited-use powers (dots + Usar/Devolver) and point pools (+/−). */
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+
+/**
+ * Limited-use powers (a lit pip per use left; spending one dims it like a light going out)
+ * and point pools (−/+).
+ */
 export function ClassUsesCard({ def }: { def: ClassDef }) {
   const sheet = useSheet();
   const { set } = useSheetActions();
@@ -12,14 +20,14 @@ export function ClassUsesCard({ def }: { def: ClassDef }) {
   if (def.uses.length === 0 && def.pools.length === 0) return null;
 
   return (
-    <section className="card">
-      <div>
-        <h2 className="card-title">Usos e reservas</h2>
-        <p className="hint">
+    <section className="cls-block" aria-labelledby="cls-uses-title">
+      <h3 id="cls-uses-title" className="eyebrow cls-block-title">
+        Usos e reservas
+        <Tip label="Ajuda: quando os usos voltam">
           “Por dia” e “por combate” voltam quando o mestre usa Novo dia / Fim de combate.
-        </p>
-      </div>
-      <ul className="uses-list">
+        </Tip>
+      </h3>
+      <ul className="cls-uses">
         {def.uses.map((u) => {
           const max = usesMax(u, d.level);
           const left = usesLeft(sheet, u, d.level);
@@ -28,36 +36,38 @@ export function ClassUsesCard({ def }: { def: ClassDef }) {
             set(p.path, p.value);
           };
           return (
-            <li key={u.id} className="use">
-              <div className="use-head">
-                <strong>{u.nome}</strong>
-                <span className="use-meta">
+            <li key={u.id} className="cls-use">
+              <div className="cls-use-head">
+                <h4>{u.nome}</h4>
+                <Note>
                   {max}× {RESET_LABEL[u.reset]}
-                </span>
-                <span className="use-dots" aria-label={`${u.nome}: ${left} de ${max} restantes`}>
+                </Note>
+              </div>
+              <p className="small sheet-muted">{u.resumo}</p>
+              <div className="cls-use-foot">
+                <span
+                  className="pips"
+                  role="img"
+                  aria-label={`${u.nome}: ${left} de ${max} restantes`}
+                >
                   {Array.from({ length: max }, (_, i) => (
-                    <span key={i} className={`dot ${i < left ? 'on' : ''}`} />
+                    <i key={i} className={i < left ? 'is-on' : ''} />
                   ))}
                 </span>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  disabled={left === 0}
-                  onClick={() => apply(1)}
-                >
-                  Usar
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost"
+                <span className="cls-spacer" />
+                <Button
+                  variant="ghost"
+                  size="sm"
                   disabled={left === max}
                   aria-label={`Devolver um uso de ${u.nome}`}
                   onClick={() => apply(-1)}
                 >
-                  ↺
-                </button>
+                  Devolver
+                </Button>
+                <Button size="sm" disabled={left === 0} onClick={() => apply(1)}>
+                  Usar
+                </Button>
               </div>
-              <p className="hint">{u.resumo}</p>
             </li>
           );
         })}
@@ -66,37 +76,32 @@ export function ClassUsesCard({ def }: { def: ClassDef }) {
           const value = sheet.ficha.classe.reservas[p.id] ?? 0;
           const max = p.max ? p.max(d.level) : null;
           return (
-            <li key={p.id} className="use">
-              <div className="use-head">
-                <strong>{p.nome}</strong>
-                {p.reset !== 'nunca' && (
-                  <span className="use-meta">zera {RESET_LABEL[p.reset]}</span>
-                )}
+            <li key={p.id} className="cls-use">
+              <div className="cls-use-head">
+                <h4>{p.nome}</h4>
+                {p.reset !== 'nunca' && <Note>zera {RESET_LABEL[p.reset]}</Note>}
+              </div>
+              <p className="small sheet-muted">{p.resumo}</p>
+              <div className="cls-use-foot">
                 <button
                   type="button"
-                  className="btn-ghost"
+                  className="step"
                   aria-label={`Gastar 1 de ${p.nome}`}
                   onClick={() => set(path, Math.max(0, value - 1))}
                 >
                   −1
                 </button>
-                <NumberField
-                  path={path}
-                  srLabel={p.nome}
-                  inputClassName="input-sm"
-                  className="use-num"
-                />
-                {max !== null && <span className="use-meta">/ {max}</span>}
+                <NumberField path={path} srLabel={p.nome} inputClassName="input-sm" />
+                {max !== null && <span className="vital-sep">/ {max}</span>}
                 <button
                   type="button"
-                  className="btn-ghost"
+                  className="step"
                   aria-label={`Ganhar 1 de ${p.nome}`}
                   onClick={() => set(path, max === null ? value + 1 : Math.min(max, value + 1))}
                 >
                   +1
                 </button>
               </div>
-              <p className="hint">{p.resumo}</p>
             </li>
           );
         })}
@@ -109,11 +114,13 @@ export function ClassUsesCard({ def }: { def: ClassDef }) {
 export function ClassInfoCard({ def }: { def: ClassDef }) {
   if (def.info.length === 0) return null;
   return (
-    <section className="card">
-      <h2 className="card-title">Poderes da classe</h2>
-      <dl className="powers">
+    <section className="cls-block" aria-labelledby="cls-powers-title">
+      <h3 id="cls-powers-title" className="eyebrow cls-block-title">
+        Poderes da classe
+      </h3>
+      <dl className="cls-powers">
         {def.info.map((p) => (
-          <div key={p.nome}>
+          <div key={p.nome} className="cls-power">
             <dt>{p.nome}</dt>
             <dd>{p.resumo}</dd>
           </div>
@@ -123,7 +130,11 @@ export function ClassInfoCard({ def }: { def: ClassDef }) {
   );
 }
 
-/** Editable list of named entries (spell cards, shards, pages, essences). */
+/**
+ * Editable list of named entries (spell cards, shards, pages, essences). `cards` shows each
+ * entry as a small playing card (Cartas de Magia): lit when ready, dashed and crossed out
+ * when used.
+ */
 export function ClassEntryList({
   path,
   items,
@@ -132,6 +143,7 @@ export function ClassEntryList({
   usadaLabel,
   addLabel,
   onAdd,
+  cards = false,
 }: {
   path: string[];
   items: ClassEntry[];
@@ -141,54 +153,104 @@ export function ClassEntryList({
   addLabel: string;
   /** Custom add (e.g. paying a cost first). Defaults to adding an empty entry. */
   onAdd?: () => void;
+  cards?: boolean;
 }) {
   const { set } = useSheetActions();
-  return (
-    <div className="stack">
-      {items.length === 0 && <p className="hint">Nada ainda.</p>}
-      {items.map((it, i) => {
-        const p = [...path, String(i)];
-        const label = it.nome || `${nomeLabel} ${i + 1}`;
-        return (
-          <div key={it.id || i} className={`entry ${it.usada ? 'is-off' : ''}`}>
-            <TextField
-              path={[...p, 'nome']}
-              srLabel={`${nomeLabel} ${i + 1}`}
-              placeholder={nomeLabel}
-            />
-            {valorLabel && (
-              <NumberField
-                path={[...p, 'valor']}
-                srLabel={`${valorLabel}: ${label}`}
-                placeholder={valorLabel}
-                inputClassName="input-sm"
+  const listRef = useRef<HTMLDivElement>(null);
+  useFlipChildren(listRef);
+  const add = () => (onAdd ? onAdd() : set(path, [...items, emptyClassEntry()]));
+  const remove = (i: number) =>
+    set(
+      path,
+      items.filter((_, j) => j !== i),
+    );
+
+  if (cards) {
+    return (
+      <div ref={listRef} className="cls-cards">
+        {items.map((it, i) => {
+          const p = [...path, String(i)];
+          const label = it.nome || `${nomeLabel} ${i + 1}`;
+          return (
+            <div key={it.id || i} className={`cls-card ${it.usada ? 'is-used' : ''}`}>
+              <span className="cls-card-roman" aria-hidden="true">
+                {ROMAN[it.valor ?? 0] ?? it.valor}
+              </span>
+              <span className="cls-card-state">{it.usada ? 'usada' : 'pronta'}</span>
+              <TextField
+                path={[...p, 'nome']}
+                srLabel={`${nomeLabel} ${i + 1}`}
+                placeholder={nomeLabel}
+                className="cls-card-name"
               />
-            )}
-            <TextField path={[...p, 'nota']} srLabel={`Nota: ${label}`} placeholder="Nota" />
-            {usadaLabel && <CheckboxField path={[...p, 'usada']} label={usadaLabel} />}
-            <button
-              type="button"
-              className="btn-ghost danger"
-              aria-label={`Remover ${label}`}
-              onClick={() =>
-                set(
-                  path,
-                  items.filter((_, j) => j !== i),
-                )
-              }
-            >
-              ✕
-            </button>
-          </div>
-        );
-      })}
-      <button
-        type="button"
-        className="btn-ghost add-btn"
-        onClick={() => (onAdd ? onAdd() : set(path, [...items, emptyClassEntry()]))}
-      >
-        + {addLabel}
-      </button>
+              <div className="cls-card-foot">
+                {valorLabel && (
+                  <NumberField
+                    path={[...p, 'valor']}
+                    srLabel={`${valorLabel}: ${label}`}
+                    placeholder={valorLabel}
+                    inputClassName="input-xs"
+                  />
+                )}
+                {usadaLabel && <CheckboxField path={[...p, 'usada']} label={usadaLabel} />}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon="trash"
+                  aria-label={`Remover ${label}`}
+                  onClick={() => remove(i)}
+                />
+              </div>
+            </div>
+          );
+        })}
+        <button type="button" className="cls-card-add" onClick={add}>
+          + {addLabel}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="cls-entries">
+      {items.length === 0 && <Note tone="pencil">nada ainda</Note>}
+      <div ref={listRef} className="cls-entry-list">
+        {items.map((it, i) => {
+          const p = [...path, String(i)];
+          const label = it.nome || `${nomeLabel} ${i + 1}`;
+          return (
+            <div key={it.id || i} className={`cls-entry ${it.usada ? 'is-off' : ''}`}>
+              <TextField
+                path={[...p, 'nome']}
+                srLabel={`${nomeLabel} ${i + 1}`}
+                placeholder={nomeLabel}
+              />
+              {valorLabel && (
+                <NumberField
+                  path={[...p, 'valor']}
+                  srLabel={`${valorLabel}: ${label}`}
+                  placeholder={valorLabel}
+                  inputClassName="input-sm"
+                />
+              )}
+              <TextField path={[...p, 'nota']} srLabel={`Nota: ${label}`} placeholder="Nota" />
+              {usadaLabel && <CheckboxField path={[...p, 'usada']} label={usadaLabel} />}
+              <Button
+                variant="ghost"
+                size="sm"
+                icon="trash"
+                aria-label={`Remover ${label}`}
+                onClick={() => remove(i)}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <div>
+        <Button variant="secondary" size="sm" icon="plus" onClick={add}>
+          {addLabel}
+        </Button>
+      </div>
     </div>
   );
 }

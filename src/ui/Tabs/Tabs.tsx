@@ -61,12 +61,13 @@ export function Tabs({
           );
         })}
       </div>
+      {/* No aria-labelledby on purpose: a panel named "Classe" would also match searches for
+          the "Classe" field inside it. The tabs point here with aria-controls. */}
       {children != null && (
         <div
           key={value}
           role="tabpanel"
           id={`${base}-panel`}
-          aria-labelledby={`${base}-tab-${value}`}
           className="vg-tabpanel"
           data-from={prev.dir}
         >

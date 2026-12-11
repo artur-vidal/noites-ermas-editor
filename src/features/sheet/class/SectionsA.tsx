@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button, Icon, Note, Tip } from '../../../ui';
 import { classDef, PLUMA_EFFECTS } from '../../../rules/classes';
 import { parseTier } from '../../../rules/persona';
 import { useDerived, useSheetActions, useSheet } from '../context';
@@ -148,84 +149,105 @@ export function CartasMagiaSection() {
   }
 
   return (
-    <section className="card">
-      <div>
-        <h2 className="card-title">Cartas de Magia</h2>
-        <p className="hint">
-          Fora de combate: gaste PM = 2 × Grau de uma magia do deck para criar uma carta de uso
-          único que qualquer Usuário pode usar. PM da Persona Inicial: <strong>{pm}</strong>.
-        </p>
+    <section className="card cls-cartas" aria-labelledby="cartas-title">
+      <div className="cls-section-head">
+        <h2 id="cartas-title" className="card-title cls-title-tip">
+          Cartas de Magia
+          <Tip label="Ajuda: como criar cartas">
+            Fora de combate: gaste PM = 2 × Grau de uma magia do deck para criar uma carta de uso
+            único que qualquer Usuário pode usar.
+          </Tip>
+        </h2>
+        <span className="data sheet-muted">
+          PM da Persona Inicial <b className="cls-pm">{pm}</b>
+        </span>
       </div>
       {msg && (
-        <p className="form-notice" role="status">
-          {msg}
+        <p className="cls-msg" role="status">
+          <Note tone="glow" write key={msg}>
+            {msg}
+          </Note>
         </p>
       )}
-      <div className="buff-add-row">
-        <div style={{ flex: '1 1 200px' }}>
-          <label className="label" htmlFor="carta-magia">
-            Magia do deck
-          </label>
-          <select
-            id="carta-magia"
-            className="input"
-            value={spell}
-            onChange={(e) => setSpell(e.target.value)}
-          >
-            <option value="">—</option>
-            {deck.map((m, i) => (
-              <option key={i} value={m.nome}>
-                {m.nome} {m.grau ? `(Grau ${m.grau})` : ''}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button type="button" className="btn" disabled={!spell} onClick={createCard}>
-          Criar carta
-        </button>
-      </div>
       <ClassEntryList
         path={['ficha', 'classe', 'cartasMagia']}
         items={cards}
         nomeLabel="Magia"
         valorLabel="Grau"
         usadaLabel="Usada"
-        addLabel="Adicionar carta manualmente"
+        addLabel="carta à mão"
+        cards
       />
-      <hr className="sep" />
-      <h3 className="sub">PM → pontos sociais</h3>
-      <div className="buff-add-row">
-        <div style={{ flex: '0 1 90px' }}>
-          <label className="label" htmlFor="pm-conv">
-            PM
+      <div className="cls-form">
+        <div className="vg-field cls-form-grow">
+          <label className="vg-field-label" htmlFor="carta-magia">
+            Magia do deck
           </label>
-          <input
-            id="pm-conv"
-            className="input num"
-            value={convert}
-            onChange={(e) => setConvert(e.target.value)}
-          />
+          <div className="vg-select">
+            <select
+              id="carta-magia"
+              className="vg-input"
+              value={spell}
+              onChange={(e) => setSpell(e.target.value)}
+            >
+              <option value="">—</option>
+              {deck.map((m, i) => (
+                <option key={i} value={m.nome}>
+                  {m.nome} {m.grau ? `(Grau ${m.grau})` : ''}
+                </option>
+              ))}
+            </select>
+            <Icon name="chevron-right" size={16} className="vg-select-caret" />
+          </div>
         </div>
-        <div style={{ flex: '1 1 160px' }}>
-          <label className="label" htmlFor="pm-skill">
-            Habilidade
-          </label>
-          <select
-            id="pm-skill"
-            className="input"
-            value={skill}
-            onChange={(e) => setSkill(e.target.value)}
-          >
-            {SOCIAL_SKILLS.map((s) => (
-              <option key={s.key} value={s.key}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+        <Button icon="plus" disabled={!spell} onClick={createCard}>
+          Criar carta
+        </Button>
+      </div>
+
+      <div className="cls-subsection">
+        <h3 className="heading sheet-h cls-title-tip">
+          PM em pontos sociais
+          <Tip label="Ajuda: converter PM">
+            Cada PM da Persona Inicial vira 1 ponto na habilidade social escolhida.
+          </Tip>
+        </h3>
+        <div className="cls-form">
+          <div className="vg-field">
+            <label className="vg-field-label" htmlFor="pm-conv">
+              PM
+            </label>
+            <input
+              id="pm-conv"
+              className="vg-input vg-input-num"
+              value={convert}
+              onChange={(e) => setConvert(e.target.value)}
+            />
+          </div>
+          <div className="vg-field cls-form-grow">
+            <label className="vg-field-label" htmlFor="pm-skill">
+              Habilidade
+            </label>
+            <div className="vg-select">
+              <select
+                id="pm-skill"
+                className="vg-input"
+                value={skill}
+                onChange={(e) => setSkill(e.target.value)}
+              >
+                {SOCIAL_SKILLS.map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+              <Icon name="chevron-right" size={16} className="vg-select-caret" />
+            </div>
+          </div>
+          <Button variant="secondary" onClick={convertPm}>
+            Converter
+          </Button>
         </div>
-        <button type="button" className="btn" onClick={convertPm}>
-          Converter
-        </button>
       </div>
     </section>
   );

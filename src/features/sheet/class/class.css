@@ -117,3 +117,324 @@ tr.is-locked {
 .chip-res.on {
   outline: 2px solid var(--accent);
 }
+
+/* ======================================================================
+   Redesign (Phase 3): Classe tab.
+   ====================================================================== */
+.cls-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-7);
+  align-items: flex-start;
+}
+.cls-main {
+  flex: 3 1 540px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.cls-side {
+  flex: 2 1 320px;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  padding: 28px;
+  border: 1px solid var(--rule);
+  background: var(--paper-sunken);
+}
+.cls-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+.cls-eyebrow {
+  margin: 0 0 8px;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.cls-name {
+  margin: 0;
+}
+.cls-facts {
+  display: flex;
+  margin: 0;
+}
+.cls-fact {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  padding: 0 18px;
+  border-left: 1.5px solid var(--rule);
+}
+.cls-fact:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.cls-fact dt {
+  font: 500 11px var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.cls-fact dd {
+  margin: 0;
+  font: 400 32px/1 var(--font-serif);
+  color: var(--glow-ink);
+}
+
+/* Each class section flows on the sheet, separated by a rule (no boxes inside the box). */
+.sheet-tab .cls-main .cls-section > .card,
+.sheet-tab .cls-main .cls-section > section {
+  padding: 32px 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: none;
+  box-shadow: none;
+}
+.cls-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.cls-title-tip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cls-pm {
+  margin-left: 6px;
+  font: 600 22px var(--font-mono);
+  color: var(--ink);
+}
+.cls-msg {
+  margin: 0;
+}
+.cls-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.cls-form-grow {
+  flex: 1 1 240px;
+}
+.cls-form .vg-input-num {
+  width: 72px;
+  height: 40px;
+}
+.cls-subsection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+/* Side: uses and powers */
+.cls-block {
+  display: flex;
+  flex-direction: column;
+}
+.cls-block-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 6px;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.cls-uses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cls-use {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+}
+.cls-use-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.cls-use-head h4 {
+  margin: 0;
+  font: italic 500 22px/1.15 var(--font-serif);
+}
+.cls-use-head .vg-note {
+  font-size: 17px;
+}
+.cls-use p {
+  margin: 0;
+}
+.cls-use-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cls-spacer {
+  flex: 1;
+}
+/* One firefly pip per use left; spending one dims it like a light going out. */
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pips i {
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--glow-ink);
+  border-radius: 50%;
+  transition:
+    background-color var(--dur-slow) var(--ease-glow),
+    box-shadow var(--dur-slow) var(--ease-glow),
+    border-color var(--dur-slow) var(--ease-glow);
+}
+.pips i.is-on {
+  border-color: var(--glow);
+  background: var(--glow);
+  box-shadow: 0 0 8px var(--glow-halo);
+}
+.cls-powers {
+  margin: 0;
+}
+.cls-power {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+.cls-power dt {
+  font: italic 500 20px/1.2 var(--font-serif);
+}
+.cls-power dd {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* Entry lists */
+.cls-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cls-entry-list {
+  display: flex;
+  flex-direction: column;
+}
+.cls-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+}
+.cls-entry > .sheet-field:first-child,
+.cls-entry > .sheet-field:nth-child(3) {
+  flex: 1 1 160px;
+}
+.cls-entry.is-off {
+  opacity: 0.55;
+}
+
+/* Cartas de Magia: small playing cards */
+.cls-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.cls-card {
+  position: relative;
+  width: 148px;
+  min-height: 190px;
+  box-sizing: border-box;
+  padding: 14px 12px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1.5px solid var(--glow-ink);
+  border-radius: 8px;
+  background: radial-gradient(120% 80% at 50% 0%, var(--glow-soft), var(--paper-raised) 70%);
+  box-shadow: var(--shadow-paper);
+  transition:
+    border-color var(--dur-slow) var(--ease-glow),
+    background-color var(--dur-slow) var(--ease-glow);
+}
+.cls-card-roman {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font: 400 30px var(--font-serif);
+  color: var(--glow-ink);
+}
+.cls-card-state {
+  font: 600 12px var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--glow-ink);
+}
+.cls-card-name .vg-input {
+  height: auto;
+  padding: 0 0 4px;
+  border-bottom-color: transparent;
+  font: italic 500 22px/1.05 var(--font-serif);
+}
+.cls-card-name .vg-input:focus-visible {
+  border-bottom-color: var(--glow-ink);
+}
+.cls-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.cls-card.is-used {
+  border-color: var(--rule-strong);
+  border-style: dashed;
+  background: var(--paper-sunken);
+  box-shadow: none;
+}
+.cls-card.is-used .cls-card-name .vg-input {
+  color: var(--pencil);
+  text-decoration: line-through;
+}
+.cls-card.is-used .cls-card-state,
+.cls-card.is-used .cls-card-roman {
+  color: var(--pencil);
+}
+.cls-card-add {
+  width: 148px;
+  min-height: 190px;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pencil);
+  font: 400 18px var(--font-hand);
+  cursor: pointer;
+  transition:
+    color var(--dur-fast),
+    border-color var(--dur-fast);
+}
+.cls-card-add:hover {
+  color: var(--ink);
+  border-color: var(--glow-ink);
+}
