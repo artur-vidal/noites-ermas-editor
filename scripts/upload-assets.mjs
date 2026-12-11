@@ -4,6 +4,8 @@
  *
  *   npm run assets:upload            → local Supabase (npm run db:start)
  *   npm run assets:upload -- --remote → the linked production project (asks for confirmation)
+ *   …-- --remote --yes                → production without the prompt (when the user agreed)
+ *   …-- --only=equipment              → just one folder (elements, socials or equipment)
  *
  * Element icons: private/Elements/*.png (or private/Elements.zip) → game-assets/elements/<key>.png
  * Social skill icons: private/Socials/*.png → game-assets/socials/<key>.png
@@ -60,6 +62,8 @@ const EQUIPMENT_FILES = existsSync(EQUIPMENT_DIR)
   : {};
 
 const remote = process.argv.includes('--remote');
+const yes = process.argv.includes('--yes');
+const only = process.argv.find((a) => a.startsWith('--only='))?.slice('--only='.length);
 const SETS = [
   { name: 'element', src: join('private', 'Elements'), folder: 'elements', files: ELEMENT_FILES },
   { name: 'social skill', src: join('private', 'Socials'), folder: 'socials', files: SOCIAL_FILES },
@@ -71,6 +75,7 @@ rmSync(uploadRoot, { recursive: true, force: true });
 let staged = 0;
 const folders = [];
 for (const set of SETS) {
+  if (only && set.folder !== only) continue;
   if (!existsSync(set.src)) {
     console.warn(`skip ${set.name} icons: missing ${set.src}/`);
     continue;
@@ -108,5 +113,6 @@ for (const folder of folders) {
     '--experimental',
   ];
   if (remote) args.push('--remote');
+  if (remote && yes) args.push('--yes');
   execFileSync('npx', args, { stdio: 'inherit', shell: process.platform === 'win32' });
 }
