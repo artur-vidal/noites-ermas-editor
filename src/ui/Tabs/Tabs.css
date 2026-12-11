@@ -7,7 +7,8 @@
   scrollbar-width: thin;
 }
 .vg-tabs + .vg-card,
-.vg-tabs + .vg-tabpanel > .vg-card:first-child {
+.vg-tabs + .vg-tabpanel > .vg-card:first-child,
+.vg-tabs + .vg-tabpanel > :first-child > .vg-card:first-child {
   margin-top: -1px;
 }
 .vg-tab {

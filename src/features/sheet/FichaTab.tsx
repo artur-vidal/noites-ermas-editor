@@ -19,10 +19,9 @@ export function FichaTab() {
 
   return (
     <>
-      <LevelUpNotice d={d} seen={sheet.ficha.nivelVisto} />
-      <RuleWarnings warnings={d.warnings} />
-
       <Card className={d.inDeathsDoor ? 'sheet-danger' : undefined}>
+        <LevelUpNotice d={d} seen={sheet.ficha.nivelVisto} />
+        <RuleWarnings warnings={d.warnings} />
         <div className="ficha-top">
           <Vitals d={d} />
           <Equipment />

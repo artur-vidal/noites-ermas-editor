@@ -180,20 +180,22 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
           />
         </div>
       </header>
-      <Tabs
-        items={tabs}
-        value={tab}
-        onChange={(t) => navigate(`/ficha/${id}/${t}`)}
-        label="Seções da ficha"
-      >
-        <div className="sheet-tab">
-          {tab === 'ficha' && <FichaTab />}
-          {tab === 'combate' && <CombateTab />}
-          {tab === 'classe' && <ClasseTab />}
-          {tab === 'informacoes' && <InformacoesTab />}
-          {tab === 'persona' && <PersonaTab characterId={id} />}
-        </div>
-      </Tabs>
+      <div className="sheet-tabs-wrap">
+        <Tabs
+          items={tabs}
+          value={tab}
+          onChange={(t) => navigate(`/ficha/${id}/${t}`)}
+          label="Seções da ficha"
+        >
+          <div className="sheet-tab">
+            {tab === 'ficha' && <FichaTab />}
+            {tab === 'combate' && <CombateTab />}
+            {tab === 'classe' && <ClasseTab />}
+            {tab === 'informacoes' && <InformacoesTab />}
+            {tab === 'persona' && <PersonaTab characterId={id} />}
+          </div>
+        </Tabs>
+      </div>
       {isGm && (
         <Card tone="sunken" eyebrow="Só o mestre vê">
           <GmNotes characterId={id} />
