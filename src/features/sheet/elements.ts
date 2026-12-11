@@ -1,4 +1,5 @@
 import { env } from '../../lib/env';
+import type { SocialSkill } from './schema';
 
 /**
  * Element icons live in the public `game-assets` Supabase bucket (uploaded from private/ with
@@ -60,6 +61,15 @@ export const RESISTANCE_ICONS: Record<string, ElementIconKey> = {
 };
 
 export function elementIconUrl(key: ElementIconKey): string | null {
+  return gameAssetUrl(`elements/${key}.png`);
+}
+
+/** Social skill badges, uploaded the same way (`game-assets/socials/<skill>.png`). */
+export function socialIconUrl(key: SocialSkill): string | null {
+  return gameAssetUrl(`socials/${key}.png`);
+}
+
+function gameAssetUrl(path: string): string | null {
   if (!env.supabaseUrl) return null;
-  return `${env.supabaseUrl}/storage/v1/object/public/game-assets/elements/${key}.png`;
+  return `${env.supabaseUrl}/storage/v1/object/public/game-assets/${path}`;
 }

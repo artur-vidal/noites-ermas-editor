@@ -222,3 +222,15 @@ a:hover {
   margin: 0;
   padding-left: 18px;
 }
+
+.vg-icon {
+  flex: none;
+  vertical-align: -0.2em;
+}
+
+/* Theme "lamp" (src/ui/motion/viewTransition.ts): JS clips the new theme in a growing circle. */
+html.vt-lamp::view-transition-old(root),
+html.vt-lamp::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}

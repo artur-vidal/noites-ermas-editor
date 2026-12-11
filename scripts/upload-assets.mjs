@@ -6,6 +6,7 @@
  *   npm run assets:upload -- --remote → the linked production project (asks for confirmation)
  *
  * Element icons: private/Elements/*.png (or private/Elements.zip) → game-assets/elements/<key>.png
+ * Social skill icons: private/Socials/*.png → game-assets/socials/<key>.png
  */
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -31,37 +32,63 @@ const ELEMENT_FILES = {
   'Intel.png': 'intel',
 };
 
-const remote = process.argv.includes('--remote');
-const src = join('private', 'Elements');
-const staging = join('private', 'tmp', 'upload', 'elements');
+// Source file name → social skill key (src/features/sheet/schema.ts SOCIAL_SKILLS).
+const SOCIAL_FILES = {
+  'Knowledge.png': 'conhecimento',
+  'Discipline.png': 'disciplina',
+  'Kindness.png': 'empatia',
+  'Charm.png': 'charme',
+  'Expression.png': 'expressao',
+  'Guts.png': 'coragem',
+};
 
-if (!existsSync(src)) {
-  console.error(`Missing ${src}/ — extract private/Elements.zip there first.`);
+const remote = process.argv.includes('--remote');
+const SETS = [
+  { name: 'element', src: join('private', 'Elements'), folder: 'elements', files: ELEMENT_FILES },
+  { name: 'social skill', src: join('private', 'Socials'), folder: 'socials', files: SOCIAL_FILES },
+];
+const uploadRoot = join('private', 'tmp', 'upload');
+
+rmSync(uploadRoot, { recursive: true, force: true });
+let staged = 0;
+const folders = [];
+for (const set of SETS) {
+  if (!existsSync(set.src)) {
+    console.warn(`skip ${set.name} icons: missing ${set.src}/`);
+    continue;
+  }
+  const staging = join(uploadRoot, set.folder);
+  mkdirSync(staging, { recursive: true });
+  folders.push(staging);
+  const available = new Set(readdirSync(set.src));
+  for (const [file, key] of Object.entries(set.files)) {
+    if (!available.has(file)) {
+      console.warn(`skip ${set.src}/${file} (not found)`);
+      continue;
+    }
+    copyFileSync(join(set.src, file), join(staging, `${key}.png`));
+    staged++;
+  }
+}
+if (!staged) {
+  console.error('Nothing to upload. Put the icons in private/Elements/ and private/Socials/.');
   process.exit(1);
 }
 
-rmSync(join('private', 'tmp', 'upload'), { recursive: true, force: true });
-mkdirSync(staging, { recursive: true });
-const available = new Set(readdirSync(src));
-for (const [file, key] of Object.entries(ELEMENT_FILES)) {
-  if (!available.has(file)) {
-    console.warn(`skip ${file} (not found)`);
-    continue;
-  }
-  copyFileSync(join(src, file), join(staging, `${key}.png`));
+console.log(`Uploading ${staged} icons to ${remote ? 'PRODUCTION' : 'local'} storage…`);
+for (const folder of folders) {
+  // `cp -r <dir>` keeps the folder name: …/upload/elements → game-assets/elements/.
+  const args = [
+    'supabase',
+    'storage',
+    'cp',
+    '-r',
+    folder,
+    'ss:///game-assets/',
+    '--cache-control',
+    'max-age=604800',
+    '--experimental',
+  ];
+  if (remote) args.push('--remote');
+  execFileSync('npx', args, { stdio: 'inherit', shell: process.platform === 'win32' });
 }
-
-const args = [
-  'supabase',
-  'storage',
-  'cp',
-  '-r',
-  staging,
-  'ss:///game-assets/',
-  '--cache-control',
-  'max-age=604800',
-  '--experimental',
-];
-if (remote) args.push('--remote');
-console.log(`Uploading element icons to ${remote ? 'PRODUCTION' : 'local'} storage…`);
-execFileSync('npx', args, { stdio: 'inherit', shell: process.platform === 'win32' });
