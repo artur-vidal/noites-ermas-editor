@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import { lazyPage } from './recovery';
 import { Route, Routes } from 'react-router';
 import { GameListsProvider } from '../features/campaign/GameListsProvider';
 import { MediaProvider } from '../features/media/MediaProvider';
@@ -17,53 +18,55 @@ import { Shell } from './Shell';
 import { ConfirmProvider, ToastProvider } from '../ui';
 
 // Pages outside the sheet load on demand, so players don't download the GM's screens.
-const ConfidantsPage = lazy(() =>
+const ConfidantsPage = lazyPage(() =>
   import('../features/gm/ConfidantsPage').then((m) => ({ default: m.ConfidantsPage })),
 );
-const ActionsPage = lazy(() =>
+const ActionsPage = lazyPage(() =>
   import('../features/gm/ActionsPage').then((m) => ({ default: m.ActionsPage })),
 );
-const MediaPage = lazy(() =>
+const MediaPage = lazyPage(() =>
   import('../features/media/MediaPage').then((m) => ({ default: m.MediaPage })),
 );
-const CombatPage = lazy(() =>
+const CombatPage = lazyPage(() =>
   import('../features/combat/CombatPage').then((m) => ({ default: m.CombatPage })),
 );
-const CompendiumPage = lazy(() =>
+const CompendiumPage = lazyPage(() =>
   import('../features/compendium/CompendiumPage').then((m) => ({ default: m.CompendiumPage })),
 );
-const CalendarPage = lazy(() =>
+const CalendarPage = lazyPage(() =>
   import('../features/calendar/CalendarPage').then((m) => ({ default: m.CalendarPage })),
 );
-const CodexPage = lazy(() =>
+const CodexPage = lazyPage(() =>
   import('../features/codex/CodexPage').then((m) => ({ default: m.CodexPage })),
 );
-const HandoutsPage = lazy(() =>
+const HandoutsPage = lazyPage(() =>
   import('../features/handouts/HandoutsPage').then((m) => ({ default: m.HandoutsPage })),
 );
-const BackupPage = lazy(() =>
+const BackupPage = lazyPage(() =>
   import('../features/gm/BackupPage').then((m) => ({ default: m.BackupPage })),
 );
-const HistoryPage = lazy(() =>
+const HistoryPage = lazyPage(() =>
   import('../features/gm/HistoryPage').then((m) => ({ default: m.HistoryPage })),
 );
-const ListsPage = lazy(() =>
+const ListsPage = lazyPage(() =>
   import('../features/gm/ListsPage').then((m) => ({ default: m.ListsPage })),
 );
-const PlayersPage = lazy(() =>
+const PlayersPage = lazyPage(() =>
   import('../features/gm/PlayersPage').then((m) => ({ default: m.PlayersPage })),
 );
 // Component gallery + motion lab: dev server and the redesign preview build only (VITE_DEV_UI=1).
 const DevUiPage =
   import.meta.env.DEV || import.meta.env.VITE_DEV_UI === '1'
-    ? lazy(() => import('../dev/DevUiPage').then((m) => ({ default: m.DevUiPage })))
+    ? lazyPage(() => import('../dev/DevUiPage').then((m) => ({ default: m.DevUiPage })))
     : null;
-const ClassDescriptionPage = lazy(() =>
+const ClassDescriptionPage = lazyPage(() =>
   import('../features/campaign/ClassDescriptionPage').then((m) => ({
     default: m.ClassDescriptionPage,
   })),
 );
-const AccountPage = lazy(() => import('./AccountPage').then((m) => ({ default: m.AccountPage })));
+const AccountPage = lazyPage(() =>
+  import('./AccountPage').then((m) => ({ default: m.AccountPage })),
+);
 
 export function App() {
   return (

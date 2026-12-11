@@ -1,4 +1,12 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+} from 'react';
 import { Link } from 'react-router';
 import { cx } from '../cx';
 import { Icon, type IconName } from '../Icon';
@@ -49,27 +57,49 @@ export function Sidebar({
     (it): it is SidebarLink => 'id' in it && !!it.active,
   )?.id;
 
-  useLayoutEffect(() => {
-    const el = activeId
-      ? asideRef.current?.querySelector<HTMLElement>(`[data-ribbon="${CSS.escape(activeId)}"]`)
-      : null;
-    if (!el) {
-      setLit(null);
-      return;
-    }
-    // offsetTop is relative to the aside (position: relative); the first placement doesn't slide.
-    setLit((p) => ({ y: el.offsetTop, h: el.offsetHeight, ready: p != null }));
-    // When the bookmarks scroll (short screens), keep the lit one in view.
-    const aside = asideRef.current;
-    if (aside && aside.scrollHeight > aside.clientHeight) {
-      const top = el.offsetTop;
-      const bottom = top + el.offsetHeight;
-      if (top < aside.scrollTop) aside.scrollTop = top - 16;
-      else if (bottom > aside.scrollTop + aside.clientHeight) {
-        aside.scrollTop = bottom - aside.clientHeight + 16;
+  const measure = useCallback(
+    (follow: boolean) => {
+      const el = activeId
+        ? asideRef.current?.querySelector<HTMLElement>(`[data-ribbon="${CSS.escape(activeId)}"]`)
+        : null;
+      if (!el) {
+        setLit(null);
+        return;
       }
-    }
-  }, [activeId, collapsed, items, footer]);
+      // offsetTop is relative to the aside (position: relative); the first placement doesn't slide.
+      const y = el.offsetTop;
+      const h = el.offsetHeight;
+      setLit((p) => (p && p.y === y && p.h === h ? p : { y, h, ready: p != null }));
+      // When the bookmarks scroll (short screens), keep the lit one in view.
+      const aside = asideRef.current;
+      if (follow && aside && aside.scrollHeight > aside.clientHeight) {
+        const bottom = y + h;
+        if (y < aside.scrollTop) aside.scrollTop = y - 16;
+        else if (bottom > aside.scrollTop + aside.clientHeight) {
+          aside.scrollTop = bottom - aside.clientHeight + 16;
+        }
+      }
+    },
+    [activeId],
+  );
+
+  useLayoutEffect(() => {
+    measure(true);
+  }, [measure, collapsed, items, footer]);
+
+  // Things above the bookmarks change height on their own (the calendar badge arriving, the
+  // fonts loading, the window resizing): follow them so the lit ribbon stays on its bookmark.
+  useEffect(() => {
+    const aside = asideRef.current;
+    if (!aside) return;
+    const again = () => measure(false);
+    void document.fonts?.ready.then(again);
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(again);
+    for (const child of Array.from(aside.children)) observer.observe(child);
+    observer.observe(aside);
+    return () => observer.disconnect();
+  }, [measure]);
 
   const ribbon = (it: SidebarLink) => {
     const content = (

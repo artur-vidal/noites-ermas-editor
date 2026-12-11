@@ -15,6 +15,7 @@ import {
   type SidebarLink,
 } from '../ui';
 import { OfflineBanner } from './OfflineBanner';
+import { ScreenErrorBoundary } from './ScreenErrorBoundary';
 import './shell.css';
 
 const COLLAPSED_KEY = 'vg-sidebar-collapsed';
@@ -140,9 +141,11 @@ export function Shell() {
         <main className="shell-main">
           {/* Each page fades and rises in; the sheet's tabs don't count as a new page. */}
           <div key={pageKey(pathname)} className="shell-route">
-            <Suspense fallback={<PageSkeleton />}>
-              <Outlet />
-            </Suspense>
+            <ScreenErrorBoundary resetKey={pathname}>
+              <Suspense fallback={<PageSkeleton />}>
+                <Outlet />
+              </Suspense>
+            </ScreenErrorBoundary>
           </div>
         </main>
       </div>
