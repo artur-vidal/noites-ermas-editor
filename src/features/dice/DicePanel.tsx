@@ -1,23 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '../../app/auth/context';
 import {
-  addToTray,
   critLimit,
-  diceCount,
   fakeFace,
   formatTerms,
   parseExpression,
   riskTerms,
   sidesOf,
-  TRAY_SIDES,
   type DiceTerm,
 } from '../../rules/dice';
 import { shiftDie } from '../../rules/statuses';
 import { COMBAT_ATTRS, SOCIAL_SKILLS } from '../sheet/schema';
 import { TIER_LABELS, withModifier } from '../sheet/derived';
 import { useDice, type DiceCharacter } from './diceContext';
-import { DieFace, DieShape } from './DieFace';
-import { OutcomeBadge, RollCard, RollDice } from './RollCard';
+import { DieFace } from './DieFace';
+import { RollCard } from './RollCard';
 import { Button, Field, Input, Meter, Tip, useConfirm } from '../../ui';
 
 export function DicePanel() {
@@ -63,9 +60,9 @@ export function DicePanel() {
           />
         </header>
 
-        <RollStage />
+        <RollError />
 
-        {character ? <CharacterRolls c={character} custom={<TrayRolls />} /> : <TrayRolls />}
+        {character ? <CharacterRolls c={character} custom={<CustomRoll />} /> : <CustomRoll />}
 
         <label className="dice-secret">
           <input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} />
@@ -94,6 +91,7 @@ export function DicePanel() {
               </button>
             )}
           </div>
+          <PendingRoll />
           {rolls.length === 0 ? (
             <p className="hint">Nenhuma rolagem ainda.</p>
           ) : (
@@ -109,8 +107,8 @@ export function DicePanel() {
   );
 }
 
-/** The latest roll by this user, big: tumbling while the server rolls, then the result. */
-function RollStage() {
+/** While the server rolls: tumbling dice on top of the table's log. */
+function PendingRoll() {
   const { stage } = useDice();
   const [, setTick] = useState(0);
   const pending = stage.pending;
@@ -121,49 +119,35 @@ function RollStage() {
     return () => clearInterval(t);
   }, [pending]);
 
-  if (pending) {
-    const faces = pending.flatMap((t) => Array.from({ length: t.n }, () => t)).slice(0, 24);
-    return (
-      <div className="roll-stage is-rolling" aria-live="polite" aria-busy>
-        <div className="roll-dice">
-          {faces.map((t, i) => (
-            <DieFace
-              key={i}
-              sides={t.sides}
-              value={fakeFace(t.sides)}
-              negative={t.sign < 0}
-              tag={t.tag}
-              tumbling
-              size="lg"
-            />
-          ))}
-        </div>
-        <span className="roll-stage-total">…</span>
-      </div>
-    );
-  }
-  if (stage.error) {
-    return (
-      <div className="roll-stage">
-        <p className="form-error">{stage.error}</p>
-      </div>
-    );
-  }
-  if (!stage.row) return null;
-  const row = stage.row;
+  if (!pending) return null;
+  const faces = pending.flatMap((t) => Array.from({ length: t.n }, () => t)).slice(0, 24);
   return (
-    <div className="roll-stage" aria-live="polite">
-      <div className="roll-stage-main">
-        <RollDice row={row} size="lg" />
-        <span className="roll-stage-total" data-testid="roll-total">
-          {row.total}
-        </span>
+    <div className="roll-pending" aria-live="polite" aria-busy>
+      <div className="roll-dice">
+        {faces.map((t, i) => (
+          <DieFace
+            key={i}
+            sides={t.sides}
+            value={fakeFace(t.sides)}
+            negative={t.sign < 0}
+            tag={t.tag}
+            tumbling
+          />
+        ))}
       </div>
-      <div className="roll-stage-foot">
-        <span className="hint">{row.label}</span>
-        <OutcomeBadge row={row} />
-      </div>
+      <span className="roll-pending-total">…</span>
     </div>
+  );
+}
+
+/** A roll the server refused. */
+function RollError() {
+  const { stage } = useDice();
+  if (!stage.error || stage.pending) return null;
+  return (
+    <p className="form-error" role="alert">
+      {stage.error}
+    </p>
   );
 }
 
@@ -359,117 +343,122 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
         />
       </div>
 
-      <section className="dice-section">
-        <h3 className="eyebrow dice-eyebrow">Acerto crítico</h3>
-        <div className="dice-options">
-          <Stepper
-            label="Margem de Crítico"
-            value={margin}
-            min={-2}
-            max={8}
-            onChange={setMargin}
-            format={signed}
-          />
-          <label className="dice-check">
-            <input
-              type="checkbox"
-              checked={freeCrit}
-              onChange={(e) => setFreeCrit(e.target.checked)}
+      <details className="dice-more">
+        <summary>Crítico e teste de habilidade</summary>
+        <section className="dice-section">
+          <h3 className="eyebrow dice-eyebrow">Acerto crítico</h3>
+          <div className="dice-options">
+            <Stepper
+              label="Margem de Crítico"
+              value={margin}
+              min={-2}
+              max={8}
+              onChange={setMargin}
+              format={signed}
             />
-            Sem gastar Carga
-          </label>
-        </div>
-        <button
-          type="button"
-          className="btn dice-wide"
-          disabled={busy || (!freeCrit && luck < 1)}
-          onClick={() =>
-            void roll({
-              kind: 'critico',
-              label: 'Crítico',
-              terms: [{ n: 1, sides: 10, sign: 1 }],
-              luck: freeCrit ? 0 : 1,
-              meta: { limite: limit },
-            })
-          }
-        >
-          Rolar crítico (1d10, confirma com {limit} ou menos)
-        </button>
-        {!freeCrit && luck < 1 && (
-          <p className="hint">Sem Cargas de Sorte para tentar o crítico.</p>
-        )}
-      </section>
+            <label className="dice-check">
+              <input
+                type="checkbox"
+                checked={freeCrit}
+                onChange={(e) => setFreeCrit(e.target.checked)}
+              />
+              Sem gastar Carga
+            </label>
+          </div>
+          <button
+            type="button"
+            className="btn dice-wide"
+            disabled={busy || (!freeCrit && luck < 1)}
+            onClick={() =>
+              void roll({
+                kind: 'critico',
+                label: 'Crítico',
+                terms: [{ n: 1, sides: 10, sign: 1 }],
+                luck: freeCrit ? 0 : 1,
+                meta: { limite: limit },
+              })
+            }
+          >
+            Rolar crítico (1d10, confirma com {limit} ou menos)
+          </button>
+          {!freeCrit && luck < 1 && (
+            <p className="hint">Sem Cargas de Sorte para tentar o crítico.</p>
+          )}
+        </section>
 
-      <section className="dice-section">
-        <h3 className="eyebrow dice-eyebrow">Teste de habilidade</h3>
-        <label className="label">
-          Habilidade
-          <select className="input" value={skill} onChange={(e) => setSkill(e.target.value)}>
-            <optgroup label="Sociais (Grau)">
-              {SOCIAL_SKILLS.map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.label} — Grau {TIER_LABELS[d.social[s.key].tier] ?? d.social[s.key].tier}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Combate">
-              {COMBAT_ATTRS.map((a) => (
-                <option key={a.key} value={a.key}>
-                  {a.label} — {d.attr[a.key].total}
-                </option>
-              ))}
-            </optgroup>
-          </select>
-        </label>
-        <div className="dice-segment" role="radiogroup" aria-label="Arriscar">
-          {([0, 4, 6] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              role="radio"
-              aria-checked={risk === r}
-              onClick={() => setRisk(r)}
-            >
-              {r === 0 ? 'Sem risco' : `Arriscar d${r}`}
-            </button>
-          ))}
-        </div>
-        <div className="dice-options">
-          <Stepper
-            label="Cargas (+1 cada)"
-            value={Math.min(testLuck, luck)}
-            min={0}
-            max={luck}
-            onChange={setTestLuck}
-          />
-          <label className="label dice-dif">
-            Dificuldade
-            <input
-              className="input"
-              inputMode="numeric"
-              placeholder="—"
-              value={difficulty}
-              onChange={(e) => setDifficulty(e.target.value.replace(/[^\d-]/g, ''))}
-            />
+        <section className="dice-section">
+          <h3 className="eyebrow dice-eyebrow">Teste de habilidade</h3>
+          <label className="label">
+            Habilidade
+            <select className="input" value={skill} onChange={(e) => setSkill(e.target.value)}>
+              <optgroup label="Sociais (Grau)">
+                {SOCIAL_SKILLS.map((s) => (
+                  <option key={s.key} value={s.key}>
+                    {s.label} — Grau {TIER_LABELS[d.social[s.key].tier] ?? d.social[s.key].tier}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Combate">
+                {COMBAT_ATTRS.map((a) => (
+                  <option key={a.key} value={a.key}>
+                    {a.label} — {d.attr[a.key].total}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
           </label>
-        </div>
-        <button type="button" className="btn dice-wide" disabled={busy} onClick={() => void test()}>
-          Rolar {skillInfo.label} ({skillInfo.desc}
-          {risk ? ` + d${risk} − d${risk}` : ''}
-          {testLuck ? ` + ${Math.min(testLuck, luck)}` : ''})
-        </button>
-      </section>
+          <div className="dice-segment" role="radiogroup" aria-label="Arriscar">
+            {([0, 4, 6] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                role="radio"
+                aria-checked={risk === r}
+                onClick={() => setRisk(r)}
+              >
+                {r === 0 ? 'Sem risco' : `Arriscar d${r}`}
+              </button>
+            ))}
+          </div>
+          <div className="dice-options">
+            <Stepper
+              label="Cargas (+1 cada)"
+              value={Math.min(testLuck, luck)}
+              min={0}
+              max={luck}
+              onChange={setTestLuck}
+            />
+            <label className="label dice-dif">
+              Dificuldade
+              <input
+                className="input"
+                inputMode="numeric"
+                placeholder="—"
+                value={difficulty}
+                onChange={(e) => setDifficulty(e.target.value.replace(/[^\d-]/g, ''))}
+              />
+            </label>
+          </div>
+          <button
+            type="button"
+            className="btn dice-wide"
+            disabled={busy}
+            onClick={() => void test()}
+          >
+            Rolar {skillInfo.label} ({skillInfo.desc}
+            {risk ? ` + d${risk} − d${risk}` : ''}
+            {testLuck ? ` + ${Math.min(testLuck, luck)}` : ''})
+          </button>
+        </section>
+      </details>
     </div>
   );
 }
 
-function TrayRolls() {
+function CustomRoll() {
   const { roll, stage, character } = useDice();
   const busy = stage.pending !== null;
-  const [tray, setTray] = useState<DiceTerm[]>([]);
-  const [modifier, setModifier] = useState(0);
   const [expr, setExpr] = useState('');
-  const [label, setLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const vars = character
@@ -478,40 +467,33 @@ function TrayRolls() {
 
   async function go() {
     setError(null);
-    let terms = tray;
-    let mod = modifier;
-    if (expr.trim()) {
-      try {
-        ({ terms, modifier: mod } = parseExpression(expr, vars));
-      } catch (e) {
-        setError((e as Error).message);
-        return;
-      }
+    const text = expr.trim();
+    if (!text) {
+      setError('Escreva a rolagem, por exemplo 2d6 + 3.');
+      return;
     }
-    if (diceCount(terms) === 0 && mod === 0) {
-      setError('Escolha pelo menos um dado.');
+    let parsed: { terms: DiceTerm[]; modifier: number };
+    try {
+      parsed = parseExpression(text, vars);
+    } catch (e) {
+      setError((e as Error).message);
       return;
     }
     await roll({
       kind: 'livre',
-      label: label.trim() || (expr.trim() ? expr.trim() : formatTerms(terms, mod)),
-      terms,
-      modifier: mod,
-      meta: expr.trim() ? { expr: expr.trim() } : {},
+      label: text,
+      terms: parsed.terms,
+      modifier: parsed.modifier,
+      meta: { expr: text },
     });
   }
 
-  const shown = expr.trim() ? expr.trim() : formatTerms(tray, modifier);
   return (
-    <section className="dice-section dice-custom" aria-label="Fórmula e bandeja">
+    <section className="dice-section dice-custom" aria-label="Fórmula">
       <div className="dice-custom-row">
         <Field
           label="Rolagem personalizada"
-          hint={
-            character
-              ? 'Escreva como 2d6 + 3 ou FORd10 + 2. Ou monte tocando nos dados abaixo.'
-              : 'Escreva como 2d6 + 3. Ou monte tocando nos dados abaixo.'
-          }
+          hint={character ? 'Escreva como 2d6 + 3 ou 1d12 + AGI.' : 'Escreva como 2d6 + 3 ou 1d20.'}
           className="dice-custom-field"
         >
           <Input
@@ -523,79 +505,15 @@ function TrayRolls() {
             }}
           />
         </Field>
-        <Button icon="dice" disabled={busy} aria-label={`Rolar ${shown}`} onClick={() => void go()}>
+        <Button
+          icon="dice"
+          disabled={busy}
+          aria-label={expr.trim() ? `Rolar ${expr.trim()}` : 'Rolar'}
+          onClick={() => void go()}
+        >
           Rolar
         </Button>
       </div>
-
-      <div className="dice-tray-buttons" aria-label="Adicionar dado">
-        {TRAY_SIDES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className="dice-add"
-            onClick={() => {
-              setExpr('');
-              setTray((t) => addToTray(t, s));
-            }}
-            aria-label={`Adicionar d${s}`}
-          >
-            <DieShape sides={s} />
-            <span>d{s}</span>
-          </button>
-        ))}
-      </div>
-
-      {(tray.length > 0 || modifier !== 0) && (
-        <div className="dice-tray" aria-live="polite">
-          {tray.map((t) => (
-            <span key={t.sides} className="dice-tray-chip">
-              <button
-                type="button"
-                aria-label={`Remover um d${t.sides}`}
-                onClick={() => setTray((x) => addToTray(x, t.sides, -1))}
-              >
-                −
-              </button>
-              <span>
-                {t.n}d{t.sides}
-              </span>
-            </span>
-          ))}
-        </div>
-      )}
-
-      <div className="dice-options">
-        <Stepper
-          label="Modificador"
-          value={modifier}
-          min={-50}
-          max={50}
-          onChange={setModifier}
-          format={signed}
-        />
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setTray([]);
-            setModifier(0);
-            setExpr('');
-            setError(null);
-          }}
-        >
-          Limpar
-        </Button>
-      </div>
-
-      <Field label="Para quê? (opcional)">
-        <Input
-          maxLength={120}
-          placeholder="Ex.: dano de Agi"
-          value={label}
-          onChange={(e) => setLabel(e.target.value)}
-        />
-      </Field>
       {error && <p className="form-error">{error}</p>}
     </section>
   );

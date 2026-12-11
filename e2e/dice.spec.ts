@@ -46,7 +46,9 @@ test('a player rolls from the sheet, spends Luck, and the GM sees it live', asyn
   await ana.getByRole('button', { name: /^Rolar acerto: 3d6/ }).click();
   const panel = ana.getByRole('complementary', { name: 'Dados' });
   await expect(panel).toBeVisible();
-  const total = Number(await panel.getByTestId('roll-total').textContent());
+  const latest = log(ana).locator('.roll-card').first();
+  await expect(latest).toContainText('Acerto');
+  const total = Number(await latest.locator('.roll-total').textContent());
   expect(total).toBeGreaterThanOrEqual(3);
   expect(total).toBeLessThanOrEqual(18);
 
@@ -58,26 +60,29 @@ test('a player rolls from the sheet, spends Luck, and the GM sees it live', asyn
 
   // Spending a Luck Charge after rolling adds 1d6 and takes the charge from the sheet.
   await log(ana).getByRole('button', { name: '+ Carga de Sorte' }).first().click();
-  await expect(panel.locator('.roll-stage .die')).toHaveCount(4);
+  await expect(log(ana).locator('.roll-card').first().locator('.die')).toHaveCount(4);
   await expect(ana.getByLabel('Cargas de Sorte')).toHaveValue('1');
   await expect(log(gm).locator('.roll-card').first().locator('.die')).toHaveCount(4);
 
   // A test with risk: Charme at Grau 0, arriscar d6 → between −5 and +5.
+  await panel.getByText('Crítico e teste de habilidade').click();
   await panel.getByRole('radio', { name: 'Arriscar d6' }).click();
   await panel.getByRole('button', { name: /^Rolar Charme/ }).click();
   await expect(log(gm).getByRole('listitem').first()).toContainText('Teste de Charme');
-  const test = Number(await panel.getByTestId('roll-total').textContent());
+  await expect(log(ana).locator('.roll-card').first()).toContainText('Teste de Charme');
+  const test = Number(
+    await log(ana).locator('.roll-card').first().locator('.roll-total').textContent(),
+  );
   expect(Math.abs(test)).toBeLessThanOrEqual(5);
 });
 
-test('free tray roll and a GM secret roll', async ({ browser }) => {
+test('custom roll and a GM secret roll', async ({ browser }) => {
   const ana = await login(browser, E2E_USERS.player);
   const gm = await login(browser, E2E_USERS.gm);
 
   await gm.getByRole('button', { name: 'Dados', exact: true }).click();
   const panel = gm.getByRole('complementary', { name: 'Dados' });
-  await panel.getByRole('button', { name: 'Adicionar d20' }).click();
-  await panel.getByRole('button', { name: 'Adicionar d20' }).click();
+  await panel.getByLabel('Rolagem personalizada').fill('2d20');
   await panel.getByRole('checkbox', { name: /secreta/ }).check();
   await panel.getByRole('button', { name: 'Rolar 2d20' }).click();
   await expect(log(gm).getByRole('listitem')).toHaveCount(1);

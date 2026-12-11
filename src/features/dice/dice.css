@@ -729,3 +729,56 @@
   width: 18px;
   height: 18px;
 }
+
+/* A roll on its way: tumbling dice on top of the table's log. */
+.roll-pending {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--glow-ink);
+  background: var(--paper);
+}
+.roll-pending .roll-dice {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.roll-pending-total {
+  font: 600 30px var(--font-mono);
+  color: var(--pencil);
+}
+/* The newest roll is the result: lit. */
+.dice-panel .dice-log-list .roll-card:first-child {
+  border-color: var(--glow-ink);
+  box-shadow: 0 0 22px -8px var(--glow-halo);
+}
+
+/* Critical and skill test: one click away, so the table's rolls stay in sight. */
+.dice-more {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+}
+.dice-more > summary {
+  cursor: pointer;
+  font: 400 17px var(--font-hand);
+  color: var(--pencil);
+}
+.dice-more > summary:hover {
+  color: var(--ink);
+}
+.dice-more[open] > summary {
+  margin-bottom: 16px;
+  color: var(--ink);
+}
+.dice-more > .dice-section + .dice-section {
+  margin-top: 22px;
+}
+.dice-panel .dice-log-list {
+  margin: 0;
+  padding: 0;
+}
