@@ -103,7 +103,36 @@ export const listsApi = {
         ).error,
       );
     } else {
-      fail((await client().from('list_items').delete().match({ kind, key, custom: false })).error);
+      // Keep the row: a book class may hold its description there.
+      fail(
+        (
+          await client()
+            .from('list_items')
+            .update({ hidden: false })
+            .match({ kind, key, custom: false })
+        ).error,
+      );
     }
+  },
+  /** Saves a class's long description (custom class: in its row; book class: in a book row). */
+  async saveClassDescription(
+    key: string,
+    custom: boolean,
+    rowId: string | undefined,
+    rowData: Record<string, unknown>,
+    desc: { frase: string; descricao: string; secoes: { titulo: string; texto: string }[] },
+  ) {
+    const data = { ...rowData, ...desc };
+    if (rowId) {
+      fail((await client().from('list_items').update({ data }).eq('id', rowId)).error);
+      return;
+    }
+    fail(
+      (
+        await client()
+          .from('list_items')
+          .upsert({ kind: 'classe', key, custom, data }, { onConflict: 'kind,key' })
+      ).error,
+    );
   },
 };

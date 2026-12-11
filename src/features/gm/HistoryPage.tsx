@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { pathLabel, valueLabel } from './historyLabels';
-import { useConfirm } from '../../ui';
+import { Button, EmptyState, Note, Skeleton, Tip, useConfirm } from '../../ui';
 
 interface LogRow {
   id: number;
@@ -64,9 +64,9 @@ export function HistoryPage() {
     if (!supabase || !id) return;
     const label = pathLabel(row.path);
     const ok = await confirm({
-      title: `Restaurar "${label}"?`,
-      body: `Volta para "${valueLabel(row.old_value)}".`,
-      confirmLabel: 'Restaurar',
+      title: `Desfazer "${label}"?`,
+      body: `Volta para "${valueLabel(row.old_value)}". A volta também fica registrada aqui.`,
+      confirmLabel: 'Desfazer',
     });
     if (!ok) return;
     const { error: err } = await supabase.rpc('patch_character', {
@@ -75,19 +75,25 @@ export function HistoryPage() {
     });
     if (err) setError(err.message);
     else {
-      setNotice(`"${label}" restaurado.`);
+      setNotice(`"${label}" desfeito.`);
       await load();
     }
   }
 
   return (
     <>
-      <header>
-        <h1 className="page-title">Histórico</h1>
-        <p className="hint">
-          {character ? <Link to={`/ficha/${id}/ficha`}>{character}</Link> : 'Ficha'} — mudanças mais
-          recentes primeiro. Edições seguidas do mesmo campo aparecem juntas.
-        </p>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow page-eyebrow">
+            {character ? <Link to={`/ficha/${id}/ficha`}>{character}</Link> : 'Ficha'}
+          </p>
+          <h1 className="page-title history-title">
+            Histórico
+            <Tip label="Ajuda: como ler o histórico">
+              Mudanças mais recentes primeiro. Edições seguidas do mesmo campo aparecem juntas.
+            </Tip>
+          </h1>
+        </div>
       </header>
       {error && (
         <p className="form-error" role="alert">
@@ -95,15 +101,21 @@ export function HistoryPage() {
         </p>
       )}
       {notice && (
-        <p className="form-notice" role="status">
-          {notice}
+        <p className="history-notice" role="status">
+          <Note tone="glow" write key={notice}>
+            {notice}
+          </Note>
         </p>
       )}
       <section className="card">
         {!rows ? (
-          <p className="hint">Carregando…</p>
+          <div className="history-loading" aria-busy="true" aria-label="Carregando">
+            <Skeleton />
+            <Skeleton width="80%" />
+            <Skeleton width="60%" />
+          </div>
         ) : rows.length === 0 ? (
-          <p className="hint">Nenhuma edição registrada.</p>
+          <EmptyState icon="history" title="Nenhuma edição registrada." />
         ) : (
           <table className="table history">
             <thead>
@@ -130,9 +142,14 @@ export function HistoryPage() {
                   <td className="hist-old">{valueLabel(r.old_value)}</td>
                   <td>{valueLabel(r.new_value)}</td>
                   <td className="table-actions">
-                    <button type="button" className="btn-ghost" onClick={() => void restore(r)}>
-                      Restaurar
-                    </button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon="history"
+                      onClick={() => void restore(r)}
+                    >
+                      Desfazer
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -140,13 +157,11 @@ export function HistoryPage() {
           </table>
         )}
         {rows && rows.length >= limit && (
-          <button
-            type="button"
-            className="btn-ghost add-btn"
-            onClick={() => setLimit((l) => l + PAGE)}
-          >
-            Carregar mais
-          </button>
+          <div>
+            <Button variant="secondary" size="sm" onClick={() => setLimit((l) => l + PAGE)}>
+              Carregar mais
+            </Button>
+          </div>
         )}
       </section>
     </>

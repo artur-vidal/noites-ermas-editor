@@ -442,3 +442,11 @@ tr.is-locked {
 .oracle strong {
   font-family: var(--font-mono);
 }
+
+.cls-desc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}

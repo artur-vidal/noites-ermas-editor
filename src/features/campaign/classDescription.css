@@ -1,0 +1,78 @@
+.cd-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-7);
+  align-items: flex-start;
+}
+/* A reading column: at most ~66 characters per line, the story font, generous leading. */
+.cd-read {
+  flex: 1 1 480px;
+  min-width: 0;
+  max-width: 66ch;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.cd-quote {
+  margin: 0;
+  padding-left: 18px;
+  border-left: 2px solid var(--glow-ink);
+  color: var(--pencil);
+}
+.cd-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cd-section .heading {
+  margin: 0;
+}
+.cd-p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.cd-side {
+  flex: 0 1 300px;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border: 1px solid var(--rule);
+  background: var(--paper-sunken);
+}
+.cd-side-title {
+  margin: 0 0 6px;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.cd-power {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+.cd-power h3 {
+  margin: 0;
+  font: italic 500 20px/1.2 var(--font-serif);
+}
+.cd-power p {
+  margin: 0;
+}
+.cd-edit-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.cd-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cd-spacer {
+  flex: 1;
+}

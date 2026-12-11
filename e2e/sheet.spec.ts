@@ -434,9 +434,9 @@ test('GM history shows edits and can restore a value', async ({ browser }) => {
     .click();
   const row = gm.getByRole('row', { name: /Jogador/ }).first();
   await expect(row).toContainText('Ana Clara');
-  await row.getByRole('button', { name: 'Restaurar' }).click();
-  await gm.getByRole('dialog').getByRole('button', { name: 'Restaurar' }).click();
-  await expect(gm.getByRole('status').filter({ hasText: 'restaurado' })).toBeVisible();
+  await row.getByRole('button', { name: 'Desfazer' }).click();
+  await gm.getByRole('dialog').getByRole('button', { name: 'Desfazer' }).click();
+  await expect(gm.getByRole('status').filter({ hasText: 'desfeito' })).toBeVisible();
   // Consecutive edits merge into one entry, so restoring goes back to before both: empty.
   await expect(ana.getByLabel('Jogador')).toHaveValue('');
 });

@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useState, type FormEvent } from 'react';
 import { DICE } from '../../rules/statuses';
 import { listsApi, useGameLists, useListRows, useSetHidden } from '../campaign/gameListsContext';
@@ -126,8 +127,13 @@ function ListTable({
     kind === 'classe'
       ? lists.all.classes.map((c) => ({
           ...c,
-          detail:
-            c.maxPersonas === null ? 'Personas: sem limite' : `Personas: até ${c.maxPersonas}`,
+          detail: (
+            <>
+              {c.maxPersonas === null ? 'Personas: sem limite' : `Personas: até ${c.maxPersonas}`}
+              {' · '}
+              <Link to={`/classes/${encodeURIComponent(c.key)}`}>descrição</Link>
+            </>
+          ),
         }))
       : kind === 'tipo'
         ? lists.all.types.map((t) => ({

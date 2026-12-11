@@ -639,3 +639,18 @@ input[type='file']::file-selector-button:hover {
   gap: 4px;
   color: var(--pencil);
 }
+
+/* Histórico */
+.history-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.history-notice {
+  margin: 0;
+}
+.history-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

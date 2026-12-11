@@ -1,5 +1,6 @@
 import type { SectionKind } from '../../../rules/classes';
-import { Card, EmptyState } from '../../../ui';
+import { Link } from 'react-router';
+import { Card, EmptyState, Icon } from '../../../ui';
 import { useDerived } from '../context';
 import { ClassInfoCard, ClassUsesCard } from './ClassCards';
 import {
@@ -86,6 +87,9 @@ export function ClasseTab() {
           <aside className="cls-side" aria-label="Usos e poderes">
             <ClassUsesCard def={def} />
             <ClassInfoCard def={def} />
+            <Link to={`/classes/${encodeURIComponent(def.nome)}`} className="small cls-desc-link">
+              Ver descrição da classe <Icon name="chevron-right" size={14} />
+            </Link>
           </aside>
         )}
       </div>

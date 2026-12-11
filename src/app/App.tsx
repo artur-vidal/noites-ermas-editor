@@ -58,6 +58,11 @@ const DevUiPage =
   import.meta.env.DEV || import.meta.env.VITE_DEV_UI === '1'
     ? lazy(() => import('../dev/DevUiPage').then((m) => ({ default: m.DevUiPage })))
     : null;
+const ClassDescriptionPage = lazy(() =>
+  import('../features/campaign/ClassDescriptionPage').then((m) => ({
+    default: m.ClassDescriptionPage,
+  })),
+);
 const AccountPage = lazy(() => import('./AccountPage').then((m) => ({ default: m.AccountPage })));
 
 export function App() {
@@ -93,6 +98,7 @@ export function App() {
                               <Route path="compendio" element={<CompendiumPage />} />
                               <Route path="calendario" element={<CalendarPage />} />
                               <Route path="npcs" element={<CodexPage />} />
+                              <Route path="classes/:key" element={<ClassDescriptionPage />} />
                               <Route path="mestre" element={<RequireGm />}>
                                 <Route path="jogadores" element={<PlayersPage />} />
                                 <Route path="confidentes" element={<ConfidantsPage />} />
