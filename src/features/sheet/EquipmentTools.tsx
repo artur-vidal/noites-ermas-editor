@@ -1,3 +1,4 @@
+import { Icon } from '../../ui';
 import { CompendiumPicker } from '../compendium/CompendiumPicker';
 import { toAccessory, toArmor, toWeapon } from '../compendium/compendium';
 import { useDice } from '../dice/diceContext';
@@ -75,7 +76,8 @@ export function EquipmentTools() {
               });
             }}
           >
-            🎲 Dano {formatTerms(d.danoArma.terms, d.danoArma.modifier)}
+            <Icon name="dice" size={16} />
+            Dano {formatTerms(d.danoArma.terms, d.danoArma.modifier)}
           </button>
         )}
       </div>

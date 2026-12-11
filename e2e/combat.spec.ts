@@ -96,9 +96,9 @@ test('GM runs a fight: initiative from the sheet, hidden enemy, damage and turns
   await expect(ana.getByLabel('PV atuais')).toHaveValue('28');
 
   // Turns skip the defeated Pixie: Akira → Emboscada (hidden) → round 2, Akira.
-  await gm.getByRole('button', { name: 'Próximo turno ▶' }).click();
+  await gm.getByRole('button', { name: 'Próximo turno' }).click();
   await expect(banner(ana)).toContainText('Vez de um inimigo');
-  await gm.getByRole('button', { name: 'Próximo turno ▶' }).click();
+  await gm.getByRole('button', { name: 'Próximo turno' }).click();
   await expect(banner(ana)).toContainText('Rodada 2');
   await expect(banner(ana)).toContainText('É a sua vez!');
 
@@ -161,7 +161,7 @@ test('temporary Luck, buffs counting down, and Death’s Door', async ({ browser
   );
 
   // End of Akira's turn: the buff loses a round (alone in the fight, it's Akira again).
-  await gm.getByRole('button', { name: 'Próximo turno ▶' }).click();
+  await gm.getByRole('button', { name: 'Próximo turno' }).click();
   await expect(akira).toContainText('Tarukaja +2 (1)');
   await expect(banner(ana)).toContainText('Rodada 2');
 

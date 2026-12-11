@@ -1,3 +1,4 @@
+import { Icon } from '../../ui';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { supabase } from '../../lib/supabase';
@@ -75,7 +76,7 @@ export function CalendarPage() {
               aria-label="Mês anterior"
               onClick={() => setView(shiftMonth(shown.y, shown.m, -1))}
             >
-              ◀
+              <Icon name="chevron-left" size={18} />
             </button>
             <h2 className="cal-title">
               {MONTHS[shown.m - 1]} {shown.y}
@@ -86,7 +87,7 @@ export function CalendarPage() {
               aria-label="Próximo mês"
               onClick={() => setView(shiftMonth(shown.y, shown.m, 1))}
             >
-              ▶
+              <Icon name="chevron-right" size={18} />
             </button>
             {state?.hoje && (
               <button
@@ -235,7 +236,8 @@ function TodayControls() {
         disabled={!state.hoje}
         onClick={() => state.hoje && void save(nextPeriod(state.hoje, state.periodo))}
       >
-        Avançar período ▶
+        Avançar período
+        <Icon name="chevron-right" size={18} />
       </button>
     </section>
   );

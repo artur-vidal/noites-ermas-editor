@@ -144,3 +144,59 @@
 .codex-delete {
   align-self: flex-start;
 }
+
+/* ----- Redesign (Phase 4): NPC cards as sheets on the desk ----- */
+.codex-grid {
+  gap: 20px;
+}
+.codex-card {
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
+  color: var(--ink);
+  transition:
+    translate var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast),
+    box-shadow var(--dur-fast);
+  animation: vg-rise var(--dur-base) var(--ease-out) both;
+}
+.codex-card:hover {
+  translate: 0 calc(-2px * var(--motion-distance));
+  border-color: var(--rule-strong);
+  box-shadow: var(--shadow-note);
+}
+.codex-card.is-selected {
+  border-color: var(--glow-ink);
+  box-shadow:
+    var(--shadow-paper),
+    0 0 24px -8px var(--glow-halo);
+}
+/* Hidden from the players: a dashed, sunken sheet. */
+.codex-card.is-hidden {
+  border-style: dashed;
+  background: var(--paper-sunken);
+  box-shadow: none;
+}
+.codex-card:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.codex-card-text strong {
+  font: italic 500 20px/1.15 var(--font-serif);
+}
+.codex-portrait {
+  border: 0;
+  border-radius: 0;
+  background: var(--paper-sunken);
+  box-shadow: 0 0 0 4px var(--paper-raised);
+  color: var(--pencil);
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+.codex-name {
+  font-size: 36px;
+  line-height: 1.05;
+}

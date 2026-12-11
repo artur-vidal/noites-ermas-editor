@@ -1,3 +1,4 @@
+import { Icon } from '../../ui';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useGameLists } from '../campaign/gameListsContext';
@@ -168,7 +169,8 @@ export function CombatPage() {
                   disabled={busy}
                   onClick={() => void run(actions.back)}
                 >
-                  ◀ Voltar
+                  <Icon name="chevron-left" size={16} />
+                  Voltar
                 </button>
                 <button
                   type="button"
@@ -176,7 +178,8 @@ export function CombatPage() {
                   disabled={busy}
                   onClick={() => void run(() => actions.next(tick))}
                 >
-                  Próximo turno ▶
+                  Próximo turno
+                  <Icon name="chevron-right" size={18} />
                 </button>
                 <label className="dice-check">
                   <input
@@ -215,7 +218,8 @@ export function CombatPage() {
               Encerrar combate
             </button>
             <button type="button" className="btn-ghost" onClick={() => openDice(true)}>
-              🎲 Dados
+              <Icon name="dice" size={16} />
+              Abrir dados
             </button>
           </div>
         </section>
@@ -604,7 +608,7 @@ function NpcRow({
                   })
                 }
               >
-                ✕
+                <Icon name="close" size={12} />
               </button>
             </span>
           ))}
@@ -683,7 +687,7 @@ function NpcRow({
             aria-label={`Remover ${entry.name}`}
             onClick={() => void actions.remove(entry.id)}
           >
-            ✕
+            <Icon name="trash" size={16} />
           </button>
         </div>
       </div>

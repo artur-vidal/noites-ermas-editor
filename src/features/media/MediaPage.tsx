@@ -1,3 +1,4 @@
+import { Icon } from '../../ui';
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { MediaAsset, MediaKind } from './controller';
@@ -108,7 +109,7 @@ function ReadyList({
     <ul className="ready-list" aria-label={label}>
       {r.joined.map((c) => (
         <li key={c.key} className={r.ready.includes(c) ? 'ok' : ''}>
-          {r.ready.includes(c) ? '✓' : '…'} {c.username}
+          {r.ready.includes(c) ? <Icon name="check" size={14} label="pronto" /> : '…'} {c.username}
         </li>
       ))}
     </ul>
@@ -488,7 +489,7 @@ function AssetList({
             aria-label={`Apagar ${a.title}`}
             onClick={() => void remove(a)}
           >
-            ✕
+            <Icon name="trash" size={16} />
           </button>
         </li>
       ))}

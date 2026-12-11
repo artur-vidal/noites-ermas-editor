@@ -1,3 +1,4 @@
+import { Icon } from '../../ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { TYPE_ICONS } from '../sheet/elements';
 import { ElementIcon } from '../sheet/ElementIcon';
@@ -307,7 +308,10 @@ export function CompendiumBrowser({
                         setPicked((p) => [...p, e.id]);
                       }}
                     >
-                      {picked.includes(e.id) ? `${pickLabel} ✓` : pickLabel}
+                      {pickLabel}
+                      {picked.includes(e.id) && (
+                        <Icon name="check" size={14} label="já adicionada" />
+                      )}
                     </button>
                   )}
                 </div>

@@ -66,7 +66,7 @@ test('GM marks days, sets today and writes notes; players see only what is their
   await expect(notes.getByRole('status')).toHaveText('Só você vê · salvo');
 
   // Advance: Tarde → Após a Escola, live for the player.
-  await gm.getByRole('button', { name: 'Avançar período ▶' }).click();
+  await gm.getByRole('button', { name: 'Avançar período' }).click();
   await expect(ana.getByRole('link', { name: 'Dia no jogo' })).toHaveText(
     'Sex, 10/04 · Após a Escola',
   );
