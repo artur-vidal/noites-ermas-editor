@@ -437,7 +437,7 @@ textarea.input {
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  border-radius: var(--radius-sm);
+  border-radius: var(--legacy-radius-sm);
   font: 600 15px var(--font-body);
   cursor: pointer;
 }

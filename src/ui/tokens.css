@@ -1,28 +1,232 @@
-/* Design tokens taken from docs/design/vagalumes-layout. Dark theme only (for now). */
-:root {
-  --bg: #071117;
-  --bg-sunken: #0b171e;
-  --surface: #12202a;
-  --border: #1e313b;
-  --border-input: #253b47;
-  --border-hover: #3b5664;
-  --text: #d8e6e3;
-  --text-soft: #b9cccd;
-  --text-muted: #9db3b6;
-  --text-faint: #8aa3a8;
-  --accent: #63d426;
-  --accent-hover: #7be342;
-  --accent-light: #8bea5a;
-  --danger: #8f1d2c;
-  --nav-active: #253b47;
-
-  --font-display: 'Barlow Condensed', system-ui, sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
-
-  --radius-sm: 7px;
-  --radius: 8px;
-  --radius-lg: 12px;
-  --control-h: 44px;
-
+/* Vagalumes design tokens. Generated from tokens.json by scripts/build-tokens.mjs — do not edit. */
+:root,
+[data-theme='dark'] {
+  --desk: #050b12;
+  --grid: #13232a;
+  --grid-major: #0a151d;
+  --paper: #111d29;
+  --paper-raised: #182736;
+  --paper-sunken: #0b1520;
+  --tape: rgba(243, 185, 77, 0.20);
+  --rule: #24384a;
+  --rule-strong: #57798f;
+  --ink: #e9efe6;
+  --pencil: #a3b4b2;
+  --pencil-faint: #7d9295;
+  --glow: #6ee03a;
+  --glow-core: #d9ffb8;
+  --on-glow: #05200a;
+  --glow-ink: #8cf060;
+  --glow-soft: #12331a;
+  --glow-halo: rgba(110, 224, 58, 0.45);
+  --ember: #f3b94d;
+  --ember-soft: #3a2a0d;
+  --tide: #5cc6e4;
+  --tide-soft: #0e2f3b;
+  --blood: #ff6f7d;
+  --blood-fill: #c22a40;
+  --on-blood: #ffffff;
+  --blood-soft: #3b1219;
+  --focus: #b6ff8a;
+  --scrim: rgba(3, 8, 14, 0.74);
+  --shadow-paper: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 10px 24px -12px rgba(0, 0, 0, 0.7);
+  --shadow-note: 0 22px 50px -10px rgba(0, 0, 0, 0.75);
+  --shadow-glow: 0 0 0 1px rgba(110, 224, 58, 0.6), 0 0 22px rgba(110, 224, 58, 0.45);
+  --shadow-firefly: 0 0 6px 1px rgba(110, 224, 58, 0.9), 0 0 18px 4px rgba(110, 224, 58, 0.35);
   color-scheme: dark;
+}
+[data-theme='light'] {
+  --desk: #dfe5dc;
+  --grid: #cdd8cc;
+  --grid-major: #d6dfd5;
+  --paper: #f7f8f2;
+  --paper-raised: #ffffff;
+  --paper-sunken: #e8ece3;
+  --tape: rgba(214, 160, 60, 0.30);
+  --rule: #c9d3c6;
+  --rule-strong: #687d74;
+  --ink: #121c24;
+  --pencil: #4a5b5e;
+  --pencil-faint: #55676a;
+  --glow: #5cc423;
+  --glow-core: #aee884;
+  --on-glow: #05200a;
+  --glow-ink: #2b6d0e;
+  --glow-soft: #dff3d2;
+  --glow-halo: rgba(76, 170, 30, 0.30);
+  --ember: #8a5200;
+  --ember-soft: #fbecc8;
+  --tide: #0b6585;
+  --tide-soft: #d5edf5;
+  --blood: #b0142c;
+  --blood-fill: #b0142c;
+  --on-blood: #ffffff;
+  --blood-soft: #f9dbe0;
+  --focus: #1f5c07;
+  --scrim: rgba(18, 28, 36, 0.45);
+  --shadow-paper: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 10px 22px -14px rgba(18, 28, 36, 0.35);
+  --shadow-note: 0 22px 50px -14px rgba(18, 28, 36, 0.35);
+  --shadow-glow: 0 0 0 1px rgba(60, 143, 20, 0.6), 0 0 16px rgba(76, 170, 30, 0.3);
+  --shadow-firefly: 0 0 5px 1px rgba(76, 170, 30, 0.7), 0 0 12px 3px rgba(76, 170, 30, 0.25);
+  color-scheme: light;
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 40px;
+  --space-7: 56px;
+  --space-8: 80px;
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-pill: 999px;
+  --tilt-left: -1.2deg;
+  --tilt-right: 0.9deg;
+  --tilt-stamp: -1.5deg;
+  --z-bookmarks: 20;
+  --z-banner: 30;
+  --z-dock: 40;
+  --z-drawer: 50;
+  --z-toast: 60;
+  --z-overlay: 70;
+  --z-dialog: 80;
+  --z-cutscene: 100;
+  --control-h: 44px;
+  --control-h-sm: 34px;
+  --grid-step: 8px;
+  --bookmarks-w: 248px;
+  --bookmarks-w-collapsed: 76px;
+  --content-max: 1240px;
+  --dur-instant: 100ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 360ms;
+  --dur-moment: 700ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-paper: cubic-bezier(0.34, 1.3, 0.64, 1);
+  --ease-glow: cubic-bezier(0.45, 0, 0.55, 1);
+  --stagger: 30ms;
+  --font-serif: Newsreader, Georgia, "Times New Roman", serif;
+  --font-hand: "Gochi Hand", "Comic Neue", "Segoe Print", cursive;
+  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 1ms;
+    --dur-fast: 1ms;
+    --dur-base: 1ms;
+    --dur-slow: 1ms;
+    --dur-moment: 1ms;
+    --stagger: 1ms;
+  }
+}
+.display-xl {
+  font-family: var(--font-serif);
+  font-size: 80px;
+  line-height: 0.92;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  font-style: italic;
+}
+.display-l {
+  font-family: var(--font-serif);
+  font-size: 54px;
+  line-height: 0.98;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  font-style: italic;
+}
+.title {
+  font-family: var(--font-serif);
+  font-size: 34px;
+  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-style: italic;
+}
+.heading {
+  font-family: var(--font-serif);
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 500;
+  font-style: italic;
+}
+.note {
+  font-family: var(--font-hand);
+  font-size: 22px;
+  line-height: 1.15;
+  font-weight: 400;
+}
+.field-label {
+  font-family: var(--font-hand);
+  font-size: 18px;
+  line-height: 1.1;
+  font-weight: 400;
+}
+.body-l {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 26px;
+  font-weight: 400;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+}
+.stamp {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+.stat {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  line-height: 32px;
+  font-weight: 600;
+}
+.data {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.lore {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 32px;
+  font-weight: 400;
+}
+.lore-quote {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 400;
+  font-style: italic;
 }

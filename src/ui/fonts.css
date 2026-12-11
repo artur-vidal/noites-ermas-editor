@@ -1,0 +1,13 @@
+/*
+ * Self-hosted fonts (OFL, via @fontsource). Latin subset, only the weights the type scale uses.
+ * Newsreader: display + lore · Gochi Hand: labels, notes · Instrument Sans: UI · Martian Mono: numbers.
+ */
+@import '@fontsource/newsreader/latin-400.css';
+@import '@fontsource/newsreader/latin-400-italic.css';
+@import '@fontsource/newsreader/latin-500-italic.css';
+@import '@fontsource/gochi-hand/latin-400.css';
+@import '@fontsource/instrument-sans/latin-400.css';
+@import '@fontsource/instrument-sans/latin-500.css';
+@import '@fontsource/instrument-sans/latin-600.css';
+@import '@fontsource/martian-mono/latin-500.css';
+@import '@fontsource/martian-mono/latin-600.css';

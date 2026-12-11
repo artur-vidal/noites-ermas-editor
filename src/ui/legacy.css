@@ -1,0 +1,29 @@
+/*
+ * Bridge for screens not yet moved to the new design system (docs/REDESIGN.md).
+ * The old variable names now point at the Vagalumes tokens, so old screens follow the
+ * Noite/Dia theme. Delete this file in Phase 5, once nothing uses these names.
+ */
+:root {
+  --bg: var(--desk);
+  --bg-sunken: var(--paper-sunken);
+  --surface: var(--paper);
+  --border: var(--rule);
+  --border-input: var(--rule-strong);
+  --border-hover: var(--rule-strong);
+  --text: var(--ink);
+  --text-soft: var(--ink);
+  --text-muted: var(--pencil);
+  --text-faint: var(--pencil-faint);
+  --accent: var(--glow);
+  --accent-hover: var(--glow-core);
+  --accent-light: var(--glow-ink);
+  --danger: var(--blood-fill);
+  --nav-active: var(--paper-raised);
+
+  --font-display: 'Barlow Condensed', system-ui, sans-serif;
+  --font-body: var(--font-sans);
+
+  --legacy-radius-sm: 7px;
+  --radius: 8px;
+  --radius-lg: 12px;
+}

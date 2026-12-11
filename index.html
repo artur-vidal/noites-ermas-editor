@@ -5,12 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Barlow only for screens not yet redesigned; removed in Phase 5. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      // Theme before first paint (same rules as src/ui/theme.ts).
+      (function () {
+        var t = null;
+        try {
+          t = localStorage.getItem('vg-theme');
+        } catch (e) {}
+        if (t !== 'dark' && t !== 'light') t = 'dark';
+        document.documentElement.dataset.theme = t;
+      })();
+    </script>
     <title>Vagalumes · Noites Ermas</title>
   </head>
   <body>

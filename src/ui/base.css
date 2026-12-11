@@ -1,4 +1,6 @@
+@import './fonts.css';
 @import './tokens.css';
+@import './legacy.css';
 
 *,
 *::before,
@@ -14,18 +16,32 @@ body,
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-body);
+  /* The desk: graph paper under the notebook. */
+  background-color: var(--desk);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
+  transition:
+    background-color var(--dur-slow) var(--ease-glow),
+    color var(--dur-slow) var(--ease-glow);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }
 
 a {
-  color: var(--accent);
+  color: var(--glow-ink);
 }
 a:hover {
-  color: var(--accent-light);
+  color: var(--ink);
 }
 
 .card {
@@ -103,7 +119,7 @@ a:hover {
   padding: 0 18px;
   border: 0;
   background: var(--accent);
-  color: var(--bg);
+  color: var(--on-glow);
   border-radius: var(--radius);
   font: 700 15px var(--font-body);
   cursor: pointer;

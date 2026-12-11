@@ -281,7 +281,7 @@
   flex-direction: column;
   gap: 6px;
   padding: 8px 10px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--legacy-radius-sm);
   background: var(--surface);
   font-size: 13px;
   color: var(--text-soft);

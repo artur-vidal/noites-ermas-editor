@@ -24,9 +24,14 @@
     "db:test": "npx supabase test db",
     "e2e": "playwright test",
     "assets:upload": "node scripts/upload-assets.mjs",
-    "compendium:seed": "node scripts/seed-compendium.mjs"
+    "compendium:seed": "node scripts/seed-compendium.mjs",
+    "tokens": "node scripts/build-tokens.mjs"
   },
   "dependencies": {
+    "@fontsource/gochi-hand": "^5.3.1",
+    "@fontsource/instrument-sans": "^5.3.1",
+    "@fontsource/martian-mono": "^5.3.1",
+    "@fontsource/newsreader": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
