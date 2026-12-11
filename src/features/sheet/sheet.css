@@ -1087,7 +1087,7 @@ a.attr-bonus:hover {
   color: var(--ink);
   background: var(--paper-sunken);
 }
-.sheet-tab .table th {
+.sheet-tab .table thead th {
   font: 500 11px/14px var(--font-mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -2162,4 +2162,76 @@ a.attr-bonus:hover {
   .sp-act {
     align-items: flex-start;
   }
+}
+
+/* ----- Informações tab ----- */
+.info-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-top: var(--space-5);
+  animation: vg-fade var(--dur-base) var(--ease-out);
+}
+/* Sections flow on the sheet, separated by rules (no boxes inside the box). */
+.sheet-tab .info-body .card {
+  padding: 28px 0 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: none;
+  box-shadow: none;
+}
+.info-body .cols {
+  gap: 0 var(--space-7);
+}
+.info-body .col {
+  gap: 28px;
+}
+.info-body .item-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+}
+.info-body .item-index {
+  width: 28px;
+  font: 600 13px var(--font-mono);
+  color: var(--pencil);
+}
+.info-body .item-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.info-body .item-text .sheet-field:last-child .vg-input {
+  height: 30px;
+  font-size: 14px;
+  color: var(--pencil);
+}
+.info-body .comp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.info-body .comp-actions > button:not(.vg-btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--control-h-sm);
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  color: var(--pencil);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+}
+.info-body .comp-actions > button:not(.vg-btn):hover {
+  color: var(--ink);
+}
+
+.sheet-tab .table tbody th {
+  font: 500 14px var(--font-sans);
+  color: var(--ink);
+  border-bottom-color: var(--rule);
 }

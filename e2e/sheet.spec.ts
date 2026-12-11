@@ -88,7 +88,7 @@ test('personas, spells and inventory persist', async ({ browser }) => {
   // Inventory item.
   await ana.getByRole('tab', { name: 'Informações' }).click();
   await ana.getByRole('tab', { name: 'Inventário' }).click();
-  await ana.getByRole('button', { name: '+ Adicionar item' }).click();
+  await ana.getByRole('button', { name: 'Adicionar item' }).click();
   await ana.getByLabel('Item 1', { exact: true }).fill('Bolinho de arroz');
   await ana.getByLabel('Quantidade do item 1').fill('3');
   await saved(ana);

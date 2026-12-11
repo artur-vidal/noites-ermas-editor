@@ -5,9 +5,8 @@ import { ConfidantsCard } from '../campaign/ConfidantsCard';
 import { useDerived, useSheetActions, useSheet, useGmOnlyLock } from './context';
 import { FEAT_LEVELS } from '../../rules/tables';
 import { NumberField, SelectField, TextArea, TextField } from './fields';
-import { PageHeader } from './PageHeader';
 import { BIO_SECTIONS, SOCIAL_SKILLS, emptyItem, WEEKDAYS } from './schema';
-import { useConfirm } from '../../ui';
+import { Button, Card, SubTabs, useConfirm } from '../../ui';
 
 const SUBTABS = [
   { key: 'progresso', label: 'Progresso' },
@@ -20,30 +19,20 @@ type SubTab = (typeof SUBTABS)[number]['key'];
 export function InformacoesTab() {
   const [tab, setTab] = useState<SubTab>('progresso');
   return (
-    <>
-      <PageHeader
-        title="Informações"
-        hint="Progresso, inventário, vínculos e a história do personagem."
+    <Card>
+      <SubTabs
+        items={SUBTABS.map((t) => ({ id: t.key, label: t.label }))}
+        value={tab}
+        onChange={(t) => setTab(t as SubTab)}
+        label="Seções de informações"
       />
-      <div className="tabs" role="tablist" aria-label="Seções de informações">
-        {SUBTABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            className={`tab ${tab === t.key ? 'on' : ''}`}
-            onClick={() => setTab(t.key)}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div key={tab} className="info-body">
+        {tab === 'progresso' && <Progresso />}
+        {tab === 'inventario' && <Inventario />}
+        {tab === 'vinculos' && <Vinculos />}
+        {tab === 'biografia' && <Biografia />}
       </div>
-      {tab === 'progresso' && <Progresso />}
-      {tab === 'inventario' && <Inventario />}
-      {tab === 'vinculos' && <Vinculos />}
-      {tab === 'biografia' && <Biografia />}
-    </>
+    </Card>
   );
 }
 
@@ -190,9 +179,9 @@ function AddButton({
 }) {
   const { set } = useSheetActions();
   return (
-    <button type="button" className="btn-ghost add-btn" onClick={() => onAdd((p, v) => set(p, v))}>
-      + {label}
-    </button>
+    <Button variant="secondary" size="sm" icon="plus" onClick={() => onAdd((p, v) => set(p, v))}>
+      {label}
+    </Button>
   );
 }
 
@@ -250,14 +239,13 @@ function Inventario() {
                   placeholder="Qtd."
                   style={{ flex: '0 0 80px' }}
                 />
-                <button
-                  type="button"
-                  className="btn-ghost danger"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon="trash"
                   aria-label={`Remover item ${i + 1}`}
                   onClick={() => remove(i)}
-                >
-                  ✕
-                </button>
+                />
               </div>
             ))}
           </div>
