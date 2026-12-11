@@ -525,3 +525,146 @@
     margin-right: min(460px, 100vw);
   }
 }
+
+/* ======================================================================
+   Redesign: the dice drawer following the "Gaveta de dados" artboard.
+   ====================================================================== */
+.dice-panel .dice-section-list {
+  gap: 22px;
+}
+.dice-panel .dice-section {
+  gap: 12px;
+}
+.dice-luck {
+  padding: 4px 0;
+}
+/* Quick rolls: one wide row each, the name on the left and the dice on the right. */
+.dice-panel .dice-quick {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.dice-panel .dice-quick-btn {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font: 500 15px var(--font-sans);
+  transition:
+    border-color var(--dur-fast),
+    background-color var(--dur-fast),
+    translate var(--dur-instant);
+}
+.dice-panel .dice-quick-btn strong {
+  font: 600 15px var(--font-mono);
+  color: var(--pencil);
+}
+.dice-panel .dice-quick-btn:hover:not(:disabled) {
+  border-color: var(--glow-ink);
+  background: var(--glow-soft);
+}
+.dice-panel .dice-quick-btn:hover:not(:disabled) strong {
+  color: var(--ink);
+}
+.dice-panel .dice-quick-btn:active:not(:disabled) {
+  translate: 0 1px;
+}
+.dice-panel .dice-quick-btn.dice-wide {
+  margin-top: 0;
+}
+/* Steppers: a hand label and a small boxed − value + */
+.dice-panel .dice-stepper-label {
+  font: 400 16px/1.1 var(--font-hand);
+  color: var(--pencil);
+}
+.dice-panel .dice-stepper-row {
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+}
+.dice-panel .dice-stepper-row output {
+  font: 600 16px var(--font-mono);
+}
+.dice-panel .dice-stepper-row button {
+  color: var(--pencil);
+}
+.dice-panel .dice-stepper-row button:hover:not(:disabled) {
+  color: var(--ink);
+}
+/* Tray: dice to add, as small sheets. */
+.dice-panel .dice-add {
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  transition:
+    border-color var(--dur-fast),
+    translate var(--dur-instant);
+}
+.dice-panel .dice-add:hover:not(:disabled) {
+  border-color: var(--glow-ink);
+}
+.dice-panel .dice-add:active:not(:disabled) {
+  translate: 0 1px;
+}
+.dice-panel .dice-tray {
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+}
+.dice-panel .dice-tray-chip {
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+.dice-panel .dice-secret {
+  font-size: 14px;
+  color: var(--pencil);
+}
+.dice-panel .dice-secret input {
+  accent-color: var(--glow);
+}
+
+/* The table's log: who and what on the left with the dice, the total big on the right. */
+.dice-panel .dice-log-head .sub {
+  font: 500 11px/14px var(--font-mono);
+}
+.dice-panel .roll-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'head head'
+    'what total'
+    'foot foot';
+  gap: 6px 16px;
+  padding: 12px 14px;
+}
+.dice-panel .roll-card:first-child {
+  border-color: var(--glow-ink);
+}
+.dice-panel .roll-card-head {
+  grid-area: head;
+  font-size: 14px;
+}
+.dice-panel .roll-card-body {
+  display: contents;
+}
+.dice-panel .roll-card-what {
+  grid-area: what;
+}
+.dice-panel .roll-card-body .roll-total {
+  grid-area: total;
+  align-self: center;
+  font: 600 30px var(--font-mono);
+}
+.dice-panel .roll-card-foot {
+  grid-area: foot;
+}
+.dice-panel .roll-title {
+  color: var(--pencil);
+}

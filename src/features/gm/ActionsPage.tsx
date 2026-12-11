@@ -16,7 +16,18 @@ import {
 import { useParty } from './useParty';
 import '../sheet/sheet.css';
 import './party.css';
-import { useConfirm } from '../../ui';
+import {
+  Button,
+  Card,
+  Field,
+  Icon,
+  Input,
+  NumberInput,
+  Select,
+  Skeleton,
+  Tip,
+  useConfirm,
+} from '../../ui';
 
 type Action = (sheet: Sheet, d: Derived) => ActionResult;
 
@@ -90,13 +101,22 @@ export function ActionsPage() {
 
   const statusDef = statuses.find((s) => s.key === statusKey);
 
+  const names = (rows ?? []).map((r) => ({
+    id: r.id,
+    name: normalizeSheet(r.data).ficha.identidade.personagem || r.name,
+  }));
+  const disabled = !ready || busy;
+
   return (
     <>
-      <header>
-        <h1 className="page-title">Ações</h1>
-        <p className="hint">
-          Valem para os personagens marcados. Tudo fica no histórico das fichas.
-        </p>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow page-eyebrow">Vale para os personagens marcados</p>
+          <h1 className="page-title acts-title">
+            Ações
+            <Tip label="Ajuda: onde fica registrado">Tudo fica no histórico das fichas.</Tip>
+          </h1>
+        </div>
       </header>
       {error && (
         <p className="form-error" role="alert">
@@ -104,269 +124,219 @@ export function ActionsPage() {
         </p>
       )}
 
-      <section className="card">
-        <h2 className="card-title">Personagens</h2>
-        {!rows ? (
-          <p className="hint">Carregando…</p>
-        ) : (
-          <div className="chips" role="group" aria-label="Personagens selecionados">
-            {rows.map((r) => {
-              const on = !excluded.has(r.id);
-              const name = normalizeSheet(r.data).ficha.identidade.personagem || r.name;
-              return (
-                <button
-                  key={r.id}
-                  type="button"
-                  className={`chip ${on ? 'on' : ''}`}
-                  aria-pressed={on}
-                  onClick={() => {
-                    const next = new Set(excluded);
-                    if (on) next.add(r.id);
-                    else next.delete(r.id);
-                    setExcluded(next);
-                  }}
-                >
-                  {name}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <p className="hint">{selected.length} selecionado(s).</p>
-      </section>
-
-      <div className="actions-grid">
-        <section className="card">
-          <h2 className="card-title">EXP e PR</h2>
-          <div className="buff-add-row">
-            <div style={{ flex: '1 1 100px' }}>
-              <label className="label" htmlFor="act-exp">
-                EXP
-              </label>
-              <input
-                id="act-exp"
-                className="input num"
-                value={exp}
-                onChange={(e) => setExp(e.target.value)}
-              />
-            </div>
-            <button
-              type="button"
-              className="btn"
-              disabled={!ready || busy || toNum(exp) === null}
-              onClick={() => void run('EXP', (s) => giveExp(s, toNum(exp)!))}
-            >
-              Dar EXP
-            </button>
-          </div>
-          <div className="buff-add-row">
-            <div style={{ flex: '1 1 100px' }}>
-              <label className="label" htmlFor="act-pr">
-                PR
-              </label>
-              <input
-                id="act-pr"
-                className="input num"
-                value={pr}
-                onChange={(e) => setPr(e.target.value)}
-              />
-            </div>
-            <button
-              type="button"
-              className="btn"
-              disabled={!ready || busy || toNum(pr) === null}
-              onClick={() => void run('PR', (s) => givePr(s, toNum(pr)!))}
-            >
-              Dar PR
-            </button>
-          </div>
-        </section>
-
-        <section className="card">
-          <div>
-            <h2 className="card-title">Descanso</h2>
-            <p className="hint">
-              Curto: +VITd6 PV e +1d6 Energia (rolados para cada um). Longo: PV cheio, +Energia máx.
-              e todos os usos de magia.
-            </p>
-          </div>
-          <div className="row-actions">
-            <button
-              type="button"
-              className="btn"
-              disabled={!ready || busy}
-              onClick={() => void run('Descanso curto', (s, d) => shortRest(s, d))}
-            >
-              Descanso curto
-            </button>
-            <button
-              type="button"
-              className="btn"
-              disabled={!ready || busy}
-              onClick={() => void run('Descanso longo', longRest)}
-            >
-              Descanso longo
-            </button>
-          </div>
-        </section>
-
-        <section className="card">
-          <h2 className="card-title">Aplicar buff</h2>
-          <div className="buff-add-row">
-            <div style={{ flex: '2 1 150px' }}>
-              <label className="label" htmlFor="act-buff-alvo">
-                Atributo
-              </label>
-              <select
-                id="act-buff-alvo"
-                className="input"
-                value={buffAlvo}
-                onChange={(e) => setBuffAlvo(e.target.value)}
+      <div className="acts-layout">
+        <aside className="acts-side">
+          <Card title="Personagens">
+            {!rows ? (
+              <Skeleton height={120} />
+            ) : (
+              <div className="acts-chars" role="group" aria-label="Personagens selecionados">
+                {names.map(({ id, name }) => {
+                  const on = !excluded.has(id);
+                  return (
+                    <label key={id} className={`acts-char ${on ? 'is-on' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => {
+                          const next = new Set(excluded);
+                          if (on) next.add(id);
+                          else next.delete(id);
+                          setExcluded(next);
+                        }}
+                      />
+                      {name}
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+            <div className="acts-side-foot">
+              <Button variant="ghost" size="sm" onClick={() => setExcluded(new Set())}>
+                Marcar todos
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setExcluded(new Set(names.map((n) => n.id)))}
               >
-                {BUFF_TARGETS.map((t) => (
-                  <option key={t.key} value={t.key}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
+                Limpar
+              </Button>
+              <span className="small sheet-muted">{selected.length} marcado(s)</span>
             </div>
-            <div style={{ flex: '0 1 80px' }}>
-              <label className="label" htmlFor="act-buff-valor">
-                Valor
-              </label>
-              <input
-                id="act-buff-valor"
-                className="input num"
-                value={buffValor}
-                onChange={(e) => setBuffValor(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="buff-add-row">
-            <div style={{ flex: '2 1 150px' }}>
-              <label className="label" htmlFor="act-buff-nome">
-                Origem
-              </label>
-              <input
-                id="act-buff-nome"
-                className="input"
-                value={buffNome}
-                onChange={(e) => setBuffNome(e.target.value)}
-              />
-            </div>
-            <div style={{ flex: '0 1 80px' }}>
-              <label className="label" htmlFor="act-buff-rod">
-                Rodadas
-              </label>
-              <input
-                id="act-buff-rod"
-                className="input num"
-                placeholder="∞"
-                value={buffRod}
-                onChange={(e) => setBuffRod(e.target.value)}
-              />
-            </div>
-          </div>
-          <button
-            type="button"
-            className="btn"
-            disabled={!ready || busy || !toNum(buffValor)}
-            onClick={() =>
-              void run('Buff', (s) =>
-                applyBuff(s, buffAlvo, toNum(buffValor)!, buffNome.trim(), toNum(buffRod)),
-              )
-            }
-          >
-            Aplicar buff
-          </button>
-        </section>
+          </Card>
+        </aside>
 
-        <section className="card">
-          <h2 className="card-title">Aplicar condição</h2>
-          <div className="buff-add-row">
-            <div style={{ flex: '2 1 150px' }}>
-              <label className="label" htmlFor="act-status">
-                Status
-              </label>
-              <select
-                id="act-status"
-                className="input"
-                value={statusKey}
-                onChange={(e) => setStatusKey(e.target.value)}
+        <section className="acts-grid" aria-label="Ações">
+          <Card title="Novo dia">
+            <div className="acts-row">
+              <Button icon="sun" disabled={disabled} onClick={() => reset('dia', 'Novo dia')}>
+                Novo dia
+              </Button>
+              <Tip label="Ajuda: novo dia">
+                Recupera poderes “por dia” e “por combate”, zera reservas diárias (PMA, Pontos de
+                Recuperação) e recarrega as Cargas de Sorte (= SOR).
+              </Tip>
+            </div>
+          </Card>
+
+          <Card title="Descanso">
+            <div className="acts-row">
+              <Button
+                variant="secondary"
+                disabled={disabled}
+                onClick={() => void run('Descanso curto', (s, d) => shortRest(s, d))}
               >
-                {statuses.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.nome}
-                  </option>
-                ))}
-              </select>
+                Descanso curto
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={disabled}
+                onClick={() => void run('Descanso longo', longRest)}
+              >
+                Descanso longo
+              </Button>
+              <Tip label="Ajuda: descansos">
+                Curto: +VITd6 PV e +1d6 Energia (rolados para cada um). Longo: PV cheio, +Energia
+                máx. e todos os usos de magia.
+              </Tip>
             </div>
-            <div style={{ flex: '0 1 80px' }}>
-              <label className="label" htmlFor="act-status-rod">
-                Rodadas
-              </label>
-              <input
-                id="act-status-rod"
-                className="input num"
-                placeholder="∞"
-                value={statusRod}
-                onChange={(e) => setStatusRod(e.target.value)}
-              />
+          </Card>
+
+          <Card title="Fim de combate">
+            <div className="acts-row">
+              <Button
+                variant="secondary"
+                disabled={disabled}
+                onClick={() => reset('combate', 'Fim de combate')}
+              >
+                Fim de combate
+              </Button>
+              <Tip label="Ajuda: fim de combate">
+                Recupera os poderes “por combate” (Overclock, Cognição Receptiva, Aegis…).
+              </Tip>
             </div>
-          </div>
-          <button
-            type="button"
-            className="btn"
-            disabled={!ready || busy || !statusDef}
-            onClick={() =>
-              void run(`Condição ${statusDef!.nome}`, (s) =>
-                applyStatus(s, statusDef!, toNum(statusRod)),
-              )
-            }
-          >
-            Aplicar condição
-          </button>
-        </section>
+          </Card>
 
-        <section className="card">
-          <div>
-            <h2 className="card-title">Fim de combate</h2>
-            <p className="hint">
-              Recupera os poderes “por combate” (Overclock, Cognição Receptiva, Aegis…).
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn"
-            disabled={!ready || busy}
-            onClick={() => reset('combate', 'Fim de combate')}
-          >
-            Fim de combate
-          </button>
-        </section>
+          <Card title="EXP e PR">
+            <div className="acts-form">
+              <Field label="EXP" htmlFor="act-exp">
+                <NumberInput id="act-exp" value={exp} onChange={(e) => setExp(e.target.value)} />
+              </Field>
+              <Button
+                variant="secondary"
+                disabled={disabled || toNum(exp) === null}
+                onClick={() => void run('EXP', (s) => giveExp(s, toNum(exp)!))}
+              >
+                Dar EXP
+              </Button>
+            </div>
+            <div className="acts-form">
+              <Field label="PR" htmlFor="act-pr" hint="Pontos de Recurso: o dinheiro da campanha.">
+                <NumberInput id="act-pr" value={pr} onChange={(e) => setPr(e.target.value)} />
+              </Field>
+              <Button
+                variant="secondary"
+                disabled={disabled || toNum(pr) === null}
+                onClick={() => void run('PR', (s) => givePr(s, toNum(pr)!))}
+              >
+                Dar PR
+              </Button>
+            </div>
+          </Card>
 
-        <section className="card">
-          <div>
-            <h2 className="card-title">Novo dia</h2>
-            <p className="hint">
-              Recupera poderes “por dia” e “por combate”, zera reservas diárias (PMA, Pontos de
-              Recuperação) e recarrega as Cargas de Sorte (= SOR).
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn"
-            disabled={!ready || busy}
-            onClick={() => reset('dia', 'Novo dia')}
-          >
-            Novo dia
-          </button>
+          <Card title="Aplicar buff">
+            <div className="acts-pair">
+              <Field label="Atributo" htmlFor="act-buff-alvo">
+                <Select
+                  id="act-buff-alvo"
+                  value={buffAlvo}
+                  onChange={(e) => setBuffAlvo(e.target.value)}
+                  options={BUFF_TARGETS.map((t) => ({ value: t.key, label: t.label }))}
+                />
+              </Field>
+              <Field label="Valor" htmlFor="act-buff-valor">
+                <NumberInput
+                  id="act-buff-valor"
+                  value={buffValor}
+                  onChange={(e) => setBuffValor(e.target.value)}
+                />
+              </Field>
+            </div>
+            <div className="acts-pair">
+              <Field label="Origem" htmlFor="act-buff-nome">
+                <Input
+                  id="act-buff-nome"
+                  value={buffNome}
+                  onChange={(e) => setBuffNome(e.target.value)}
+                />
+              </Field>
+              <Field label="Rodadas" htmlFor="act-buff-rod">
+                <NumberInput
+                  id="act-buff-rod"
+                  placeholder="∞"
+                  value={buffRod}
+                  onChange={(e) => setBuffRod(e.target.value)}
+                />
+              </Field>
+            </div>
+            <div>
+              <Button
+                variant="secondary"
+                icon="plus"
+                disabled={disabled || !toNum(buffValor)}
+                onClick={() =>
+                  void run('Buff', (s) =>
+                    applyBuff(s, buffAlvo, toNum(buffValor)!, buffNome.trim(), toNum(buffRod)),
+                  )
+                }
+              >
+                Aplicar buff
+              </Button>
+            </div>
+          </Card>
+
+          <Card title="Aplicar condição">
+            <div className="acts-pair">
+              <Field label="Status" htmlFor="act-status">
+                <Select
+                  id="act-status"
+                  value={statusKey}
+                  onChange={(e) => setStatusKey(e.target.value)}
+                  options={statuses.map((s) => ({ value: s.key, label: s.nome }))}
+                />
+              </Field>
+              <Field label="Rodadas" htmlFor="act-status-rod">
+                <NumberInput
+                  id="act-status-rod"
+                  placeholder="∞"
+                  value={statusRod}
+                  onChange={(e) => setStatusRod(e.target.value)}
+                />
+              </Field>
+            </div>
+            <div>
+              <Button
+                variant="secondary"
+                icon="plus"
+                disabled={disabled || !statusDef}
+                onClick={() =>
+                  void run(`Condição ${statusDef!.nome}`, (s) =>
+                    applyStatus(s, statusDef!, toNum(statusRod)),
+                  )
+                }
+              >
+                Aplicar condição
+              </Button>
+            </div>
+          </Card>
         </section>
       </div>
 
       {log.length > 0 && (
-        <section className="card" aria-label="Resultado">
-          <ul className="plain-list">
+        <section className="acts-result" aria-label="Resultado">
+          <Icon name="check" size={18} />
+          <ul>
             {log.map((l, i) => (
               <li key={i}>{l}</li>
             ))}

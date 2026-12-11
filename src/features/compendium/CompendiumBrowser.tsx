@@ -1,4 +1,4 @@
-import { Icon } from '../../ui';
+import { Button, Card, EmptyState, Field, Input, Note, Select, Skeleton, Tabs } from '../../ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { TYPE_ICONS } from '../sheet/elements';
 import { ElementIcon } from '../sheet/ElementIcon';
@@ -139,18 +139,60 @@ function summary(e: CompendiumEntry): string {
   }
 }
 
-/** Search with filters; `onPick` adds a "use this" button to each entry. */
+/** A spell's type ("Fogo"), or '' for other entries. */
+function spellType(e: CompendiumEntry): string {
+  return e.kind === 'magia' ? ((e.dados as { tipo?: string }).tipo ?? '') : '';
+}
+
+/** Icon for an entry: the spell's type; otherwise none. */
+function entryIcon(e: CompendiumEntry) {
+  return e.kind === 'magia' ? TYPE_ICONS[spellType(e).split(' / ')[0]!] : undefined;
+}
+
+/** The open entry, in the page's side panel. */
+function EntryPanel({ e }: { e: CompendiumEntry }) {
+  const icon = entryIcon(e);
+  const sub = e.kind === 'magia' ? spellType(e) : summary(e);
+  return (
+    <div className="comp-panel" key={e.id}>
+      <div className="comp-panel-head">
+        {icon && (
+          <span className="comp-panel-icon">
+            <ElementIcon icon={icon} label={spellType(e)} />
+          </span>
+        )}
+        <div className="comp-panel-titles">
+          <p className="eyebrow comp-panel-eyebrow">
+            {KIND_LABEL[e.kind]}
+            {sub ? ` · ${sub}` : ''}
+          </p>
+          <h2 className="title comp-panel-title">{e.nome}</h2>
+        </div>
+      </div>
+      <EntryDetails e={e} />
+    </div>
+  );
+}
+
+/**
+ * Search with filters; `onPick` adds a "use this" button to each entry. `layout="page"` is the
+ * Compêndio page: index tabs, the list on the left and the open entry beside it. Inside a
+ * picker (a dialog) entries open in place.
+ */
 export function CompendiumBrowser({
   kinds,
   onPick,
   pickLabel = 'Adicionar',
   autoFocus = false,
+  layout = 'inline',
 }: {
   kinds: CompendiumKind[];
   onPick?: (e: CompendiumEntry) => void;
   pickLabel?: string;
   autoFocus?: boolean;
+  layout?: 'inline' | 'page';
 }) {
+  const asPage = layout === 'page';
   const [kind, setKind] = useState<CompendiumKind>(kinds[0]!);
   const [q, setQ] = useState('');
   const [tipo, setTipo] = useState('');
@@ -160,6 +202,7 @@ export function CompendiumBrowser({
   const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [openEntry, setOpenEntry] = useState<CompendiumEntry | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const id = useId();
   const top = useRef<HTMLDivElement>(null);
@@ -203,6 +246,170 @@ export function CompendiumBrowser({
     top.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
+  const chooseKind = (k: string) => {
+    setKind(k as CompendiumKind);
+    setPage(0);
+    setResults(null);
+    setOpenEntry(null);
+  };
+
+  const filters = (
+    <div className="comp-filters">
+      <Field label="Buscar" className="comp-q">
+        <Input
+          type="search"
+          value={q}
+          placeholder="Nome, efeito, categoria…"
+          autoFocus={autoFocus}
+          onChange={(e) => filter(setQ)(e.target.value)}
+        />
+      </Field>
+      {kind === 'magia' && (
+        <>
+          <Field label="Tipo" className="comp-filter">
+            <Select
+              value={tipo}
+              onChange={(e) => filter(setTipo)(e.target.value)}
+              options={[{ value: '', label: 'Todos' }, ...SPELL_TYPES]}
+            />
+          </Field>
+          <Field label="Tier" className="comp-filter">
+            <Select
+              value={tier}
+              onChange={(e) => filter(setTier)(e.target.value)}
+              options={[{ value: '', label: 'Todos' }, ...TIERS]}
+            />
+          </Field>
+        </>
+      )}
+    </div>
+  );
+
+  const list =
+    results === null ? (
+      <div className="comp-loading" aria-busy="true" aria-label="Carregando">
+        <Skeleton />
+        <Skeleton width="85%" />
+        <Skeleton width="70%" />
+      </div>
+    ) : results.length === 0 ? (
+      <EmptyState icon="compendium" title="Nada encontrado.">
+        Se o compêndio estiver vazio, o mestre importa o arquivo em Compêndio.
+      </EmptyState>
+    ) : (
+      <ul className="comp-list" aria-label="Resultados">
+        {results.map((e) => {
+          const isOpen = asPage ? openEntry?.id === e.id : open === e.id;
+          const tipoIcon = entryIcon(e);
+          return (
+            <li key={e.id} className={`comp-item ${isOpen ? 'is-open' : ''}`}>
+              <div className="comp-item-head">
+                <button
+                  type="button"
+                  className="comp-item-name"
+                  aria-expanded={isOpen}
+                  aria-controls={asPage ? `${id}-panel` : `${id}-${e.id}`}
+                  onClick={() => {
+                    if (asPage) setOpenEntry(isOpen ? null : e);
+                    else setOpen(isOpen ? null : e.id);
+                  }}
+                >
+                  <span className="comp-item-icon">
+                    {tipoIcon && <ElementIcon icon={tipoIcon} label={spellType(e)} />}
+                  </span>
+                  <strong>{e.nome}</strong>
+                  <span className="small comp-item-sum">{summary(e)}</span>
+                  <span className="data comp-item-src">
+                    {e.fonte}
+                    {e.pagina ? ` p. ${e.pagina}` : ''}
+                  </span>
+                </button>
+                {onPick && (
+                  <Button
+                    variant={picked.includes(e.id) ? 'ghost' : 'secondary'}
+                    size="sm"
+                    icon={picked.includes(e.id) ? 'check' : 'plus'}
+                    aria-label={`${pickLabel}: ${e.nome}`}
+                    onClick={() => {
+                      onPick(e);
+                      setPicked((p) => [...p, e.id]);
+                    }}
+                  >
+                    {pickLabel}
+                  </Button>
+                )}
+              </div>
+              {!asPage && isOpen && (
+                <div id={`${id}-${e.id}`} className="comp-inline-details">
+                  <EntryDetails e={e} />
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+
+  const pager = results !== null && total > PAGE_SIZE && (
+    <nav className="comp-pager" aria-label="Páginas">
+      <span className="data comp-pager-text" aria-live="polite">
+        Página {page + 1} de {pages} · {page * PAGE_SIZE + 1}–
+        {Math.min(total, (page + 1) * PAGE_SIZE)} de {total}
+      </span>
+      <div className="comp-pager-buttons">
+        <Button
+          variant="secondary"
+          size="sm"
+          icon="chevron-left"
+          disabled={page === 0}
+          onClick={() => goTo(page - 1)}
+        >
+          Anterior
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          iconEnd="chevron-right"
+          disabled={page >= pages - 1}
+          onClick={() => goTo(page + 1)}
+        >
+          Próxima
+        </Button>
+      </div>
+    </nav>
+  );
+
+  if (asPage) {
+    return (
+      <div className="comp-browser is-page" ref={top}>
+        <Tabs
+          items={kinds.map((k) => ({ id: k, label: KIND_LABEL[k] }))}
+          value={kind}
+          onChange={chooseKind}
+          label="Categorias do compêndio"
+        >
+          <Card>
+            <div className="comp-page">
+              <section className="comp-main">
+                {filters}
+                {error && <p className="form-error">{error}</p>}
+                {list}
+                {pager}
+              </section>
+              <aside className="comp-side" id={`${id}-panel`} aria-label="Entrada aberta">
+                {openEntry ? (
+                  <EntryPanel e={openEntry} />
+                ) : (
+                  <Note tone="pencil">escolha uma entrada para ler aqui</Note>
+                )}
+              </aside>
+            </div>
+          </Card>
+        </Tabs>
+      </div>
+    );
+  }
+
   return (
     <div className="comp-browser" ref={top}>
       {kinds.length > 1 && (
@@ -214,141 +421,17 @@ export function CompendiumBrowser({
               role="tab"
               aria-checked={k === kind}
               aria-selected={k === kind}
-              onClick={() => {
-                setKind(k);
-                setPage(0);
-                setResults(null);
-              }}
+              onClick={() => chooseKind(k)}
             >
               {KIND_LABEL[k]}
             </button>
           ))}
         </div>
       )}
-      <div className="comp-filters">
-        <label className="label comp-q">
-          Buscar
-          <input
-            className="input"
-            type="search"
-            value={q}
-            placeholder="Nome, efeito, categoria…"
-            autoFocus={autoFocus}
-            onChange={(e) => filter(setQ)(e.target.value)}
-          />
-        </label>
-        {kind === 'magia' && (
-          <>
-            <label className="label">
-              Tipo
-              <select
-                className="input"
-                value={tipo}
-                onChange={(e) => filter(setTipo)(e.target.value)}
-              >
-                <option value="">Todos</option>
-                {SPELL_TYPES.map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            </label>
-            <label className="label">
-              Tier
-              <select
-                className="input"
-                value={tier}
-                onChange={(e) => filter(setTier)(e.target.value)}
-              >
-                <option value="">Todos</option>
-                {TIERS.map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            </label>
-          </>
-        )}
-      </div>
-
+      {filters}
       {error && <p className="form-error">{error}</p>}
-      {results === null ? (
-        <p className="hint">Carregando…</p>
-      ) : results.length === 0 ? (
-        <p className="hint">
-          Nada encontrado. Se o compêndio estiver vazio, o mestre importa o arquivo em Compêndio.
-        </p>
-      ) : (
-        <ul className="plain-list comp-list" aria-label="Resultados">
-          {results.map((e) => {
-            const isOpen = open === e.id;
-            const tipoIcon =
-              e.kind === 'magia' ? TYPE_ICONS[(e.dados.tipo ?? '').split(' / ')[0]!] : undefined;
-            return (
-              <li key={e.id} className={`comp-item ${isOpen ? 'is-open' : ''}`}>
-                <div className="comp-item-head">
-                  <button
-                    type="button"
-                    className="comp-item-name"
-                    aria-expanded={isOpen}
-                    aria-controls={`${id}-${e.id}`}
-                    onClick={() => setOpen(isOpen ? null : e.id)}
-                  >
-                    {tipoIcon && e.kind === 'magia' && (
-                      <ElementIcon icon={tipoIcon} label={e.dados.tipo ?? ''} />
-                    )}
-                    <strong>{e.nome}</strong>
-                    <span className="hint">{summary(e)}</span>
-                  </button>
-                  {onPick && (
-                    <button
-                      type="button"
-                      className="btn-ghost btn-xs"
-                      aria-label={`${pickLabel}: ${e.nome}`}
-                      onClick={() => {
-                        onPick(e);
-                        setPicked((p) => [...p, e.id]);
-                      }}
-                    >
-                      {pickLabel}
-                      {picked.includes(e.id) && (
-                        <Icon name="check" size={14} label="já adicionada" />
-                      )}
-                    </button>
-                  )}
-                </div>
-                {isOpen && (
-                  <div id={`${id}-${e.id}`}>
-                    <EntryDetails e={e} />
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {results !== null && total > PAGE_SIZE && (
-        <nav className="comp-pager" aria-label="Páginas">
-          <button
-            type="button"
-            className="btn-ghost btn-xs"
-            disabled={page === 0}
-            onClick={() => goTo(page - 1)}
-          >
-            ← Anterior
-          </button>
-          <span className="hint" aria-live="polite">
-            Página {page + 1} de {pages} · {page * PAGE_SIZE + 1}–
-            {Math.min(total, (page + 1) * PAGE_SIZE)} de {total}
-          </span>
-          <button
-            type="button"
-            className="btn-ghost btn-xs"
-            disabled={page >= pages - 1}
-            onClick={() => goTo(page + 1)}
-          >
-            Próxima →
-          </button>
-        </nav>
-      )}
+      {list}
+      {pager}
     </div>
   );
 }

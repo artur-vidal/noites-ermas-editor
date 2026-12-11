@@ -472,7 +472,7 @@ test('GM group actions: EXP, rest and conditions for the selected characters', a
 
   await gm.getByRole('link', { name: 'Ações' }).click();
   await expect(
-    gm.getByRole('group', { name: 'Personagens selecionados' }).getByRole('button'),
+    gm.getByRole('group', { name: 'Personagens selecionados' }).getByRole('checkbox'),
   ).not.toHaveCount(0);
   await gm.getByLabel('EXP', { exact: true }).fill('300');
   await gm.getByRole('button', { name: 'Dar EXP' }).click();

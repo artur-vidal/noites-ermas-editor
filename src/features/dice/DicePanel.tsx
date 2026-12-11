@@ -18,7 +18,7 @@ import { TIER_LABELS, withModifier } from '../sheet/derived';
 import { useDice, type DiceCharacter } from './diceContext';
 import { DieFace, DieShape } from './DieFace';
 import { OutcomeBadge, RollCard, RollDice } from './RollCard';
-import { Button, useConfirm } from '../../ui';
+import { Button, Meter, useConfirm } from '../../ui';
 
 type Tab = 'personagem' | 'bandeja';
 
@@ -289,9 +289,15 @@ function CharacterRolls({ c }: { c: DiceCharacter }) {
 
   return (
     <div className="dice-section-list">
-      <p className="hint">
-        Cargas de Sorte: <strong>{luck}</strong>
-      </p>
+      <div className="dice-luck">
+        <Meter
+          label="Sorte"
+          tone="ember"
+          value={luck}
+          max={Math.max(1, luck, d.attr.SOR.total)}
+          compact
+        />
+      </div>
 
       <section className="dice-section">
         <h3 className="sub">Combate</h3>

@@ -1,77 +1,191 @@
-/* Compendium: browser, entry details, picker dialog. */
+/* Compendium: browser (page and picker), entry details, picker dialog, import. */
 
 .comp-browser {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+}
+.comp-browser.is-page {
+  gap: 0;
 }
 .comp-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px 24px;
   align-items: end;
 }
 .comp-q {
-  flex: 1 1 240px;
+  flex: 2 1 240px;
 }
+.comp-filter {
+  flex: 1 1 140px;
+}
+.comp-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The list: ruled rows — type icon, name, summary, source. */
 .comp-list {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  border-top: 1px solid var(--rule-strong);
 }
 .comp-item {
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--bg-sunken);
+  border-bottom: 1px solid var(--rule);
+  transition: background-color var(--dur-fast);
+  animation: vg-fade var(--dur-base) var(--ease-out);
+}
+.comp-item:hover {
+  background: var(--paper-sunken);
 }
 .comp-item.is-open {
-  border-color: var(--border-hover);
+  background: var(--glow-soft);
 }
 .comp-item-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 10px 4px 4px;
+  padding-right: 8px;
 }
 .comp-item-name {
   flex: 1;
   min-width: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 44px minmax(0, max-content) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
-  padding: 8px;
+  gap: 12px;
+  padding: 10px 8px 10px 10px;
   border: 0;
   background: none;
-  color: var(--text);
+  color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
-.comp-item-name .hint {
+.comp-item-name:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.comp-item-name strong {
+  font-weight: 600;
+}
+.comp-item.is-open .comp-item-name strong {
+  color: var(--glow-ink);
+}
+.comp-item-icon {
+  display: flex;
+  align-items: center;
+}
+.comp-item-icon .el-img {
+  height: 20px;
+}
+.comp-item-sum {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--pencil);
 }
-.comp-details {
-  padding: 0 14px 12px;
+.comp-item-src {
+  color: var(--pencil);
+  white-space: nowrap;
+}
+.comp-inline-details {
+  padding: 0 14px 14px;
+}
+
+/* Page layout: the list and the open entry side by side. */
+.comp-page {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 32px;
+  align-items: flex-start;
+}
+.comp-main {
+  flex: 3 1 440px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 24px;
+}
+.comp-side {
+  position: sticky;
+  top: 24px;
+  flex: 2 1 300px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 24px;
+  border: 1px solid var(--rule);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-paper);
+}
+.comp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: vg-rise var(--dur-base) var(--ease-out);
+}
+.comp-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.comp-panel-icon .el-img {
+  height: 40px;
+}
+.comp-panel-eyebrow {
+  margin: 0 0 6px;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.comp-panel-title {
+  margin: 0;
+}
+
+.comp-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   font-size: 14px;
-  color: var(--text-soft);
+  line-height: 21px;
+  color: var(--ink);
 }
 .comp-row-label {
-  font-weight: 700;
-  color: var(--text-muted);
+  font: 400 16px var(--font-hand);
+  color: var(--pencil);
 }
 .comp-desc {
-  margin: 4px 0;
-  font-style: italic;
-  color: var(--text-muted);
+  margin: 6px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  font: 400 15px/24px var(--font-serif);
+  color: var(--ink);
 }
+.comp-details .hint {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.comp-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.comp-pager-text {
+  color: var(--pencil);
+}
+.comp-pager-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+/* Import (GM) */
 .comp-file {
   display: inline-flex;
   align-items: center;
@@ -80,18 +194,28 @@
 .comp-file input {
   display: none;
 }
+.comp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
 
+/* Picker dialog: a note laid on the desk. */
 .comp-dialog {
-  width: min(760px, calc(100vw - 32px));
+  width: min(820px, calc(100vw - 32px));
   max-height: calc(100vh - 64px);
-  padding: 20px;
-  border: 1px solid var(--border-hover);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  color: var(--text);
+  padding: 24px 28px;
+  border: 0;
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-note);
+  color: var(--ink);
+}
+.comp-dialog[open] {
+  animation: vg-drop var(--dur-slow) var(--ease-paper);
 }
 .comp-dialog::backdrop {
-  background: rgb(0 0 0 / 0.6);
+  background: var(--scrim);
 }
 .comp-dialog-head {
   display: flex;
@@ -102,18 +226,7 @@
 .comp-dialog-head .card-title {
   margin: 0;
 }
-.comp-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
 
-.comp-pager {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 12px;
+.comp-item-src {
+  font-size: 12px;
 }

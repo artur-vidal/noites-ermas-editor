@@ -202,8 +202,8 @@ test('the compendium shows 30 entries per page', async ({ browser }) => {
   const pager = ana.getByRole('navigation', { name: 'Páginas' });
   await expect(pager).toContainText('Página 1 de 2 · 1–30 de 35');
   await expect(items).toHaveCount(30);
-  await expect(pager.getByRole('button', { name: '← Anterior' })).toBeDisabled();
-  await pager.getByRole('button', { name: 'Próxima →' }).click();
+  await expect(pager.getByRole('button', { name: 'Anterior' })).toBeDisabled();
+  await pager.getByRole('button', { name: 'Próxima' }).click();
   await expect(pager).toContainText('Página 2 de 2 · 31–35 de 35');
   await expect(items).toHaveCount(5);
   await expect(ana.getByRole('button', { name: /Paginado 35/ })).toBeVisible();

@@ -1,4 +1,4 @@
-import { Icon } from '../../ui';
+import { EmptyState, Icon, Tip } from '../../ui';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useGameLists } from '../campaign/gameListsContext';
@@ -58,233 +58,247 @@ export function CombatPage() {
 
   return (
     <>
-      <header className="combat-header">
+      <header className="page-head">
         <div>
-          <h1 className="page-title">Combate</h1>
-          <p className="hint">
-            Ordem de iniciativa, turnos e PV dos inimigos. Os jogadores veem a ordem (sem o PV dos
-            inimigos nem os ocultos).
-          </p>
+          <p className="eyebrow page-eyebrow">Rastreador de combate</p>
+          <h1 className="page-title cbt-title">
+            Combate
+            <Tip label="Ajuda: o que os jogadores veem">
+              Ordem de iniciativa, turnos e PV dos inimigos. Os jogadores veem a ordem (sem o PV dos
+              inimigos nem os ocultos).
+            </Tip>
+          </h1>
         </div>
-        <span className={`combat-phase ${state.active ? 'on' : ''}`} role="status">
+        <span className={`cbt-phase ${state.active ? 'is-on' : ''}`} role="status">
           {phase}
         </span>
       </header>
 
-      {!state.active ? (
-        <section className="card">
-          <h2 className="card-title">Preparar combate</h2>
-          {!rows ? (
-            <p className="hint">Carregando personagens…</p>
-          ) : (
-            <>
-              <fieldset className="combat-pick">
-                <legend className="label">Personagens no combate</legend>
-                {outside.map((r) => (
-                  <label key={r.id} className="dice-check">
+      <div className="cbt-layout">
+        <div className="cbt-side">
+          {!state.active ? (
+            <section className="card">
+              <h2 className="card-title">Preparar combate</h2>
+              {!rows ? (
+                <p className="hint">Carregando personagens…</p>
+              ) : (
+                <>
+                  <fieldset className="combat-pick">
+                    <legend className="label">Personagens no combate</legend>
+                    {outside.map((r) => (
+                      <label key={r.id} className="dice-check">
+                        <input
+                          type="checkbox"
+                          checked={!excluded.has(r.id)}
+                          onChange={(e) =>
+                            setExcluded((s) => {
+                              const n = new Set(s);
+                              if (e.target.checked) n.delete(r.id);
+                              else n.add(r.id);
+                              return n;
+                            })
+                          }
+                        />
+                        {characterName(r)}
+                      </label>
+                    ))}
+                    {outside.length === 0 && (
+                      <p className="hint">Todos já estão na lista abaixo.</p>
+                    )}
+                  </fieldset>
+                  <label className="dice-check">
                     <input
                       type="checkbox"
-                      checked={!excluded.has(r.id)}
-                      onChange={(e) =>
-                        setExcluded((s) => {
-                          const n = new Set(s);
-                          if (e.target.checked) n.delete(r.id);
-                          else n.add(r.id);
-                          return n;
-                        })
-                      }
+                      checked={topUpLuck}
+                      onChange={(e) => setTopUpLuck(e.target.checked)}
                     />
-                    {characterName(r)}
+                    Completar Cargas de Sorte até a SOR (temporárias: somem no fim)
                   </label>
-                ))}
-                {outside.length === 0 && <p className="hint">Todos já estão na lista abaixo.</p>}
-              </fieldset>
-              <label className="dice-check">
-                <input
-                  type="checkbox"
-                  checked={topUpLuck}
-                  onChange={(e) => setTopUpLuck(e.target.checked)}
-                />
-                Completar Cargas de Sorte até a SOR (temporárias: somem no fim)
-              </label>
-              <button
-                type="button"
-                className="btn"
-                disabled={busy}
-                onClick={() =>
-                  void run(() =>
-                    actions.start(
-                      outside.filter((r) => !excluded.has(r.id)),
-                      topUpLuck,
-                    ),
-                  )
-                }
-              >
-                Iniciar combate
-              </button>
-              <p className="hint">
-                Os jogadores recebem um aviso para rolar a iniciativa; o resultado entra aqui
-                sozinho. Dá para adicionar inimigos antes ou durante a luta.
-              </p>
-            </>
-          )}
-        </section>
-      ) : (
-        <section className="card combat-controls">
-          {state.round === 0 ? (
-            <>
-              <p>
-                {waiting.length === 0
-                  ? 'Todos rolaram a iniciativa.'
-                  : `Faltam rolar: ${waiting.map((e) => e.name).join(', ')}.`}
-              </p>
-              <div className="row-wrap">
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  disabled={busy || !waiting.some((e) => e.kind === 'npc')}
-                  onClick={() => void run(actions.rollEnemyInitiative)}
-                >
-                  Rolar iniciativa dos inimigos
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={busy || order.length === 0}
-                  onClick={() => void run(() => actions.next(false))}
-                >
-                  Começar a rodada 1
-                </button>
-              </div>
-            </>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={busy}
+                    onClick={() =>
+                      void run(() =>
+                        actions.start(
+                          outside.filter((r) => !excluded.has(r.id)),
+                          topUpLuck,
+                        ),
+                      )
+                    }
+                  >
+                    Iniciar combate
+                  </button>
+                  <p className="hint">
+                    Os jogadores recebem um aviso para rolar a iniciativa; o resultado entra aqui
+                    sozinho. Dá para adicionar inimigos antes ou durante a luta.
+                  </p>
+                </>
+              )}
+            </section>
           ) : (
-            <>
-              <p className="combat-now">
-                Vez de <strong>{current?.name ?? '—'}</strong>
-              </p>
-              <div className="row-wrap">
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  disabled={busy}
-                  onClick={() => void run(actions.back)}
-                >
-                  <Icon name="chevron-left" size={16} />
-                  Voltar
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={busy}
-                  onClick={() => void run(() => actions.next(tick))}
-                >
-                  Próximo turno
-                  <Icon name="chevron-right" size={18} />
-                </button>
+            <section className="card combat-controls cbt-turn">
+              {state.round === 0 ? (
+                <>
+                  <p>
+                    {waiting.length === 0
+                      ? 'Todos rolaram a iniciativa.'
+                      : `Faltam rolar: ${waiting.map((e) => e.name).join(', ')}.`}
+                  </p>
+                  <div className="row-wrap">
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      disabled={busy || !waiting.some((e) => e.kind === 'npc')}
+                      onClick={() => void run(actions.rollEnemyInitiative)}
+                    >
+                      Rolar iniciativa dos inimigos
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy || order.length === 0}
+                      onClick={() => void run(() => actions.next(false))}
+                    >
+                      Começar a rodada 1
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="eyebrow cbt-turn-eyebrow">Agora · {phase}</p>
+                  <p className="combat-now">
+                    Vez de <strong>{current?.name ?? '—'}</strong>
+                  </p>
+                  <div className="row-wrap">
+                    <button
+                      type="button"
+                      className="btn-ghost"
+                      disabled={busy}
+                      onClick={() => void run(actions.back)}
+                    >
+                      <Icon name="chevron-left" size={16} />
+                      Voltar
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy}
+                      onClick={() => void run(() => actions.next(tick))}
+                    >
+                      Próximo turno
+                      <Icon name="chevron-right" size={18} />
+                    </button>
+                    <label className="dice-check">
+                      <input
+                        type="checkbox"
+                        checked={tick}
+                        onChange={(e) => setTick(e.target.checked)}
+                      />
+                      Descontar rodadas de buffs e condições no fim do turno
+                    </label>
+                  </div>
+                </>
+              )}
+              <div className="row-wrap combat-end">
                 <label className="dice-check">
                   <input
                     type="checkbox"
-                    checked={tick}
-                    onChange={(e) => setTick(e.target.checked)}
+                    checked={resetUses}
+                    onChange={(e) => setResetUses(e.target.checked)}
                   />
-                  Descontar rodadas de buffs e condições no fim do turno
+                  Ao encerrar, recuperar poderes “por combate”
                 </label>
+                <button
+                  type="button"
+                  className="btn-ghost danger"
+                  disabled={busy}
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: 'Encerrar o combate?',
+                      body: 'A lista de inimigos é apagada.',
+                      tone: 'danger',
+                      confirmLabel: 'Encerrar',
+                    });
+                    if (ok) void run(() => actions.end({ resetUses }));
+                  }}
+                >
+                  Encerrar combate
+                </button>
+                <button type="button" className="btn-ghost" onClick={() => openDice(true)}>
+                  <Icon name="dice" size={16} />
+                  Abrir dados
+                </button>
               </div>
-            </>
+            </section>
           )}
-          <div className="row-wrap combat-end">
-            <label className="dice-check">
-              <input
-                type="checkbox"
-                checked={resetUses}
-                onChange={(e) => setResetUses(e.target.checked)}
-              />
-              Ao encerrar, recuperar poderes “por combate”
-            </label>
-            <button
-              type="button"
-              className="btn-ghost danger"
-              disabled={busy}
-              onClick={async () => {
-                const ok = await confirm({
-                  title: 'Encerrar o combate?',
-                  body: 'A lista de inimigos é apagada.',
-                  tone: 'danger',
-                  confirmLabel: 'Encerrar',
-                });
-                if (ok) void run(() => actions.end({ resetUses }));
-              }}
-            >
-              Encerrar combate
-            </button>
-            <button type="button" className="btn-ghost" onClick={() => openDice(true)}>
-              <Icon name="dice" size={16} />
-              Abrir dados
-            </button>
-          </div>
-        </section>
-      )}
 
-      <section className="card">
-        <h2 className="card-title">Ordem</h2>
-        {order.length === 0 ? (
-          <p className="hint">Ninguém ainda.</p>
-        ) : (
-          <ol className="combat-order" aria-label="Ordem de iniciativa">
-            {order.map((e) =>
-              e.kind === 'pc' ? (
-                <PcRow
-                  key={e.id}
-                  entry={e}
-                  row={actions.rowOf(e.character_id)}
-                  isTurn={state.turn === e.id}
-                  busy={busy}
-                  run={run}
-                  actions={actions}
-                />
-              ) : (
-                <NpcRow
-                  key={e.id}
-                  entry={e}
-                  isTurn={state.turn === e.id}
-                  busy={busy}
-                  run={run}
-                  actions={actions}
-                />
-              ),
+          <EnemyForm busy={busy} onAdd={(e) => void run(() => actions.addEnemies(e))} />
+
+          {log.length > 0 && (
+            <section className="card">
+              <h2 className="card-title">Registro</h2>
+              <ul className="plain-list combat-log" aria-label="Registro do combate">
+                {log.map((l, i) => (
+                  <li key={i}>{l}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <div className="cbt-main">
+          <section className="cbt-order-block">
+            <h2 className="heading sheet-h">Ordem de iniciativa</h2>
+            {order.length === 0 ? (
+              <EmptyState icon="combat" title="Ninguém ainda.">
+                Escolha os personagens e adicione inimigos ao lado.
+              </EmptyState>
+            ) : (
+              <ol className="combat-order" aria-label="Ordem de iniciativa">
+                {order.map((e) =>
+                  e.kind === 'pc' ? (
+                    <PcRow
+                      key={e.id}
+                      entry={e}
+                      row={actions.rowOf(e.character_id)}
+                      isTurn={state.turn === e.id}
+                      busy={busy}
+                      run={run}
+                      actions={actions}
+                    />
+                  ) : (
+                    <NpcRow
+                      key={e.id}
+                      entry={e}
+                      isTurn={state.turn === e.id}
+                      busy={busy}
+                      run={run}
+                      actions={actions}
+                    />
+                  ),
+                )}
+              </ol>
             )}
-          </ol>
-        )}
-        {state.active && outside.length > 0 && (
-          <div className="row-wrap">
-            <span className="hint">Entrar na luta:</span>
-            {outside.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                className="btn-ghost btn-xs"
-                disabled={busy}
-                onClick={() => void run(() => actions.addCharacters([r], topUpLuck))}
-              >
-                + {characterName(r)}
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <EnemyForm busy={busy} onAdd={(e) => void run(() => actions.addEnemies(e))} />
-
-      {log.length > 0 && (
-        <section className="card">
-          <h2 className="card-title">Registro</h2>
-          <ul className="plain-list combat-log" aria-label="Registro do combate">
-            {log.map((l, i) => (
-              <li key={i}>{l}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+            {state.active && outside.length > 0 && (
+              <div className="row-wrap">
+                <span className="hint">Entrar na luta:</span>
+                {outside.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    className="btn-ghost btn-xs"
+                    disabled={busy}
+                    onClick={() => void run(() => actions.addCharacters([r], topUpLuck))}
+                  >
+                    + {characterName(r)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
     </>
   );
 }

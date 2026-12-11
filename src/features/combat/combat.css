@@ -351,3 +351,145 @@
   font-family: var(--font-mono);
   font-style: normal;
 }
+
+/* ======================================================================
+   Redesign: GM combat tracker following the "Combate" artboard.
+   ====================================================================== */
+.cbt-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cbt-phase {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-sm);
+  color: var(--pencil);
+  font: 600 12px/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  rotate: var(--tilt-stamp);
+}
+.cbt-phase.is-on {
+  color: var(--glow-ink);
+}
+.cbt-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+  align-items: flex-start;
+}
+.cbt-main {
+  order: 1;
+  flex: 3 1 480px;
+  min-width: 0;
+}
+.cbt-side {
+  order: 2;
+  flex: 2 1 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.cbt-order-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cbt-turn {
+  border-color: var(--glow-ink);
+  box-shadow:
+    var(--shadow-paper),
+    0 0 30px -8px var(--glow-halo);
+}
+.cbt-turn-eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.cbt-turn .combat-now {
+  margin: 0;
+  font: italic 500 26px/1.1 var(--font-serif);
+}
+
+/* Each combatant: a sheet on the desk; the one whose turn it is glows. */
+.combat-order {
+  gap: 10px;
+}
+.combat-row {
+  padding: 14px 18px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
+  transition:
+    border-color var(--dur-base) var(--ease-glow),
+    box-shadow var(--dur-base) var(--ease-glow),
+    opacity var(--dur-base);
+}
+.combat-row.is-turn {
+  border-color: var(--glow-ink);
+  background: var(--paper);
+  box-shadow:
+    var(--shadow-paper),
+    0 0 26px -8px var(--glow-halo);
+}
+.combat-row.is-danger {
+  border-color: var(--blood);
+}
+.combat-row.is-defeated {
+  opacity: 0.6;
+}
+.combat-name strong {
+  font: 600 16px var(--font-sans);
+}
+
+/* HP bars as rulers. */
+.bar {
+  height: 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--blood-fill);
+  transition: width var(--dur-base) var(--ease-out);
+}
+.bar-pv .bar-fill,
+.bar-low .bar-fill {
+  background: var(--blood-fill);
+}
+.bar-en .bar-fill {
+  background: var(--tide);
+}
+.bar-label {
+  font: 500 11px/14px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.bar-value {
+  font: 600 14px var(--font-mono);
+}
+
+/* Bars inside the tracker rows: always a usable width, ruler colours. */
+.combat-row .bar-row {
+  width: 100%;
+  min-width: 220px;
+  grid-template-columns: 34px minmax(100px, 1fr) auto;
+}
+.combat-row .bar {
+  border-radius: var(--radius-sm);
+  border-color: var(--rule);
+  background: var(--paper-sunken);
+}
+.combat-row .bar .bar-fill {
+  border-radius: 0;
+  background: var(--blood-fill);
+}
