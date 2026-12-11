@@ -153,15 +153,6 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
             <Button icon="dice" onClick={() => dice.setOpen(true)}>
               Rolar dados
             </Button>
-            <div className="sheet-head-tools">
-              {isGm && (
-                <Link to={`/mestre/historico/${id}`} className="vg-btn vg-btn-ghost vg-btn-sm">
-                  <Icon name="history" size={16} />
-                  <span className="vg-btn-label">Histórico</span>
-                </Link>
-              )}
-              <SheetFiles characterId={id} />
-            </div>
           </div>
         </div>
         <div className="sheet-head-fields">
@@ -201,6 +192,16 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
           <GmNotes characterId={id} />
         </Card>
       )}
+      {/* The sheet's files and history, out of the way at the end of the page. */}
+      <footer className="sheet-foot-tools">
+        {isGm && (
+          <Link to={`/mestre/historico/${id}`} className="vg-btn vg-btn-ghost vg-btn-sm">
+            <Icon name="history" size={16} />
+            <span className="vg-btn-label">Histórico</span>
+          </Link>
+        )}
+        <SheetFiles characterId={id} />
+      </footer>
     </>
   );
 }

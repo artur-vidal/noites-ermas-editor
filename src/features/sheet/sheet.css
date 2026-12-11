@@ -2180,3 +2180,23 @@ a.attr-bonus:hover {
     flex-basis: 100%;
   }
 }
+
+/* History, export and import at the end of the sheet. */
+.sheet-foot-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
+}
+.sheet-foot-tools .sheet-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.sheet-foot-tools a.vg-btn {
+  text-decoration: none;
+}
