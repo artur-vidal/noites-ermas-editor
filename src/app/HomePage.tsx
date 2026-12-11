@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { PageSkeleton } from './Shell';
+import { Card, CardLink, EmptyState, Icon } from '../ui';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './auth/context';
 import { PartyOverview } from '../features/gm/PartyOverview';
@@ -34,38 +35,33 @@ function PlayerHome() {
 
   return (
     <>
-      <header>
-        <h1 className="page-title">Olá, {profile?.display_name || profile?.username}</h1>
-        <p className="hint">
-          {isGm ? 'Você é o mestre de Noites Ermas.' : 'Bem-vindo a Noites Ermas.'}
-        </p>
+      <header className="page-head">
+        <div>
+          <p className="note page-note">{isGm ? 'você é o mestre' : 'bem-vindo de volta'}</p>
+          <h1 className="page-title">Olá, {profile?.display_name || profile?.username}</h1>
+        </div>
       </header>
 
-      <section className="card">
-        <h2 className="card-title">{isGm ? 'Fichas do grupo' : 'Sua ficha'}</h2>
-        {!characters ? (
-          <p className="hint">Carregando…</p>
-        ) : characters.length === 0 ? (
-          <p className="hint">
-            {isGm
-              ? 'Nenhuma ficha ainda. Crie contas em Jogadores; cada uma já vem com uma ficha.'
-              : 'Você ainda não tem ficha. Fale com o mestre.'}
-          </p>
-        ) : (
-          <ul className="plain-list">
-            {characters.map((c) => (
-              <li key={c.id}>
-                <Link to={`/ficha/${c.id}/ficha`}>{c.name}</Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {isGm && (
-        <p>
-          <Link to="/mestre/jogadores">Gerenciar jogadores →</Link>
-        </p>
+      {!characters ? (
+        <PageSkeleton />
+      ) : characters.length === 0 ? (
+        <Card>
+          <EmptyState icon="sheet" title="Você ainda não tem ficha.">
+            O mestre cria a ficha e ela aparece aqui.
+          </EmptyState>
+        </Card>
+      ) : (
+        <div className="home-sheets">
+          {characters.map((c, i) => (
+            <CardLink key={c.id} to={`/ficha/${c.id}/ficha`} aria-label={`Abrir ${c.name}`}>
+              <Card appear={i} eyebrow="Sua ficha" title={c.name}>
+                <span className="small home-open">
+                  Abrir a ficha <Icon name="chevron-right" size={14} />
+                </span>
+              </Card>
+            </CardLink>
+          ))}
+        </div>
       )}
     </>
   );
