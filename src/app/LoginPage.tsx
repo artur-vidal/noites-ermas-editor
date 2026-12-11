@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { isSupabaseConfigured } from '../lib/env';
+import { Button, Card, Field, Icon, Input } from '../ui';
 import { useAuth } from './auth/context';
 import './login.css';
 
@@ -26,51 +27,55 @@ export function LoginPage() {
 
   return (
     <div className="login">
-      <form className="card login-card" onSubmit={onSubmit}>
-        <div>
-          <span className="login-brand">Vagalumes</span>
-          <p className="hint">Noites Ermas · Grimório do Coração</p>
+      <div className="login-brand">
+        <p className="note login-sub">noites ermas</p>
+        <div className="login-name">
+          <span className="login-mark">
+            <Icon name="firefly" size={56} />
+          </span>
+          <h1 className="display-xl login-title">Vagalumes</h1>
         </div>
-        {!isSupabaseConfigured && <p className="form-error">Servidor não configurado.</p>}
-        <div>
-          <label className="label" htmlFor="username">
-            Usuário
-          </label>
-          <input
-            id="username"
-            className="input"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-        </div>
-        <div>
-          <label className="label" htmlFor="password">
-            Senha
-          </label>
-          <input
-            id="password"
-            className="input"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
-        {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="btn" type="submit" disabled={busy || !isSupabaseConfigured}>
-          {busy ? 'Entrando…' : 'Entrar'}
-        </button>
-        <p className="hint">Sem conta? Peça ao mestre.</p>
-      </form>
+      </div>
+
+      <Card title="Entrar" className="login-card">
+        <form className="login-form" onSubmit={onSubmit}>
+          {!isSupabaseConfigured && (
+            <p className="login-error" role="alert">
+              Servidor não configurado.
+            </p>
+          )}
+          <Field label="Usuário">
+            <Input
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+          </Field>
+          <Field label="Senha">
+            <Input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </Field>
+          {error && (
+            <p className="login-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="login-foot">
+            <span className="small login-muted">Peça ao mestre para criar sua conta.</span>
+            <Button type="submit" disabled={busy || !isSupabaseConfigured}>
+              {busy ? 'Entrando…' : 'Entrar'}
+            </Button>
+          </div>
+        </form>
+      </Card>
     </div>
   );
 }

@@ -1,20 +1,62 @@
 .login {
-  min-height: 100%;
-  display: grid;
-  place-items: center;
-  padding: 24px 16px;
-  background: radial-gradient(circle at 50% 30%, rgb(99 212 38 / 0.08), transparent 55%), var(--bg);
-}
-.login-card {
-  width: 100%;
-  max-width: 380px;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: 64px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 40px 80px;
 }
 .login-brand {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 34px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
-  text-shadow: 0 0 14px rgb(99 212 38 / 0.4);
+  flex: 0 1 480px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: vg-rise var(--dur-slow) var(--ease-out) both;
+}
+.login-sub {
+  margin: 0;
+  color: var(--ember);
+}
+.login-name {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.login-mark {
+  display: grid;
+  color: var(--glow-ink);
+  filter: drop-shadow(0 0 8px var(--glow-halo));
+  animation: vg-flicker 3.4s ease-in-out infinite;
+  animation-play-state: var(--motion-loops);
+}
+.login-title {
+  margin: 0;
+}
+.login-card {
+  flex: 0 1 400px;
+  min-width: 0;
+  animation: vg-rise var(--dur-slow) var(--ease-out) var(--dur-fast) both;
+}
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.login-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.login-muted {
+  color: var(--pencil);
+}
+.login-error {
+  margin: 0;
+  font-size: 14px;
+  color: var(--blood);
 }

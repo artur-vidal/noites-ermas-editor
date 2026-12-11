@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { useAuth } from './auth/context';
 import { useDice } from '../features/dice/diceContext';
@@ -40,6 +40,14 @@ export function Shell() {
   const { pathname } = useLocation();
   const dice = useDice();
   const [collapsed, setCollapsed] = useState(readCollapsed);
+  // Fixed pieces (the media dock) sit beside the bookmarks, whatever their width.
+  useEffect(() => {
+    const root = document.documentElement.style;
+    root.setProperty('--side-w', `var(--bookmarks-w${collapsed ? '-collapsed' : ''})`);
+    return () => {
+      root.removeProperty('--side-w');
+    };
+  }, [collapsed]);
 
   const toggle = () => {
     setCollapsed((c) => {

@@ -82,7 +82,7 @@ test('music starts in sync on every client after all of them loaded it', async (
   await music.getByRole('button', { name: 'Tocar tema de teste' }).click();
   // Everyone loads, then it starts by itself.
   await expect(music.getByText('Tocando')).toBeVisible({ timeout: 20_000 });
-  await expect(ana.getByRole('button', { name: /♪ tema de teste/ })).toBeVisible();
+  await expect(ana.getByRole('button', { name: /tema de teste/ })).toBeVisible();
   await gm.waitForTimeout(1500);
 
   // Same instant on the shared clock: both devices must be at the same position.

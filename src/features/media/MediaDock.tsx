@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Button, Icon } from '../../ui';
 import type { AudioChannel } from './audioEngine';
 import { useMedia, useMediaController } from './mediaContext';
 import './media.css';
@@ -10,7 +11,10 @@ const CHANNELS: { key: AudioChannel; label: string }[] = [
   { key: 'video', label: 'Cutscenes' },
 ];
 
-/** Bottom-right dock: join the session (unlocks audio), now playing, personal volumes. */
+/**
+ * Bottom-left dock, beside the bookmarks: join the session (unlocks audio), what is playing,
+ * and personal volumes. It slides up when it appears; the panel opens above it.
+ */
 export function MediaDock() {
   const controller = useMediaController();
   const media = useMedia();
@@ -23,6 +27,8 @@ export function MediaDock() {
   const music = media.rows.music;
   const ambience = media.rows.ambience;
   const somethingOn = [music, ambience, media.rows.video].some((r) => r && r.status !== 'idle');
+  const playing = music?.status === 'playing';
+  const loading = media.loading.music || media.loading.video;
 
   async function join() {
     setJoining(true);
@@ -35,39 +41,28 @@ export function MediaDock() {
 
   if (!media.joined) {
     return (
-      <div className={`media-dock ${somethingOn ? 'attention' : ''}`}>
-        <button type="button" className="btn" disabled={joining} onClick={() => void join()}>
-          {joining ? 'Entrando…' : '🔊 Entrar na sessão'}
-        </button>
-        {somethingOn && <span className="media-dock-hint">O mestre está tocando algo</span>}
+      <div className={`media-dock is-join ${somethingOn ? 'attention' : ''}`}>
+        <Button icon="volume" disabled={joining} onClick={() => void join()}>
+          {joining ? 'Entrando…' : 'Entrar na sessão'}
+        </Button>
+        {somethingOn && <span className="note media-dock-hint">o mestre está tocando algo</span>}
       </div>
     );
   }
 
   return (
     <div className="media-dock" aria-label="Som da sessão">
-      <button
-        type="button"
-        className="media-dock-toggle"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <span className="online-dot on" aria-hidden />
-        {music?.status === 'playing' ? `♪ ${titleOf(music.asset_id)}` : 'Som da sessão'}
-        {(media.loading.music || media.loading.video) && (
-          <span className="media-dock-hint"> · carregando…</span>
-        )}
-      </button>
       {open && (
         <div className="media-dock-panel">
-          <p className="hint">
-            Música: {music?.status === 'playing' ? titleOf(music.asset_id) : 'parada'}
+          <p className="small media-dock-now">
+            Música: <b>{playing ? titleOf(music?.asset_id) : 'parada'}</b>
             <br />
-            Ambiente: {ambience?.status === 'playing' ? titleOf(ambience.asset_id) : 'parado'}
+            Ambiente:{' '}
+            <b>{ambience?.status === 'playing' ? titleOf(ambience.asset_id) : 'parado'}</b>
           </p>
           {CHANNELS.map((c) => (
             <label key={c.key} className="vol">
-              <span>{c.label}</span>
+              <span className="field-label">{c.label}</span>
               <input
                 type="range"
                 min={0}
@@ -79,10 +74,26 @@ export function MediaDock() {
               />
             </label>
           ))}
-          <p className="hint">O volume vale só para você.</p>
-          {music?.status === 'playing' && <SyncReadout />}
+          <p className="small media-dock-muted">O volume vale só para você.</p>
+          {playing && <SyncReadout />}
         </div>
       )}
+      <button
+        type="button"
+        className={`media-dock-toggle ${playing ? 'is-playing' : ''}`}
+        aria-expanded={open}
+        aria-label={playing ? `Som da sessão: ${titleOf(music?.asset_id)}` : 'Som da sessão'}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <span className="media-dock-icon">
+          <Icon name="media" size={18} />
+        </span>
+        <span className="media-dock-title">
+          {playing ? titleOf(music?.asset_id) : 'Som da sessão'}
+        </span>
+        {loading && <span className="small media-dock-muted">carregando…</span>}
+        <Icon name={open ? 'close' : 'volume'} size={16} />
+      </button>
       {media.error && <p className="field-error">{media.error}</p>}
     </div>
   );
@@ -101,7 +112,7 @@ function SyncReadout() {
   const ms = Math.round(sync.drift);
   return (
     <p
-      className="hint"
+      className="small media-dock-muted"
       title="Diferença para o relógio comum e ajuste de velocidade deste aparelho"
     >
       Sincronia: {ms > 0 ? '+' : ''}

@@ -1,44 +1,50 @@
-/* Handout overlay: dark backdrop, card slides left → center, then center → right. */
+/* Handout overlay: the scrim fades in, the taped card slides up and settles tilted. */
 
 .handout-overlay {
   position: fixed;
   inset: 0;
-  z-index: 300;
+  z-index: var(--z-overlay);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 18px;
-  padding: 24px;
+  padding: 56px 24px 24px;
   overflow: hidden;
-  background: rgb(3 8 11 / 0.86);
-  animation: handout-fade-in 400ms ease-out both;
   cursor: wait;
   outline: none;
 }
 .handout-overlay.can-close {
   cursor: pointer;
 }
-.handout-overlay.is-leaving {
-  animation: handout-fade-out 650ms ease-in forwards;
+.handout-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  animation: vg-fade var(--dur-slow) var(--ease-out) both;
 }
-
-.handout-card {
-  width: min(980px, 100%);
-  max-height: calc(100vh - 120px);
-  display: grid;
-  grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
-  gap: 40px;
-  animation: handout-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.handout-card.no-image {
-  grid-template-columns: 1fr;
+.handout-sheet {
+  position: relative;
   width: min(680px, 100%);
+  max-height: calc(100dvh - 140px);
+  display: flex;
+  flex-direction: column;
+  rotate: var(--tilt-left);
+  animation: handout-in var(--dur-moment) var(--ease-paper) both;
 }
-.is-leaving .handout-card {
-  animation: handout-out 650ms cubic-bezier(0.6, 0, 0.84, 0.3) forwards;
+.handout-sheet:has(.handout-image) {
+  width: min(820px, 100%);
 }
-
+.handout-card {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-6) var(--space-6) var(--space-5);
+}
+.handout-card > .vg-card-body {
+  min-height: 0;
+  overflow-y: auto;
+  gap: var(--space-5);
+}
 .handout-image {
   display: grid;
   place-items: center;
@@ -46,45 +52,38 @@
 }
 .handout-image img {
   max-width: 100%;
-  max-height: calc(100vh - 170px);
+  max-height: 52dvh;
   object-fit: contain;
-  border-radius: var(--radius);
-  box-shadow: 0 24px 80px rgb(0 0 0 / 0.6);
+  box-shadow: var(--shadow-paper);
 }
 .handout-text {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 18px;
-  min-height: 0;
-  overflow-y: auto;
+  gap: 16px;
 }
 .handout-title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 60px;
-  line-height: 1.05;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--accent);
-  text-shadow: 0 0 14px rgb(99 212 38 / 0.3);
+  overflow-wrap: anywhere;
 }
 .handout-desc {
   margin: 0;
-  font-size: 17px;
-  line-height: 1.6;
+  max-width: 60ch;
   white-space: pre-wrap;
-  color: var(--text);
-  text-shadow: 0 1px 6px rgb(0 0 0 / 0.8);
 }
 .handout-hint {
-  min-height: 20px;
+  position: relative;
+  min-height: 24px;
   margin: 0;
-  font-size: 14px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  animation: handout-fade-in 500ms ease-out both;
+  color: var(--ink);
+  animation: vg-fade var(--dur-slow) var(--ease-out) both;
+}
+
+/* Leaving: the card drops away, the scrim fades. */
+.handout-overlay.is-leaving .handout-sheet {
+  animation: handout-out var(--dur-slow) var(--ease-in) forwards;
+}
+.handout-overlay.is-leaving .handout-scrim {
+  animation: vg-fade var(--dur-slow) var(--ease-in) reverse forwards;
 }
 .is-leaving .handout-hint {
   visibility: hidden;
@@ -92,38 +91,21 @@
 
 @keyframes handout-in {
   from {
-    transform: translateX(-110vw);
+    opacity: 0;
+    translate: 0 calc(48px * var(--motion-distance));
+    rotate: calc(var(--tilt-left) * 3 * var(--motion-distance));
   }
 }
 @keyframes handout-out {
   to {
-    transform: translateX(110vw);
-  }
-}
-@keyframes handout-fade-in {
-  from {
     opacity: 0;
-  }
-}
-@keyframes handout-fade-out {
-  to {
-    opacity: 0;
+    translate: 0 calc(32px * var(--motion-distance));
   }
 }
 
 @media (max-width: 760px) {
   .handout-card {
-    grid-template-columns: 1fr;
-    overflow-y: auto;
-  }
-  .handout-title {
-    font-size: 40px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .handout-card,
-  .is-leaving .handout-card {
-    animation-duration: 1ms;
+    padding: var(--space-5);
   }
 }
 
