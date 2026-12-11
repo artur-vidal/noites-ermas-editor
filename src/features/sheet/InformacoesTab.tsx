@@ -7,6 +7,7 @@ import { FEAT_LEVELS } from '../../rules/tables';
 import { NumberField, SelectField, TextArea, TextField } from './fields';
 import { PageHeader } from './PageHeader';
 import { BIO_SECTIONS, SOCIAL_SKILLS, emptyItem, WEEKDAYS } from './schema';
+import { useConfirm } from '../../ui';
 
 const SUBTABS = [
   { key: 'progresso', label: 'Progresso' },
@@ -198,13 +199,22 @@ function AddButton({
 const I = ['informacoes', 'inventario'];
 
 function Inventario() {
+  const confirm = useConfirm();
   const sheet = useSheet();
   const { set } = useSheetActions();
   const itens = sheet.informacoes.inventario.itens;
 
-  function remove(i: number) {
+  async function remove(i: number) {
     const item = itens[i];
-    if (item?.nome && !window.confirm(`Remover "${item.nome}" do inventário?`)) return;
+    if (
+      item?.nome &&
+      !(await confirm({
+        title: `Remover "${item.nome}" do inventário?`,
+        tone: 'danger',
+        confirmLabel: 'Remover',
+      }))
+    )
+      return;
     set(
       [...I, 'itens'],
       itens.filter((_, j) => j !== i),

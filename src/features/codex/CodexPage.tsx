@@ -19,6 +19,7 @@ import {
 } from './codex';
 import '../sheet/sheet.css';
 import './codex.css';
+import { useConfirm } from '../../ui';
 
 const arcanaName = (i: number | null) => (i === null ? '' : (ARCANAS[i] ?? ''));
 
@@ -292,6 +293,7 @@ function NpcEditor({
   onPatch: (c: NpcChanges) => void;
   onDeleted: () => void;
 }) {
+  const confirm = useConfirm();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -430,7 +432,14 @@ function NpcEditor({
         type="button"
         className="btn-ghost danger codex-delete"
         onClick={async () => {
-          if (!confirm(`Apagar ${npc.nome} do fichário?`)) return;
+          if (
+            !(await confirm({
+              title: `Apagar ${npc.nome} do fichário?`,
+              tone: 'danger',
+              confirmLabel: 'Apagar',
+            }))
+          )
+            return;
           await deleteNpc(npc);
           onDeleted();
         }}

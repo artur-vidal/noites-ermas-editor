@@ -14,9 +14,11 @@ import { useCombatActions, type NewEnemy } from './useCombatActions';
 import '../sheet/sheet.css';
 import '../gm/party.css';
 import './combat.css';
+import { useConfirm } from '../../ui';
 
 /** GM: initiative order, turns, enemy HP, Death's Door. Players see the order in a banner. */
 export function CombatPage() {
+  const confirm = useConfirm();
   const { rows } = useParty();
   const { state, entries } = useCombat();
   const actions = useCombatActions(rows);
@@ -200,9 +202,14 @@ export function CombatPage() {
               type="button"
               className="btn-ghost danger"
               disabled={busy}
-              onClick={() => {
-                if (confirm('Encerrar o combate? A lista de inimigos é apagada.'))
-                  void run(() => actions.end({ resetUses }));
+              onClick={async () => {
+                const ok = await confirm({
+                  title: 'Encerrar o combate?',
+                  body: 'A lista de inimigos é apagada.',
+                  tone: 'danger',
+                  confirmLabel: 'Encerrar',
+                });
+                if (ok) void run(() => actions.end({ resetUses }));
               }}
             >
               Encerrar combate

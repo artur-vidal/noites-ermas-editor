@@ -6,6 +6,7 @@ import { ElementIcon } from '../sheet/ElementIcon';
 import type { ElementIconKey } from '../sheet/elements';
 import '../sheet/sheet.css';
 import './lists.css';
+import { useConfirm } from '../../ui';
 
 type Kind = ListItemRow['kind'];
 const KINDS: { kind: Kind; label: string }[] = [
@@ -109,6 +110,7 @@ function ListTable({
   run: (fn: () => Promise<void>) => void;
   onEdit: (row: ListItemRow) => void;
 }) {
+  const confirm = useConfirm();
   const lists = useGameLists();
   const rows = useListRows();
   const setHidden = useSetHidden();
@@ -173,11 +175,14 @@ function ListTable({
                       type="button"
                       className="btn-ghost danger"
                       aria-label={`Apagar ${it.name}`}
-                      onClick={() => {
+                      onClick={async () => {
                         if (
-                          window.confirm(
-                            `Apagar "${it.name}"? Fichas que usam continuam com o nome.`,
-                          )
+                          await confirm({
+                            title: `Apagar "${it.name}"?`,
+                            body: 'Fichas que usam continuam com o nome.',
+                            tone: 'danger',
+                            confirmLabel: 'Apagar',
+                          })
                         ) {
                           run(() => listsApi.removeCustom(row.id));
                         }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { pathLabel, valueLabel } from './historyLabels';
+import { useConfirm } from '../../ui';
 
 interface LogRow {
   id: number;
@@ -16,6 +17,7 @@ const PAGE = 100;
 
 /** GM: every change made to one sheet, newest first, with "Restaurar". */
 export function HistoryPage() {
+  const confirm = useConfirm();
   const { id } = useParams();
   const [rows, setRows] = useState<LogRow[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -61,7 +63,12 @@ export function HistoryPage() {
   async function restore(row: LogRow) {
     if (!supabase || !id) return;
     const label = pathLabel(row.path);
-    if (!window.confirm(`Restaurar "${label}" para "${valueLabel(row.old_value)}"?`)) return;
+    const ok = await confirm({
+      title: `Restaurar "${label}"?`,
+      body: `Volta para "${valueLabel(row.old_value)}".`,
+      confirmLabel: 'Restaurar',
+    });
+    if (!ok) return;
     const { error: err } = await supabase.rpc('patch_character', {
       p_id: id,
       p_patches: [{ path: row.path, value: row.old_value ?? null }],

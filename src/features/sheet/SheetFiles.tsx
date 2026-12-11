@@ -9,9 +9,11 @@ import {
   replaceSheetPatches,
   sheetFile,
 } from './exportJson';
+import { useConfirm } from '../../ui';
 
 /** Sidebar: download this sheet as JSON; the GM can also replace it from a file. */
 export function SheetFiles({ characterId }: { characterId: string }) {
+  const confirm = useConfirm();
   const { sheet, row, status } = useSheetSnapshot();
   const isGm = useAuth().profile?.role === 'gm';
   const input = useRef<HTMLInputElement>(null);
@@ -34,9 +36,12 @@ export function SheetFiles({ characterId }: { characterId: string }) {
       const question = imported.sameSheet
         ? `Voltar a ficha "${name}" para a versão do arquivo (${from})?`
         : `Substituir a ficha "${name}" pelos dados de "${from}" (de outra ficha)?`;
-      if (!window.confirm(`${question}\n\nA troca fica no Histórico e pode ser desfeita lá.`)) {
-        return;
-      }
+      const ok = await confirm({
+        title: question,
+        body: 'A troca fica no Histórico e pode ser desfeita lá.',
+        confirmLabel: 'Substituir',
+      });
+      if (!ok) return;
       setBusy(true);
       const { error } = await supabase.rpc('patch_character', {
         p_id: characterId,

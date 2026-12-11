@@ -23,6 +23,7 @@ import {
 } from './calendar';
 import { useCalendar } from './calendarContext';
 import './calendar.css';
+import { useConfirm } from '../../ui';
 
 const COLOR_LABEL: Record<MarkColor, string> = {
   verde: 'Verde',
@@ -251,11 +252,19 @@ function DayPanel({
   isGm: boolean;
   onNotesChanged: () => void;
 }) {
+  const confirm = useConfirm();
   const { state, patchState, patchMarks } = useCalendar();
   const isToday = state?.hoje === day;
 
   async function removeMark(m: CalendarMark) {
-    if (!confirm(`Apagar a marcação "${m.titulo}"?`)) return;
+    if (
+      !(await confirm({
+        title: `Apagar a marcação "${m.titulo}"?`,
+        tone: 'danger',
+        confirmLabel: 'Apagar',
+      }))
+    )
+      return;
     patchMarks((l) => l.filter((x) => x.id !== m.id));
     await supabase?.from('calendar_marks').delete().eq('id', m.id);
   }

@@ -25,8 +25,10 @@ import {
   type Persona,
   type Spell,
 } from './schema';
+import { useConfirm } from '../../ui';
 
 export function PersonaTab({ characterId }: { characterId: string }) {
+  const confirm = useConfirm();
   const sheet = useSheet();
   const { set } = useSheetActions();
   const [selected, setSelected] = useState(0);
@@ -46,13 +48,15 @@ export function PersonaTab({ characterId }: { characterId: string }) {
     setSelected(personas.length);
   }
 
-  function remove(i: number) {
+  async function remove(i: number) {
     const p = personas[i];
-    if (
-      !window.confirm(`Apagar a Persona "${p?.nome || `Persona ${i + 1}`}" e todas as suas magias?`)
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: `Apagar a Persona "${p?.nome || `Persona ${i + 1}`}"?`,
+      body: 'Todas as magias dela vão junto.',
+      tone: 'danger',
+      confirmLabel: 'Apagar',
+    });
+    if (!ok) return;
     set(
       ['personas'],
       personas.filter((_, j) => j !== i),
@@ -338,6 +342,7 @@ export function SpellsCard({
   magias: Spell[];
   title?: string;
 }) {
+  const confirm = useConfirm();
   const { set } = useSheetActions();
   const sheet = useSheet();
   const d = useDerived();
@@ -345,7 +350,7 @@ export function SpellsCard({
   const [notice, setNotice] = useState<string | null>(null);
 
   /** Spend a use; with none left, cast by paying Energy equal to the spell's Grau. */
-  function cast(i: number) {
+  async function cast(i: number) {
     const m = magias[i];
     if (!m) return;
     const name = m.nome || `Magia ${i + 1}`;
@@ -360,20 +365,27 @@ export function SpellsCard({
       return;
     }
     const energia = sheet.ficha.vitais.energiaAtual ?? d.energiaMax;
-    if (
-      !window.confirm(
-        `${name} está sem usos. Gastar ${tier} de Energia (${energia} → ${energia - tier})?`,
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: `${name} está sem usos.`,
+      body: `Gastar ${tier} de Energia (${energia} → ${energia - tier})?`,
+      confirmLabel: 'Gastar Energia',
+    });
+    if (!ok) return;
     set(['ficha', 'vitais', 'energiaAtual'], energia - tier);
     setNotice(`${name}: conjurada com ${tier} de Energia.`);
   }
 
-  function remove(i: number) {
+  async function remove(i: number) {
     const m = magias[i];
-    if (m?.nome && !window.confirm(`Remover a magia "${m.nome}"?`)) return;
+    if (
+      m?.nome &&
+      !(await confirm({
+        title: `Remover a magia "${m.nome}"?`,
+        tone: 'danger',
+        confirmLabel: 'Remover',
+      }))
+    )
+      return;
     set(
       [...base, 'magias'],
       magias.filter((_, j) => j !== i),

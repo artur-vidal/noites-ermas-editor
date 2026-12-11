@@ -16,6 +16,7 @@ import {
 import { useParty } from './useParty';
 import '../sheet/sheet.css';
 import './party.css';
+import { useConfirm } from '../../ui';
 
 type Action = (sheet: Sheet, d: Derived) => ActionResult;
 
@@ -26,6 +27,7 @@ const toNum = (v: string) => {
 
 /** GM: actions applied to several characters at once (through patch_character, so they're logged). */
 export function ActionsPage() {
+  const confirm = useConfirm();
   const { rows } = useParty();
   const { statuses } = useGameLists();
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
@@ -74,8 +76,12 @@ export function ActionsPage() {
     }
   }
 
-  const reset = (event: ResetEvent, titulo: string) => {
-    if (!window.confirm(`${titulo}: aplicar aos personagens selecionados?`)) return;
+  const reset = async (event: ResetEvent, titulo: string) => {
+    const ok = await confirm({
+      title: `${titulo}: aplicar aos personagens selecionados?`,
+      confirmLabel: 'Aplicar',
+    });
+    if (!ok) return;
     void run(titulo, (sheet, d) => {
       const patches = resetPatches(sheet, event, d);
       return { patches, summary: `${patches.length} ajuste(s)` };

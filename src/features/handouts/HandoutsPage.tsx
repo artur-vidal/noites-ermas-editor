@@ -13,6 +13,7 @@ import {
 import { RecipientPicker } from './RecipientPicker';
 import { useHandoutPreview } from './handoutContext';
 import './handouts.css';
+import { useConfirm } from '../../ui';
 
 const time = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', {
@@ -24,6 +25,7 @@ const time = (iso: string) =>
 
 /** GM: prepare a handout (image, title, description) and send it to every player's screen. */
 export function HandoutsPage() {
+  const confirm = useConfirm();
   const preview = useHandoutPreview();
   const [list, setList] = useState<Handout[] | null>(null);
   const [titulo, setTitulo] = useState('');
@@ -207,7 +209,14 @@ export function HandoutsPage() {
                 onSend={(to) => void resend(h, to)}
                 onPreview={() => preview(h)}
                 onDelete={async () => {
-                  if (!confirm(`Apagar “${h.titulo}”?`)) return;
+                  if (
+                    !(await confirm({
+                      title: `Apagar “${h.titulo}”?`,
+                      tone: 'danger',
+                      confirmLabel: 'Apagar',
+                    }))
+                  )
+                    return;
                   await deleteHandout(h);
                   setList((l) => l?.filter((x) => x.id !== h.id) ?? l);
                 }}

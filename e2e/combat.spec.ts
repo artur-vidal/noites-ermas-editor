@@ -104,8 +104,11 @@ test('GM runs a fight: initiative from the sheet, hidden enemy, damage and turns
   await expect(banner(ana)).toContainText('É a sua vez!');
 
   // End: the banner goes away.
-  gm.once('dialog', (d) => void d.accept());
   await gm.getByRole('button', { name: 'Encerrar combate' }).click();
+  await gm
+    .getByRole('alertdialog', { name: 'Encerrar o combate?' })
+    .getByRole('button', { name: 'Encerrar' })
+    .click();
   await expect(banner(ana)).toBeHidden();
   await expect(gm.getByText('Ninguém ainda.')).toBeVisible();
 });
@@ -164,7 +167,10 @@ test('temporary Luck, buffs counting down, and Death’s Door', async ({ browser
   await expect(banner(ana)).toContainText('Rodada 2');
 
   // End: temporary charges go away (none spent → back to 1).
-  gm.once('dialog', (d) => void d.accept());
   await gm.getByRole('button', { name: 'Encerrar combate' }).click();
+  await gm
+    .getByRole('alertdialog', { name: 'Encerrar o combate?' })
+    .getByRole('button', { name: 'Encerrar' })
+    .click();
   await expect(ana.getByLabel('Cargas de Sorte')).toHaveValue('1');
 });

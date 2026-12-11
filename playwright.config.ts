@@ -33,6 +33,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
+    // Animations never make tests wait or flake (docs/REDESIGN.md §8).
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
     {

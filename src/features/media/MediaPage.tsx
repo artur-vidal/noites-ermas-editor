@@ -6,6 +6,7 @@ import { detectVideoCodec, mobileWarning } from './videoFormat';
 import { Slider, Toggle } from '../../ui/LocalFirstInputs';
 import { positionAt, readiness, type Channel, type PlaybackRow } from './timeline';
 import './media.css';
+import { useConfirm } from '../../ui';
 
 const KINDS: { kind: MediaKind; label: string; accept: string }[] = [
   { kind: 'music', label: 'Música', accept: 'audio/*' },
@@ -448,9 +449,18 @@ function AssetList({
   actionLabel: string | null;
   onAction: (a: MediaAsset) => void;
 }) {
+  const confirm = useConfirm();
   const controller = useMediaController();
   async function remove(a: MediaAsset) {
-    if (!supabase || !window.confirm(`Apagar "${a.title}" da biblioteca?`)) return;
+    if (!supabase) return;
+    if (
+      !(await confirm({
+        title: `Apagar "${a.title}" da biblioteca?`,
+        tone: 'danger',
+        confirmLabel: 'Apagar',
+      }))
+    )
+      return;
     await supabase.storage.from('media').remove([a.storage_path]);
     await supabase.from('media_assets').delete().eq('id', a.id);
     await controller?.refreshAssets();

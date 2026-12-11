@@ -291,8 +291,8 @@ test('casting spends uses, then Energy equal to the Grau', async ({ browser }) =
   await ana.getByRole('button', { name: 'Conjurar Agilao' }).click();
   await expect(ana.getByLabel('Usos atuais')).toHaveValue('0');
 
-  ana.once('dialog', (dialog) => void dialog.accept());
   await ana.getByRole('button', { name: 'Conjurar Agilao' }).click();
+  await ana.getByRole('dialog').getByRole('button', { name: 'Gastar Energia' }).click();
   await expect(
     ana.getByRole('status').filter({ hasText: 'conjurada com 2 de Energia' }),
   ).toBeVisible();
@@ -354,8 +354,8 @@ test('Supressor: Modo Orguia applies the buffs, ends with Energy loss and Choque
 
   // GM: Novo dia restores the daily power for everyone.
   await gm.getByRole('link', { name: 'Ações' }).click();
-  gm.once('dialog', (dlg) => void dlg.accept());
   await gm.getByRole('button', { name: 'Novo dia' }).click();
+  await gm.getByRole('dialog').getByRole('button', { name: 'Aplicar' }).click();
   await expect(gm.getByRole('region', { name: 'Resultado' })).toContainText('ajuste');
   await ana.getByRole('link', { name: 'Classe', exact: true }).click();
   await expect(ana.getByRole('button', { name: 'Ativar Modo Orguia' })).toBeEnabled();
@@ -431,8 +431,8 @@ test('GM history shows edits and can restore a value', async ({ browser }) => {
     .click();
   const row = gm.getByRole('row', { name: /Jogador/ }).first();
   await expect(row).toContainText('Ana Clara');
-  gm.once('dialog', (dlg) => void dlg.accept());
   await row.getByRole('button', { name: 'Restaurar' }).click();
+  await gm.getByRole('dialog').getByRole('button', { name: 'Restaurar' }).click();
   await expect(gm.getByRole('status').filter({ hasText: 'restaurado' })).toBeVisible();
   // Consecutive edits merge into one entry, so restoring goes back to before both: empty.
   await expect(ana.getByLabel('Jogador')).toHaveValue('');
@@ -542,12 +542,12 @@ test('a sheet goes out and back in as JSON; the GM downloads a full backup', asy
   // …and the GM brings the exported version back. Ana sees it live.
   await gm.goto(ana.url());
   await saved(gm);
-  gm.once('dialog', (d) => void d.accept());
   await gm.getByLabel('Arquivo da ficha').setInputFiles({
     name: 'ficha.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(file)),
   });
+  await gm.getByRole('dialog').getByRole('button', { name: 'Substituir' }).click();
   await expect(gm.getByText('Ficha importada de "Akira Kurusu".')).toBeVisible();
   await expect(ana.getByLabel('Personagem')).toHaveValue('Akira Kurusu');
   await expect(ana.getByLabel('Vitalidade base')).toHaveValue('3');

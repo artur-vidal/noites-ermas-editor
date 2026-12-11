@@ -18,10 +18,12 @@ import { TIER_LABELS, withModifier } from '../sheet/derived';
 import { useDice, type DiceCharacter } from './diceContext';
 import { DieFace, DieShape } from './DieFace';
 import { OutcomeBadge, RollCard, RollDice } from './RollCard';
+import { useConfirm } from '../../ui';
 
 type Tab = 'personagem' | 'bandeja';
 
 export function DicePanel() {
+  const confirm = useConfirm();
   const { open, setOpen, character, rolls, secret, setSecret, clear } = useDice();
   const isGm = useAuth().profile?.role === 'gm';
   const [tab, setTab] = useState<Tab>('personagem');
@@ -96,8 +98,15 @@ export function DicePanel() {
             <button
               type="button"
               className="btn-ghost btn-xs danger"
-              onClick={() => {
-                if (confirm('Apagar todo o histórico de rolagens?')) void clear();
+              onClick={async () => {
+                if (
+                  await confirm({
+                    title: 'Apagar todo o histórico de rolagens?',
+                    tone: 'danger',
+                    confirmLabel: 'Apagar',
+                  })
+                )
+                  void clear();
               }}
             >
               Limpar
