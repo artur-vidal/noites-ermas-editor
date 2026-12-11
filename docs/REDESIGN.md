@@ -1,6 +1,6 @@
 # Redesign "caderno de campo noturno" · Migration plan
 
-Status: **in progress (2026-12-12)**. Phases 0–3 done on `redesign`; next: Phase 4 (other pages).
+Status: **in progress (2026-12-12)**. Phases 0–4 done on `redesign`; next: Phase 5 (finish and merge).
 
 This plan moves the whole app to the new Vagalumes design system in one go, on a separate branch,
 without changing how the app behaves except for the few new features listed in §7.
@@ -177,7 +177,24 @@ NPCs (editor: hidden = dashed card, secret notes), Compêndio (import strip at t
 | "Mandar como handout" from the Compêndio          | to review | none (reuses handouts)                                                                                                                                                                         |
 
 Items marked "to review" are confirmed or dropped with the user when their phase starts.
-Migrations get pgTAP tests like the existing ones.
+
+Done 2026-12-12. Notes from building it:
+
+- Every page took the notebook look at once by restyling the pre-redesign global classes
+  (`card`, `page-title`, `label`, `input`, `btn`, `table`, `chip`, `tabs`…); pages with an
+  artboard got their own layout on top: Grupo (whole-card links, presence dot, meters,
+  latest rolls), player home, Minha conta, Histórico, NPCs, the class description page.
+  Barlow (Google Fonts) is gone; no emoji are used as icons any more.
+- Theme and "start collapsed": migration `20261212000000_profile_preferences` (columns +
+  `set_my_preferences()`, pgTAP tests). The app reads them in a separate query, so it keeps
+  working on a server without the migration (the choice then lasts in that browser).
+- "Desfazer" in Histórico reuses `patch_character` (GM-only for other people's sheets, and
+  the write is logged as a new change): no new RPC was needed.
+- Class description: stored in the class's `list_items.data` (`frase`, `descricao`,
+  `secoes`), edited by the GM on `/classes/:key`. Showing a hidden book class again now keeps
+  its row instead of deleting it, so the description survives.
+- Not built (still "to review"): offline queue count, save conflict, "Mandar como handout".
+  Migrations get pgTAP tests like the existing ones.
 
 ## 8. Phase 5 — Finish and merge
 

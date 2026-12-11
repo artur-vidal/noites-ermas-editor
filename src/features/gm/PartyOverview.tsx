@@ -37,11 +37,11 @@ export function PartyOverview() {
         <div className="page-actions">
           <Link to="/mestre/combate" className="vg-btn vg-btn-secondary vg-btn-md">
             <Icon name="combat" size={18} />
-            <span className="vg-btn-label">Combate</span>
+            <span className="vg-btn-label">Iniciar combate</span>
           </Link>
           <Link to="/mestre/acoes" className="vg-btn vg-btn-primary vg-btn-md">
             <Icon name="sun" size={18} />
-            <span className="vg-btn-label">Ações do grupo</span>
+            <span className="vg-btn-label">Novo dia</span>
           </Link>
         </div>
       </header>
