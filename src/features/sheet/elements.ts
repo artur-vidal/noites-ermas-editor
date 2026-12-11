@@ -64,6 +64,14 @@ export function elementIconUrl(key: ElementIconKey): string | null {
   return gameAssetUrl(`elements/${key}.png`);
 }
 
+/**
+ * Equipment pictures of the compendium (weapons, accessories, items), uploaded the same way
+ * (`game-assets/equipment/<key>.png`); the key comes with the entry. Armor has none.
+ */
+export function equipmentIconUrl(key: string): string | null {
+  return /^[a-z0-9-]+$/.test(key) ? gameAssetUrl(`equipment/${key}.png`) : null;
+}
+
 /** Social skill badges, uploaded the same way (`game-assets/socials/<skill>.png`). */
 export function socialIconUrl(key: SocialSkill): string | null {
   return gameAssetUrl(`socials/${key}.png`);

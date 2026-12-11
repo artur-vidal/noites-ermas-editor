@@ -366,3 +366,18 @@
   display: flex;
   flex-direction: column;
 }
+
+/* Equipment pictures; rows of armor and Personas have no icon column at all. */
+.comp-item-name.no-icon {
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto auto;
+}
+.comp-equip-img {
+  display: block;
+  width: 32px;
+  height: 24px;
+  object-fit: contain;
+}
+.comp-panel-icon .comp-equip-img {
+  width: 40px;
+  height: 40px;
+}

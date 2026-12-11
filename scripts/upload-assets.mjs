@@ -7,6 +7,8 @@
  *
  * Element icons: private/Elements/*.png (or private/Elements.zip) → game-assets/elements/<key>.png
  * Social skill icons: private/Socials/*.png → game-assets/socials/<key>.png
+ * Equipment icons: private/Equipment/*.png → game-assets/equipment/<kebab-name>.png
+ *   ("Grenade Launchers.png" → grenade-launchers.png; the compendium file names the key)
  */
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -42,10 +44,26 @@ const SOCIAL_FILES = {
   'Guts.png': 'coragem',
 };
 
+// Every PNG in private/Equipment, keyed by its name in kebab case.
+const kebab = (file) =>
+  file
+    .replace(/\.png$/i, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-');
+const EQUIPMENT_DIR = join('private', 'Equipment');
+const EQUIPMENT_FILES = existsSync(EQUIPMENT_DIR)
+  ? Object.fromEntries(
+      readdirSync(EQUIPMENT_DIR)
+        .filter((f) => /\.png$/i.test(f))
+        .map((f) => [f, kebab(f)]),
+    )
+  : {};
+
 const remote = process.argv.includes('--remote');
 const SETS = [
   { name: 'element', src: join('private', 'Elements'), folder: 'elements', files: ELEMENT_FILES },
   { name: 'social skill', src: join('private', 'Socials'), folder: 'socials', files: SOCIAL_FILES },
+  { name: 'equipment', src: EQUIPMENT_DIR, folder: 'equipment', files: EQUIPMENT_FILES },
 ];
 const uploadRoot = join('private', 'tmp', 'upload');
 

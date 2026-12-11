@@ -11,7 +11,7 @@ import {
   Tabs,
 } from '../../ui';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { TYPE_ICONS } from '../sheet/elements';
+import { equipmentIconUrl, TYPE_ICONS } from '../sheet/elements';
 import { ElementIcon } from '../sheet/ElementIcon';
 import { RESISTANCE_KEYS } from '../sheet/schema';
 import {
@@ -176,16 +176,40 @@ function entryIcon(e: CompendiumEntry) {
   return e.kind === 'magia' ? TYPE_ICONS[spellType(e).split(' / ')[0]!] : undefined;
 }
 
+/** Kinds whose rows have an icon column (armor and Personas have none). */
+const ICON_KINDS: CompendiumKind[] = ['magia', 'arma', 'acessorio', 'item'];
+
+/** The spell's type, or the picture of a weapon, accessory or item. */
+function EntryIcon({ e }: { e: CompendiumEntry }) {
+  const [failed, setFailed] = useState(false);
+  if (e.kind === 'magia') {
+    const icon = entryIcon(e);
+    return icon ? <ElementIcon icon={icon} label={spellType(e)} /> : null;
+  }
+  const key = (e.dados as { icone?: string }).icone;
+  const url = key ? equipmentIconUrl(key) : null;
+  if (!url || failed) return null;
+  return (
+    <img
+      src={url}
+      alt=""
+      className="comp-equip-img"
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 /** The open entry, in the page's side panel. */
 function EntryPanel({ e }: { e: CompendiumEntry }) {
-  const icon = entryIcon(e);
   const sub = e.kind === 'magia' ? spellType(e) : summary(e);
+  const hasIcon = e.kind === 'magia' ? !!entryIcon(e) : !!(e.dados as { icone?: string }).icone;
   return (
     <div className="comp-panel" key={e.id}>
       <div className="comp-panel-head">
-        {icon && (
+        {hasIcon && ICON_KINDS.includes(e.kind) && (
           <span className="comp-panel-icon">
-            <ElementIcon icon={icon} label={spellType(e)} />
+            <EntryIcon e={e} />
           </span>
         )}
         <div className="comp-panel-titles">
@@ -335,13 +359,12 @@ export function CompendiumBrowser({
       <ul className="comp-list" aria-label="Resultados">
         {results.map((e) => {
           const isOpen = asPage ? openEntry?.id === e.id : open === e.id;
-          const tipoIcon = entryIcon(e);
           return (
             <li key={e.id} className={`comp-item ${isOpen ? 'is-open' : ''}`}>
               <div className="comp-item-head">
                 <button
                   type="button"
-                  className="comp-item-name"
+                  className={`comp-item-name ${ICON_KINDS.includes(e.kind) ? '' : 'no-icon'}`}
                   aria-expanded={isOpen}
                   aria-controls={asPage ? `${id}-panel` : `${id}-${e.id}`}
                   onClick={() => {
@@ -349,9 +372,11 @@ export function CompendiumBrowser({
                     else setOpen(isOpen ? null : e.id);
                   }}
                 >
-                  <span className="comp-item-icon">
-                    {tipoIcon && <ElementIcon icon={tipoIcon} label={spellType(e)} />}
-                  </span>
+                  {ICON_KINDS.includes(e.kind) && (
+                    <span className="comp-item-icon">
+                      <EntryIcon e={e} />
+                    </span>
+                  )}
                   <strong>{e.nome}</strong>
                   <span className="small comp-item-sum">{summary(e)}</span>
                   <span className="data comp-item-cost">
