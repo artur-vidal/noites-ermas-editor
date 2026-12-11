@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
+import { Button, Icon, Note, Tip } from '../../ui';
+import { useFlipChildren } from '../../ui/motion';
 import { useSheetActions, useSheet } from './context';
 import { NumberField, TextField } from './fields';
 import { BUFF_TARGETS, buffTargetLabel, newBuff } from './schema';
@@ -20,6 +22,8 @@ export function BuffsCard() {
   const [alvo, setAlvo] = useState<string>(BUFF_TARGETS[0]?.key ?? 'FOR');
   const [valor, setValor] = useState('1');
   const [nome, setNome] = useState('');
+  const listRef = useRef<HTMLUListElement>(null);
+  useFlipChildren(listRef);
 
   function add(e: FormEvent) {
     e.preventDefault();
@@ -44,23 +48,25 @@ export function BuffsCard() {
   }
 
   return (
-    <section className="card" aria-labelledby="buffs-title">
-      <div>
-        <h2 id="buffs-title" className="card-title">
+    <section className="fx-list" aria-labelledby="buffs-title">
+      <div className="fx-list-head">
+        <h2 id="buffs-title" className="heading sheet-h">
           Buffs
         </h2>
-        <p className="hint">Buffs de combate somam no atributo; buffs sociais somam no Grau.</p>
+        <Tip label="Ajuda: buffs">
+          Buffs de combate somam no atributo; buffs sociais somam no Grau.
+        </Tip>
       </div>
 
-      <form className="buff-add" onSubmit={add} aria-label="Adicionar buff">
-        <div className="buff-add-row">
-          <div style={{ flex: '2 1 150px' }}>
-            <label className="label" htmlFor="buff-alvo">
-              Atributo
-            </label>
+      <form className="fx-add" onSubmit={add} aria-label="Adicionar buff">
+        <div className="vg-field">
+          <label className="vg-field-label" htmlFor="buff-alvo">
+            Atributo
+          </label>
+          <div className="vg-select">
             <select
               id="buff-alvo"
-              className="input"
+              className="vg-input"
               value={alvo}
               onChange={(e) => setAlvo(e.target.value)}
             >
@@ -74,107 +80,99 @@ export function BuffsCard() {
                 </optgroup>
               ))}
             </select>
-          </div>
-          <div style={{ flex: '0 1 80px' }}>
-            <label className="label" htmlFor="buff-valor">
-              Valor
-            </label>
-            <input
-              id="buff-valor"
-              className="input num"
-              inputMode="decimal"
-              value={valor}
-              onChange={(e) => setValor(e.target.value)}
-            />
+            <Icon name="chevron-right" size={16} className="vg-select-caret" />
           </div>
         </div>
-        <div className="buff-add-row">
-          <div style={{ flex: '1 1 160px' }}>
-            <label className="label" htmlFor="buff-nome">
-              Origem (opcional)
-            </label>
-            <input
-              id="buff-nome"
-              className="input"
-              placeholder="ex.: Tarukaja"
-              value={nome}
-              onChange={(e) => setNome(e.target.value)}
-            />
-          </div>
-          <button type="submit" className="btn">
-            Adicionar
-          </button>
+        <div className="vg-field fx-add-num">
+          <label className="vg-field-label" htmlFor="buff-valor">
+            Valor
+          </label>
+          <input
+            id="buff-valor"
+            className="vg-input vg-input-num"
+            inputMode="decimal"
+            value={valor}
+            onChange={(e) => setValor(e.target.value)}
+          />
         </div>
+        <div className="vg-field">
+          <label className="vg-field-label" htmlFor="buff-nome">
+            Origem (opcional)
+          </label>
+          <input
+            id="buff-nome"
+            className="vg-input"
+            placeholder="ex.: Tarukaja"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+          />
+        </div>
+        <Button type="submit" variant="secondary" size="sm" icon="plus">
+          Adicionar
+        </Button>
       </form>
 
       {buffs.length === 0 ? (
-        <p className="hint">Nenhum buff ativo.</p>
+        <Note tone="pencil">nenhum buff</Note>
       ) : (
-        <ul className="buff-list" aria-label="Buffs">
+        <ul ref={listRef} className="fx-rows" aria-label="Buffs">
           {buffs.map((b, i) => {
             const base = ['ficha', 'buffs', String(i)];
             const label = `${buffTargetLabel(b.alvo)} ${signed(b.valor)}`;
+            const neg = (b.valor ?? 0) < 0;
             return (
-              <li key={b.id || i} className={`buff ${b.ativo ? '' : 'is-off'}`}>
-                <label className="buff-toggle" title={b.ativo ? 'Desativar' : 'Ativar'}>
-                  <Toggle
-                    checked={b.ativo}
-                    aria-label={`Ativo: ${label}`}
-                    onChecked={(v) => set([...base, 'ativo'], v)}
-                  />
-                </label>
-                <div className="buff-main">
-                  <div className="buff-head">
-                    <span className={`buff-value ${(b.valor ?? 0) < 0 ? 'neg' : ''}`}>
+              <li key={b.id || i} className={`fx-row ${b.ativo ? '' : 'is-off'}`}>
+                <Toggle
+                  checked={b.ativo}
+                  aria-label={`Ativo: ${label}`}
+                  title={b.ativo ? 'Desativar' : 'Ativar'}
+                  onChecked={(v) => set([...base, 'ativo'], v)}
+                />
+                <div className="fx-row-main">
+                  <h3 className="fx-row-title">
+                    <span className={`buff-val ${neg ? 'is-blood' : 'is-glow'}`}>
                       {signed(b.valor)}
                     </span>
                     <span className="buff-target">{buffTargetLabel(b.alvo)}</span>
-                  </div>
+                  </h3>
                   <TextField
                     path={[...base, 'nome']}
                     srLabel={`Origem: ${label}`}
                     placeholder="Origem (ex.: Tarukaja)"
+                    className="fx-row-origin"
                   />
-                  <div className="buff-fields">
-                    <div className="buff-mini">
-                      <span aria-hidden>Valor</span>
-                      <NumberField
-                        path={[...base, 'valor']}
-                        srLabel={`Valor: ${label}`}
-                        inputClassName="input-sm"
-                      />
-                    </div>
-                    <div className="buff-mini">
-                      <span aria-hidden>Rodadas</span>
-                      <NumberField
-                        path={[...base, 'duracao']}
-                        srLabel={`Rodadas restantes: ${label}`}
-                        placeholder="∞"
-                        inputClassName="input-sm"
-                      />
-                    </div>
-                  </div>
                 </div>
-                <div className="buff-actions">
+                <div className="fx-row-side">
+                  <NumberField
+                    path={[...base, 'valor']}
+                    srLabel={`Valor: ${label}`}
+                    inputClassName="input-sm"
+                  />
+                  <NumberField
+                    path={[...base, 'duracao']}
+                    srLabel={`Rodadas restantes: ${label}`}
+                    placeholder="∞"
+                    inputClassName="input-sm"
+                  />
+                  <span className="small fx-row-unit">rodadas</span>
                   {b.duracao !== null && (
-                    <button
-                      type="button"
-                      className="btn-ghost"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       title="Passar uma rodada"
                       aria-label={`Passar uma rodada: ${label}`}
                       onClick={() => tick(i)}
                     >
-                      −1 rod.
-                    </button>
+                      Passar rodada
+                    </Button>
                   )}
-                  <button
-                    type="button"
-                    className="btn-ghost danger"
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon="trash"
                     aria-label={`Remover buff: ${label}`}
                     onClick={() => remove(i)}
-                  >
-                    ✕
-                  </button>
+                  />
                 </div>
               </li>
             );

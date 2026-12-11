@@ -1539,3 +1539,260 @@ a.attr-bonus:hover {
   max-width: 56px;
   object-fit: contain;
 }
+
+/* ----- Combate tab ----- */
+.combat-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-7);
+  align-items: flex-start;
+}
+.combat-main {
+  flex: 3 1 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+}
+.combat-side {
+  flex: 2 1 320px;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: 28px;
+  border: 1px solid var(--rule);
+  background: var(--paper-sunken);
+}
+.combat-side-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.combat-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.combat-side-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.combat-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.total-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 0;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  transition:
+    border-color var(--dur-base) var(--ease-glow),
+    color var(--dur-base) var(--ease-glow);
+}
+.total-box-key {
+  font: 500 11px var(--font-mono);
+  letter-spacing: 0.1em;
+  color: var(--pencil);
+}
+.total-box b {
+  font: 600 26px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.total-box i {
+  font: 600 12px var(--font-mono);
+  font-style: normal;
+  color: var(--glow-ink);
+}
+.total-box.is-up {
+  border-color: var(--glow-ink);
+}
+.total-box.is-up b {
+  color: var(--glow-ink);
+}
+.total-box.is-down {
+  border-color: var(--blood);
+}
+.total-box.is-down b,
+.total-box.is-down i {
+  color: var(--blood);
+}
+.combat-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  color: var(--pencil);
+}
+.combat-social strong {
+  color: var(--ink);
+}
+.combat-side .roll-row {
+  grid-template-columns: 1fr;
+}
+.active-persona-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+}
+.res-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.res-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: var(--radius-pill);
+  font: 600 12px var(--font-mono);
+  background: var(--paper);
+  color: var(--pencil);
+}
+.res-chip .el-img {
+  height: 16px;
+}
+.res-chip-Fraco {
+  background: var(--blood-soft);
+  color: var(--blood);
+}
+.res-chip-Resiste {
+  background: var(--tide-soft);
+  color: var(--tide);
+}
+.res-chip-Anula,
+.res-chip-Absorve {
+  background: var(--ember-soft);
+  color: var(--ember);
+}
+.res-chip-Reflete {
+  background: var(--glow-soft);
+  color: var(--glow-ink);
+}
+
+/* Condition and buff lists */
+.fx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fx-list-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fx-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.fx-add > .vg-field {
+  flex: 1 1 160px;
+}
+.fx-add > .fx-add-num {
+  flex: 0 0 auto;
+}
+.fx-add .vg-input-num {
+  width: 72px;
+  height: 40px;
+}
+.fx-add-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--pencil);
+}
+.fx-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.fx-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: start;
+  padding: 16px 0;
+  border-top: 1px solid var(--rule);
+  transition: opacity var(--dur-base);
+  animation: vg-rise var(--dur-base) var(--ease-out);
+}
+.fx-row.is-off {
+  opacity: 0.55;
+}
+.fx-row > input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin-top: 6px;
+  accent-color: var(--glow);
+}
+.fx-row-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fx-row-title {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font: italic 500 22px/1.15 var(--font-serif);
+}
+.fx-row-meta {
+  font: 500 12px var(--font-mono);
+  font-style: normal;
+  color: var(--pencil);
+}
+.fx-row-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--pencil);
+}
+.fx-row-origin .vg-input {
+  height: 32px;
+  font-size: 14px;
+}
+.fx-row-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.fx-row-unit {
+  color: var(--pencil);
+}
+.buff-val {
+  font: 600 20px var(--font-mono);
+  font-style: normal;
+}
+.buff-target {
+  font: 600 15px var(--font-sans);
+  font-style: normal;
+}
+.is-blood {
+  color: var(--blood);
+}
+.is-glow {
+  color: var(--glow-ink);
+}
