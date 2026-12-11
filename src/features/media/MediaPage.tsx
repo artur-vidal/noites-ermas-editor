@@ -1,4 +1,4 @@
-import { Icon } from '../../ui';
+import { Icon, Tip } from '../../ui';
 import { useState, type FormEvent } from 'react';
 import { supabase } from '../../lib/supabase';
 import type { MediaAsset, MediaKind } from './controller';
@@ -62,13 +62,19 @@ export function MediaPage() {
 
   return (
     <>
-      <header>
-        <h1 className="page-title">Mídia</h1>
-        <p className="hint">
-          Música e cutscenes começam juntas em todos, depois que todos que entraram na sessão
-          carregarem. Ambiente e efeitos tocam na hora. Relógio sincronizado com ±
-          {Number.isFinite(controller.clock.error) ? Math.round(controller.clock.error) : '…'} ms.
-        </p>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow page-eyebrow">Toca para todos os jogadores</p>
+          <h1 className="page-title page-title-tip">
+            Mídia
+            <Tip label="Ajuda: sobre esta página">
+              Música e cutscenes começam juntas em todos, depois que todos que entraram na sessão
+              carregarem. Ambiente e efeitos tocam na hora. Relógio sincronizado com ±
+              {Number.isFinite(controller.clock.error) ? Math.round(controller.clock.error) : '…'}{' '}
+              ms.
+            </Tip>
+          </h1>
+        </div>
       </header>
       {!media.joined && (
         <p className="form-notice">

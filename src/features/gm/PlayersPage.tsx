@@ -1,3 +1,4 @@
+import { Tip } from '../../ui';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { isValidUsername, MIN_PASSWORD_LENGTH, normalizeUsername } from '../../lib/username';
 import { useAuth } from '../../app/auth/context';
@@ -93,9 +94,16 @@ export function PlayersPage() {
 
   return (
     <>
-      <header>
-        <h1 className="page-title">Jogadores</h1>
-        <p className="hint">Crie as contas dos jogadores e redefina senhas esquecidas.</p>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow page-eyebrow">Contas da mesa</p>
+          <h1 className="page-title page-title-tip">
+            Jogadores
+            <Tip label="Ajuda: sobre esta página">
+              Crie as contas dos jogadores e redefina senhas esquecidas.
+            </Tip>
+          </h1>
+        </div>
       </header>
 
       {error && (
@@ -105,103 +113,105 @@ export function PlayersPage() {
       )}
       {notice && <p className="form-notice">{notice}</p>}
 
-      <form className="card" onSubmit={onCreate}>
-        <h2 className="card-title">Nova conta</h2>
-        <div className="players-form">
-          <div>
-            <label className="label" htmlFor="new-username">
-              Usuário
-            </label>
-            <input
-              id="new-username"
-              className="input"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-            />
+      <div className="page-split">
+        <form className="card page-split-side players-new" onSubmit={onCreate}>
+          <h2 className="card-title">Nova conta</h2>
+          <div className="players-form">
+            <div>
+              <label className="label" htmlFor="new-username">
+                Usuário
+              </label>
+              <input
+                id="new-username"
+                className="input"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="new-name">
+                Nome do jogador
+              </label>
+              <input
+                id="new-name"
+                className="input"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                maxLength={60}
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="new-password">
+                Senha inicial
+              </label>
+              <input
+                id="new-password"
+                className="input"
+                type="text"
+                autoComplete="new-password"
+                minLength={MIN_PASSWORD_LENGTH}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+            <button className="btn" type="submit" disabled={busy}>
+              Criar
+            </button>
           </div>
-          <div>
-            <label className="label" htmlFor="new-name">
-              Nome do jogador
-            </label>
-            <input
-              id="new-name"
-              className="input"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              maxLength={60}
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="new-password">
-              Senha inicial
-            </label>
-            <input
-              id="new-password"
-              className="input"
-              type="text"
-              autoComplete="new-password"
-              minLength={MIN_PASSWORD_LENGTH}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-          <button className="btn" type="submit" disabled={busy}>
-            Criar
-          </button>
-        </div>
-        <p className="hint">
-          O jogador pode trocar a senha depois em “Minha conta”. Ninguém, nem o mestre, consegue ver
-          senhas já definidas.
-        </p>
-      </form>
+          <p className="hint">
+            O jogador pode trocar a senha depois em “Minha conta”. Ninguém, nem o mestre, consegue
+            ver senhas já definidas.
+          </p>
+        </form>
 
-      <section className="card">
-        <h2 className="card-title">Contas</h2>
-        {!users ? (
-          <p className="hint">Carregando…</p>
-        ) : (
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Usuário</th>
-                <th>Nome</th>
-                <th>Papel</th>
-                <th>Último acesso</th>
-                <th aria-label="Ações" />
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.username}</td>
-                  <td>{u.display_name || '—'}</td>
-                  <td>{u.role === 'gm' ? 'Mestre' : 'Jogador'}</td>
-                  <td>{formatDate(u.last_sign_in_at)}</td>
-                  <td className="table-actions">
-                    <button className="btn-ghost" disabled={busy} onClick={() => onReset(u)}>
-                      Redefinir senha
-                    </button>
-                    {u.id !== profile?.id && (
-                      <button
-                        className="btn-ghost danger"
-                        disabled={busy}
-                        onClick={() => onDelete(u)}
-                      >
-                        Apagar
-                      </button>
-                    )}
-                  </td>
+        <section className="card page-split-main players-list">
+          <h2 className="card-title">Contas</h2>
+          {!users ? (
+            <p className="hint">Carregando…</p>
+          ) : (
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Usuário</th>
+                  <th>Nome</th>
+                  <th>Papel</th>
+                  <th>Último acesso</th>
+                  <th aria-label="Ações" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id}>
+                    <td>{u.username}</td>
+                    <td>{u.display_name || '—'}</td>
+                    <td>{u.role === 'gm' ? 'Mestre' : 'Jogador'}</td>
+                    <td>{formatDate(u.last_sign_in_at)}</td>
+                    <td className="table-actions">
+                      <button className="btn-ghost" disabled={busy} onClick={() => onReset(u)}>
+                        Redefinir senha
+                      </button>
+                      {u.id !== profile?.id && (
+                        <button
+                          className="btn-ghost danger"
+                          disabled={busy}
+                          onClick={() => onDelete(u)}
+                        >
+                          Apagar
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      </div>
     </>
   );
 }

@@ -52,3 +52,22 @@
   font-weight: 600;
   color: var(--text-muted);
 }
+
+/* Source of a list item: a small stamp (book in pencil, table in tide). */
+.src-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--pencil);
+  font: 600 10px/1 var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  rotate: var(--tilt-stamp);
+}
+.src-badge.mesa {
+  color: var(--tide);
+}

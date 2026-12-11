@@ -13,7 +13,7 @@ import {
 import { RecipientPicker } from './RecipientPicker';
 import { useHandoutPreview } from './handoutContext';
 import './handouts.css';
-import { useConfirm } from '../../ui';
+import { Tip, useConfirm } from '../../ui';
 
 const time = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', {
@@ -100,131 +100,138 @@ export function HandoutsPage() {
 
   return (
     <>
-      <header>
-        <h1 className="page-title">Handouts</h1>
-        <p className="hint">
-          Imagem, título e descrição que aparecem na tela dos jogadores. Eles podem fechar depois de
-          3 segundos.
-        </p>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow page-eyebrow">Cartas, bilhetes e pistas</p>
+          <h1 className="page-title page-title-tip">
+            Handouts
+            <Tip label="Ajuda: sobre esta página">
+              Imagem, título e descrição que aparecem na tela dos jogadores. Eles podem fechar
+              depois de 3 segundos.
+            </Tip>
+          </h1>
+        </div>
       </header>
 
-      <section className="card">
-        <h2 className="card-title">Novo handout</h2>
-        <form
-          className="handout-form"
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault();
-            void save(true);
-          }}
-        >
-          <div className="handout-form-image">
-            {localUrl ? (
-              <img src={localUrl} alt="Imagem escolhida" />
-            ) : (
-              <span className="hint">Sem imagem</span>
-            )}
-            <label className="btn-ghost btn-xs handout-file">
-              {file ? 'Trocar imagem' : 'Escolher imagem'}
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const f = e.target.files?.[0] ?? null;
-                  e.target.value = '';
-                  if (f) pick(f);
-                }}
-              />
-            </label>
-            {file && (
-              <button type="button" className="btn-ghost btn-xs" onClick={() => pick(null)}>
-                Tirar imagem
-              </button>
-            )}
-          </div>
-          <div className="handout-form-text">
-            <label className="label">
-              Título
-              <input
-                className="input"
-                value={titulo}
-                maxLength={120}
-                onChange={(e) => setTitulo(e.target.value)}
-              />
-            </label>
-            <label className="label">
-              Descrição
-              <textarea
-                className="input"
-                rows={6}
-                maxLength={4000}
-                value={descricao}
-                onChange={(e) => setDescricao(e.target.value)}
-              />
-            </label>
-            <RecipientPicker players={players} value={para} onChange={setPara} />
-            <div className="row-wrap">
-              <button type="submit" className="btn" disabled={busy || !titulo.trim() || nobody}>
-                {busy ? 'Enviando…' : 'Enviar agora'}
-              </button>
-              <button
-                type="button"
-                className="btn-ghost"
-                disabled={busy || !titulo.trim()}
-                onClick={() => void save(false)}
-              >
-                Salvar sem enviar
-              </button>
-              <button
-                type="button"
-                className="btn-ghost"
-                disabled={!titulo.trim() && !localUrl}
-                onClick={() => preview(draft(), localUrl)}
-              >
-                Pré-visualizar
-              </button>
+      <div className="page-split">
+        <section className="card page-split-side handouts-new">
+          <h2 className="card-title">Novo handout</h2>
+          <form
+            className="handout-form"
+            onSubmit={(e: FormEvent) => {
+              e.preventDefault();
+              void save(true);
+            }}
+          >
+            <div className="handout-form-image">
+              {localUrl ? (
+                <img src={localUrl} alt="Imagem escolhida" />
+              ) : (
+                <span className="hint">Sem imagem</span>
+              )}
+              <label className="btn-ghost btn-xs handout-file">
+                {file ? 'Trocar imagem' : 'Escolher imagem'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null;
+                    e.target.value = '';
+                    if (f) pick(f);
+                  }}
+                />
+              </label>
+              {file && (
+                <button type="button" className="btn-ghost btn-xs" onClick={() => pick(null)}>
+                  Tirar imagem
+                </button>
+              )}
             </div>
-          </div>
-        </form>
-        {notice && (
-          <p className="form-notice" role="status">
-            {notice}
-          </p>
-        )}
-        {error && <p className="form-error">{error}</p>}
-      </section>
+            <div className="handout-form-text">
+              <label className="label">
+                Título
+                <input
+                  className="input"
+                  value={titulo}
+                  maxLength={120}
+                  onChange={(e) => setTitulo(e.target.value)}
+                />
+              </label>
+              <label className="label">
+                Descrição
+                <textarea
+                  className="input"
+                  rows={6}
+                  maxLength={4000}
+                  value={descricao}
+                  onChange={(e) => setDescricao(e.target.value)}
+                />
+              </label>
+              <RecipientPicker players={players} value={para} onChange={setPara} />
+              <div className="row-wrap">
+                <button type="submit" className="btn" disabled={busy || !titulo.trim() || nobody}>
+                  {busy ? 'Enviando…' : 'Enviar agora'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  disabled={busy || !titulo.trim()}
+                  onClick={() => void save(false)}
+                >
+                  Salvar sem enviar
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  disabled={!titulo.trim() && !localUrl}
+                  onClick={() => preview(draft(), localUrl)}
+                >
+                  Pré-visualizar
+                </button>
+              </div>
+            </div>
+          </form>
+          {notice && (
+            <p className="form-notice" role="status">
+              {notice}
+            </p>
+          )}
+          {error && <p className="form-error">{error}</p>}
+        </section>
 
-      <section className="card">
-        <h2 className="card-title">Handouts</h2>
-        {list === null ? (
-          <p className="hint">Carregando…</p>
-        ) : list.length === 0 ? (
-          <p className="hint">Nenhum ainda.</p>
-        ) : (
-          <ul className="plain-list handout-list" aria-label="Handouts guardados">
-            {list.map((h) => (
-              <HandoutRow
-                key={h.id}
-                h={h}
-                players={players}
-                onSend={(to) => void resend(h, to)}
-                onPreview={() => preview(h)}
-                onDelete={async () => {
-                  if (
-                    !(await confirm({
-                      title: `Apagar “${h.titulo}”?`,
-                      tone: 'danger',
-                      confirmLabel: 'Apagar',
-                    }))
-                  )
-                    return;
-                  await deleteHandout(h);
-                  setList((l) => l?.filter((x) => x.id !== h.id) ?? l);
-                }}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
+        <section className="card page-split-main handouts-saved">
+          <h2 className="card-title">Guardados</h2>
+          {list === null ? (
+            <p className="hint">Carregando…</p>
+          ) : list.length === 0 ? (
+            <p className="hint">Nenhum ainda.</p>
+          ) : (
+            <ul className="plain-list handout-list" aria-label="Handouts guardados">
+              {list.map((h) => (
+                <HandoutRow
+                  key={h.id}
+                  h={h}
+                  players={players}
+                  onSend={(to) => void resend(h, to)}
+                  onPreview={() => preview(h)}
+                  onDelete={async () => {
+                    if (
+                      !(await confirm({
+                        title: `Apagar “${h.titulo}”?`,
+                        tone: 'danger',
+                        confirmLabel: 'Apagar',
+                      }))
+                    )
+                      return;
+                    await deleteHandout(h);
+                    setList((l) => l?.filter((x) => x.id !== h.id) ?? l);
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </>
   );
 }

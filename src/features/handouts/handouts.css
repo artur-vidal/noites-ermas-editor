@@ -210,3 +210,11 @@
   flex-direction: column;
   gap: 8px;
 }
+
+/* The new-handout form sits in the side column: image above the fields. */
+.handouts-new .handout-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.handouts-new .handout-form > * {
+  min-width: 0;
+}

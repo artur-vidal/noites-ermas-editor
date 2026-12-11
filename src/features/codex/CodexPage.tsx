@@ -19,7 +19,7 @@ import {
 } from './codex';
 import '../sheet/sheet.css';
 import './codex.css';
-import { useConfirm } from '../../ui';
+import { Tip, useConfirm } from '../../ui';
 
 const arcanaName = (i: number | null) => (i === null ? '' : (ARCANAS[i] ?? ''));
 
@@ -43,13 +43,18 @@ export function CodexPage() {
 
   return (
     <>
-      <header>
-        <h1 className="page-title">NPCs</h1>
-        <p className="hint">
-          {isGm
-            ? 'Os jogadores só veem os NPCs revelados. Notas secretas são só suas.'
-            : 'As pessoas (e outros seres) que o grupo conheceu.'}
-        </p>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow page-eyebrow">Quem o grupo conheceu</p>
+          <h1 className="page-title page-title-tip">
+            NPCs
+            <Tip label="Ajuda: sobre esta página">
+              {isGm
+                ? 'Os jogadores só veem os NPCs revelados. Notas secretas são só suas.'
+                : 'As pessoas (e outros seres) que o grupo conheceu.'}
+            </Tip>
+          </h1>
+        </div>
       </header>
 
       <div className="codex-layout">

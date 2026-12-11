@@ -50,18 +50,14 @@ export function CalendarPage() {
 
   return (
     <>
-      <header className="cal-header">
+      <header className="page-head">
         <div>
-          <h1 className="page-title">Calendário</h1>
-          <p className="hint">
-            {state?.hoje ? (
-              <>
-                Hoje no jogo: <strong>{longDate(state.hoje)}</strong> · {periodLabel(state.periodo)}
-              </>
-            ) : (
-              'O mestre ainda não definiu o dia atual.'
-            )}
+          <p className="eyebrow page-eyebrow">
+            {state?.hoje
+              ? `Hoje no jogo: ${longDate(state.hoje)} · ${periodLabel(state.periodo)}`
+              : 'O mestre ainda não definiu o dia atual'}
           </p>
+          <h1 className="page-title">Calendário</h1>
         </div>
       </header>
 
@@ -132,7 +128,7 @@ export function CalendarPage() {
                           <span className="cal-num">{parts(iso).d}</span>
                           {notes.has(iso) && (
                             <span className="cal-noted" title="Tem anotações">
-                              ✎
+                              <Icon name="edit" size={12} label="Tem anotações" />
                             </span>
                           )}
                           <span className="cal-marks">
@@ -201,44 +197,63 @@ function TodayControls() {
     await supabase?.from('calendar_state').update(change).eq('id', 1);
   }
 
+  const now = PERIODS.findIndex((p) => p.key === state.periodo);
   return (
     <section className="card cal-controls" aria-label="Dia atual">
-      <label className="label">
-        Dia atual
-        <input
-          className="input"
-          type="date"
-          value={date || state.hoje || ''}
-          onChange={(e) => setDate(e.target.value)}
-          onBlur={() => {
-            if (date && date !== state.hoje) void save({ hoje: date });
-            setDate('');
-          }}
-        />
-      </label>
-      <label className="label">
-        Período
-        <select
-          className="input"
-          value={state.periodo}
-          onChange={(e) => void save({ periodo: e.target.value as Period })}
+      <div className="cal-today-head">
+        <p className="eyebrow cal-today-eyebrow">Hoje na campanha</p>
+        <h2 className="card-title">{state.hoje ? longDate(state.hoje) : 'Sem dia definido'}</h2>
+      </div>
+      <ol className="cal-periods" aria-label="Períodos do dia">
+        {PERIODS.map((p, i) => (
+          <li
+            key={p.key}
+            className={i === now ? 'is-now' : i < now ? 'is-past' : ''}
+            aria-current={i === now ? 'time' : undefined}
+          >
+            <span>{p.label}</span>
+            <span className="small">{i === now ? 'agora' : i < now ? 'passou' : ''}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="cal-today-form">
+        <label className="label">
+          Dia atual
+          <input
+            className="input"
+            type="date"
+            value={date || state.hoje || ''}
+            onChange={(e) => setDate(e.target.value)}
+            onBlur={() => {
+              if (date && date !== state.hoje) void save({ hoje: date });
+              setDate('');
+            }}
+          />
+        </label>
+        <label className="label">
+          Período
+          <select
+            className="input"
+            value={state.periodo}
+            onChange={(e) => void save({ periodo: e.target.value as Period })}
+          >
+            {PERIODS.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button
+          type="button"
+          className="btn"
+          disabled={!state.hoje}
+          onClick={() => state.hoje && void save(nextPeriod(state.hoje, state.periodo))}
         >
-          {PERIODS.map((p) => (
-            <option key={p.key} value={p.key}>
-              {p.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button
-        type="button"
-        className="btn"
-        disabled={!state.hoje}
-        onClick={() => state.hoje && void save(nextPeriod(state.hoje, state.periodo))}
-      >
-        Avançar período
-        <Icon name="chevron-right" size={18} />
-      </button>
+          <Icon name="moon" size={18} />
+          Avançar período
+        </button>
+      </div>
     </section>
   );
 }

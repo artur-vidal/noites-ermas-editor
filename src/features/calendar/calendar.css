@@ -1,11 +1,5 @@
 /* In-game calendar. */
 
-.cal-controls {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-}
 .cal-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -224,4 +218,99 @@
 }
 .cal-badge:hover {
   color: var(--ink);
+}
+
+/* ======================================================================
+   Redesign: the calendar as small sheets on the desk.
+   ====================================================================== */
+.cal-title {
+  font-size: 32px;
+  line-height: 1.1;
+}
+.cal-grid th {
+  font: 500 11px/14px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.cal-day {
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  transition:
+    border-color var(--dur-fast),
+    background-color var(--dur-base) var(--ease-glow),
+    box-shadow var(--dur-base) var(--ease-glow);
+}
+.cal-day:hover {
+  border-color: var(--rule-strong);
+}
+.cal-day.is-selected {
+  background: var(--glow-soft);
+  border-color: var(--rule-strong);
+}
+.cal-day.is-today {
+  border-color: var(--glow-ink);
+  box-shadow: 0 0 22px -8px var(--glow-halo);
+}
+.cal-num {
+  font: 600 16px var(--font-mono);
+}
+.cal-day.is-today .cal-num {
+  color: var(--glow-ink);
+}
+.cal-noted {
+  color: var(--pencil);
+}
+
+/* "Hoje na campanha": the GM's day control, lit. */
+.cal-controls {
+  border-color: var(--glow-ink);
+  box-shadow:
+    var(--shadow-paper),
+    0 0 30px -8px var(--glow-halo);
+}
+.cal-today-eyebrow {
+  margin: 0 0 6px;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.cal-periods {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px;
+}
+.cal-periods li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  background: var(--paper-sunken);
+  color: var(--pencil);
+  transition:
+    border-color var(--dur-base) var(--ease-glow),
+    color var(--dur-base);
+}
+.cal-periods li.is-now {
+  border-color: var(--glow-ink);
+  color: var(--ink);
+  font-weight: 600;
+}
+.cal-periods li.is-past {
+  opacity: 0.7;
+}
+.cal-today-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 24px;
+}
+.cal-today-form .label {
+  flex: 1 1 160px;
 }

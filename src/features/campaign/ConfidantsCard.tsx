@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/auth/context';
 import { ARCANAS } from '../sheet/schema';
@@ -51,6 +51,7 @@ export function ConfidantsCard({ editable = false }: { editable?: boolean }) {
                   <th>Arcano</th>
                   <th>Confidente</th>
                   <th>Rank</th>
+                  <th aria-hidden="true" />
                 </tr>
               </thead>
               <tbody>
@@ -75,6 +76,12 @@ export function ConfidantsCard({ editable = false }: { editable?: boolean }) {
                           </td>
                         </>
                       )}
+                      <td className="cf-bond" aria-hidden="true">
+                        <span
+                          className={`cf-bond-bar ${(row?.rank ?? 0) > 49 ? 'is-strong' : ''}`}
+                          style={{ '--v': Math.min(1, (row?.rank ?? 0) / 99) } as CSSProperties}
+                        />
+                      </td>
                     </tr>
                   );
                 })}

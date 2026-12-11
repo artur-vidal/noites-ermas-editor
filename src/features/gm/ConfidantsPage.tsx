@@ -1,3 +1,4 @@
+import { Tip } from '../../ui';
 import { ConfidantsCard } from '../campaign/ConfidantsCard';
 import '../sheet/sheet.css';
 
@@ -5,9 +6,16 @@ import '../sheet/sheet.css';
 export function ConfidantsPage() {
   return (
     <>
-      <header>
-        <h1 className="page-title">Confidentes</h1>
-        <p className="hint">Compartilhados por todas as fichas. Os jogadores veem em Vínculos.</p>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow page-eyebrow">Vínculos do grupo</p>
+          <h1 className="page-title page-title-tip">
+            Confidentes
+            <Tip label="Ajuda: sobre esta página">
+              Compartilhados por todas as fichas. Os jogadores veem em Vínculos.
+            </Tip>
+          </h1>
+        </div>
       </header>
       <ConfidantsCard editable />
     </>

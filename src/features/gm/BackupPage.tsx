@@ -1,3 +1,4 @@
+import { Button, Card, Icon, Note, Tip } from '../../ui';
 import { useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import {
@@ -68,41 +69,63 @@ export function BackupPage() {
 
   return (
     <>
-      <header>
-        <h1 className="page-title">Backup</h1>
-        <p className="hint">Cópias de segurança das fichas e de tudo que a mesa criou.</p>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow page-eyebrow">Cópias da campanha</p>
+          <h1 className="page-title page-title-tip">
+            Backup
+            <Tip label="Ajuda: sobre esta página">
+              Cópias de segurança das fichas e de tudo que a mesa criou.
+            </Tip>
+          </h1>
+        </div>
       </header>
 
-      <section className="card">
-        <h2 className="card-title">Baixar agora</h2>
-        <p className="hint">
-          Um arquivo JSON com todas as fichas, contas (sem senhas), listas, confidentes, notas do
-          mestre e a lista de mídias. Para trazer uma ficha de volta, abra a ficha e use{' '}
-          <strong>Importar ficha (JSON)</strong> com este arquivo.
-        </p>
-        <div className="row-actions">
-          <button type="button" className="btn" disabled={busy} onClick={() => void download()}>
-            {busy ? 'Preparando…' : 'Baixar backup completo (JSON)'}
-          </button>
-        </div>
-        {msg && <p className={msg.ok ? 'form-notice' : 'form-error'}>{msg.text}</p>}
-      </section>
+      <div className="page-grid">
+        <Card title="Baixar agora">
+          <div className="acts-row">
+            <Button icon="backup" disabled={busy} onClick={() => void download()}>
+              {busy ? 'Preparando…' : 'Baixar backup completo (JSON)'}
+            </Button>
+            <Tip label="Ajuda: o que vem no arquivo">
+              Um arquivo JSON com todas as fichas, contas (sem senhas), listas, confidentes, notas
+              do mestre e a lista de mídias. Para trazer uma ficha de volta, abra a ficha e use
+              “Importar ficha (JSON)” com este arquivo.
+            </Tip>
+          </div>
+          {msg &&
+            (msg.ok ? (
+              <Note tone="glow" write>
+                {msg.text}
+              </Note>
+            ) : (
+              <p className="form-error">{msg.text}</p>
+            ))}
+        </Card>
 
-      <section className="card">
-        <h2 className="card-title">Backup semanal automático</h2>
-        <p className="hint">
-          Todo domingo às 3h (horário de Brasília) o GitHub copia o banco inteiro, inclusive o
-          histórico e as contas, criptografado com a sua senha de backup, e guarda por 90 dias. Veja
-          e baixe em{' '}
-          <a href={`${REPO}/actions/workflows/backup.yml`} target="_blank" rel="noreferrer">
-            GitHub → Actions → Weekly backup
-          </a>
-          . Como restaurar: <code>docs/SETUP.md</code>, seção “Backups”.
-        </p>
-        <p className="hint">
-          Os arquivos de mídia e as imagens das fichas não entram: guarde os originais.
-        </p>
-      </section>
+        <Card title="Backup semanal">
+          <p className="body-strong backup-ok">
+            <Icon name="check" size={18} />
+            Automático, todo domingo às 3h
+          </p>
+          <div className="acts-row">
+            <a
+              href={`${REPO}/actions/workflows/backup.yml`}
+              target="_blank"
+              rel="noreferrer"
+              className="small"
+            >
+              Ver os backups no GitHub
+            </a>
+            <Tip label="Ajuda: backup semanal">
+              O GitHub copia o banco inteiro, inclusive o histórico e as contas, criptografado com a
+              sua senha de backup, e guarda por 90 dias. Como restaurar: docs/SETUP.md, seção
+              “Backups”. Os arquivos de mídia e as imagens das fichas não entram: guarde os
+              originais.
+            </Tip>
+          </div>
+        </Card>
+      </div>
     </>
   );
 }

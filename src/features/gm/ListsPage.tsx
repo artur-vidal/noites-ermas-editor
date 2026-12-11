@@ -7,7 +7,7 @@ import { ElementIcon } from '../sheet/ElementIcon';
 import type { ElementIconKey } from '../sheet/elements';
 import '../sheet/sheet.css';
 import './lists.css';
-import { useConfirm } from '../../ui';
+import { Card, Tabs, Tip, useConfirm } from '../../ui';
 
 type Kind = ListItemRow['kind'];
 const KINDS: { kind: Kind; label: string }[] = [
@@ -52,47 +52,49 @@ export function ListsPage() {
 
   return (
     <>
-      <header>
-        <h1 className="page-title">Listas</h1>
-        <p className="hint">
-          As listas do livro vêm prontas. Esconda o que a mesa não usa e crie itens próprios.
-        </p>
+      <header className="page-head">
+        <div>
+          <p className="eyebrow page-eyebrow">Opções que aparecem nas fichas</p>
+          <h1 className="page-title page-title-tip">
+            Listas
+            <Tip label="Ajuda: sobre esta página">
+              As listas do livro vêm prontas. Esconda o que a mesa não usa e crie itens próprios.
+            </Tip>
+          </h1>
+        </div>
       </header>
-      <div className="tabs" role="tablist" aria-label="Listas">
-        {KINDS.map((k) => (
-          <button
-            key={k.kind}
-            type="button"
-            role="tab"
-            aria-selected={kind === k.kind}
-            className={`tab ${kind === k.kind ? 'on' : ''}`}
-            onClick={() => {
-              setKind(k.kind);
-              setEditing(null);
-            }}
-          >
-            {k.label}
-          </button>
-        ))}
-      </div>
       {error && (
         <p className="form-error" role="alert">
           {error}
         </p>
       )}
-      <div className="cols">
-        <div className="col col-main">
-          <ListTable kind={kind} run={run} onEdit={setEditing} />
-        </div>
-        <div className="col col-side">
-          <ItemForm
-            key={`${kind}-${editing?.id ?? 'new'}`}
-            kind={kind}
-            editing={editing}
-            run={run}
-            onDone={() => setEditing(null)}
-          />
-        </div>
+      <div>
+        <Tabs
+          items={KINDS.map((k) => ({ id: k.kind, label: k.label }))}
+          value={kind}
+          onChange={(k) => {
+            setKind(k as Kind);
+            setEditing(null);
+          }}
+          label="Listas"
+        >
+          <Card className="lists-panel">
+            <div className="cols">
+              <div className="col col-main">
+                <ListTable kind={kind} run={run} onEdit={setEditing} />
+              </div>
+              <div className="col col-side">
+                <ItemForm
+                  key={`${kind}-${editing?.id ?? 'new'}`}
+                  kind={kind}
+                  editing={editing}
+                  run={run}
+                  onDone={() => setEditing(null)}
+                />
+              </div>
+            </div>
+          </Card>
+        </Tabs>
       </div>
     </>
   );

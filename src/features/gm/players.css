@@ -9,3 +9,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* In the side column the new-account fields stack, like the artboard. */
+.players-new .players-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+.players-new .players-form > * {
+  width: 100%;
+}
+.players-new .players-form > button {
+  width: auto;
+  align-self: flex-start;
+}
