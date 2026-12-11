@@ -2163,3 +2163,20 @@ a.attr-bonus:hover {
 .social-grau-buff {
   font: 600 11px var(--font-mono);
 }
+
+/* Portrait, name and the actions stay on one row; the name shrinks instead of pushing the
+   actions below. Only narrow screens stack them. */
+.sheet-head-top {
+  flex-wrap: nowrap;
+}
+.sheet-head-id {
+  flex: 1 1 0;
+}
+@media (max-width: 760px) {
+  .sheet-head-top {
+    flex-wrap: wrap;
+  }
+  .sheet-head-id {
+    flex-basis: 100%;
+  }
+}

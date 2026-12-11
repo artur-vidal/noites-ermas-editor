@@ -11,7 +11,7 @@ import './dice.css';
 
 const KEEP = 80;
 /** The dice tumble at least this long, even when the server answers sooner. */
-const MIN_TUMBLE_MS = 650;
+const MIN_TUMBLE_MS = 1150; // includes the half second the drawer takes to scroll to the log
 
 const COLUMNS =
   'id, user_id, character_id, who, character_name, kind, label, dice, modifier, luck, total, meta, secret, at';

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../../app/auth/context';
 import {
   critLimit,
@@ -15,11 +15,26 @@ import { TIER_LABELS, withModifier } from '../sheet/derived';
 import { useDice, type DiceCharacter } from './diceContext';
 import { DieFace } from './DieFace';
 import { RollCard } from './RollCard';
+import { prefersReducedMotion } from '../../ui/motion/reducedMotion';
 import { Button, Field, Input, Meter, Tip, useConfirm } from '../../ui';
 
 export function DicePanel() {
   const confirm = useConfirm();
-  const { open, setOpen, character, rolls, secret, setSecret, clear } = useDice();
+  const { open, setOpen, character, rolls, secret, setSecret, clear, stage } = useDice();
+  const panelRef = useRef<HTMLElement>(null);
+  const logRef = useRef<HTMLElement>(null);
+  const rolling = stage.pending !== null;
+
+  // A roll starts: bring the table's rolls a little above the middle of the drawer, so the
+  // player sees their own roll land without losing what is above.
+  useEffect(() => {
+    const panel = panelRef.current;
+    const log = logRef.current;
+    if (!rolling || !panel || !log) return;
+    const top = Math.max(0, log.offsetTop - panel.clientHeight * 0.4);
+    if (Math.abs(panel.scrollTop - top) < 8) return;
+    panel.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  }, [rolling]);
   const isGm = useAuth().profile?.role === 'gm';
 
   useEffect(() => {
@@ -37,7 +52,7 @@ export function DicePanel() {
     <>
       {/* The drawer sits over the app; a click on the dimmed page closes it. */}
       <div className="dice-scrim" aria-hidden="true" onClick={() => setOpen(false)} />
-      <aside className="dice-panel" aria-label="Dados">
+      <aside ref={panelRef} className="dice-panel" aria-label="Dados">
         <header className="dice-panel-head">
           <h2 className="title dice-panel-title">
             Dados
@@ -63,7 +78,7 @@ export function DicePanel() {
           {isGm ? 'Rolagem secreta (só você vê)' : 'Só o mestre vê o resultado'}
         </label>
 
-        <section className="dice-log" aria-label="Histórico de rolagens">
+        <section ref={logRef} className="dice-log" aria-label="Histórico de rolagens">
           <div className="dice-log-head">
             <h3 className="eyebrow dice-eyebrow">Rolagens da mesa</h3>
             {isGm && rolls.length > 0 && (
