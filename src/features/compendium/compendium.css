@@ -272,10 +272,6 @@
   flex-direction: column;
   gap: 32px;
 }
-.comp-browser.is-page > .vg-tabs,
-.comp-browser.is-page > div:last-child {
-  gap: 0;
-}
 .comp-item-name {
   grid-template-columns: 44px minmax(0, max-content) minmax(0, 1fr) auto auto;
   padding: 10px 14px;
@@ -364,4 +360,9 @@
 /* The compendium uses the whole width beside the bookmarks (long tables, the open entry). */
 .shell-main:has(.comp-browser.is-page) {
   max-width: none;
+}
+
+.comp-tabs {
+  display: flex;
+  flex-direction: column;
 }

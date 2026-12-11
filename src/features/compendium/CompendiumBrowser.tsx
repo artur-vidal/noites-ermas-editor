@@ -415,30 +415,33 @@ export function CompendiumBrowser({
           {heading}
           <div className="comp-head-search">{search}</div>
         </header>
-        <Tabs
-          items={kinds.map((k) => ({ id: k, label: KIND_LABEL[k], count: counts?.[k] }))}
-          value={kind}
-          onChange={chooseKind}
-          label="Categorias do compêndio"
-        >
-          <Card>
-            <div className="comp-page">
-              <section className="comp-main">
-                {kind === 'magia' && filters}
-                {error && <p className="form-error">{error}</p>}
-                {list}
-                {pager}
-              </section>
-              <aside className="comp-side" id={`${id}-panel`} aria-label="Entrada aberta">
-                {openEntry ? (
-                  <EntryPanel e={openEntry} />
-                ) : (
-                  <Note tone="pencil">escolha uma entrada para ler aqui</Note>
-                )}
-              </aside>
-            </div>
-          </Card>
-        </Tabs>
+        {/* The tabs sit on the sheet: no gap between the tab row and its panel. */}
+        <div className="comp-tabs">
+          <Tabs
+            items={kinds.map((k) => ({ id: k, label: KIND_LABEL[k], count: counts?.[k] }))}
+            value={kind}
+            onChange={chooseKind}
+            label="Categorias do compêndio"
+          >
+            <Card>
+              <div className="comp-page">
+                <section className="comp-main">
+                  {kind === 'magia' && filters}
+                  {error && <p className="form-error">{error}</p>}
+                  {list}
+                  {pager}
+                </section>
+                <aside className="comp-side" id={`${id}-panel`} aria-label="Entrada aberta">
+                  {openEntry ? (
+                    <EntryPanel e={openEntry} />
+                  ) : (
+                    <Note tone="pencil">escolha uma entrada para ler aqui</Note>
+                  )}
+                </aside>
+              </div>
+            </Card>
+          </Tabs>
+        </div>
       </div>
     );
   }
