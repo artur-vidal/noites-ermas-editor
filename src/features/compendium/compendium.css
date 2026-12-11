@@ -230,3 +230,31 @@
 .comp-item-src {
   font-size: 12px;
 }
+
+/* GM: the import tool as a quiet strip at the end of the page. */
+.comp-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 8px;
+  padding: 16px 20px;
+  border: 1.5px dashed var(--rule-strong);
+  background: var(--paper-sunken);
+}
+.comp-import-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.comp-import-file {
+  flex: 1 1 260px;
+  width: auto;
+}
+.comp-import-status {
+  font: 500 13px var(--font-mono);
+  color: var(--pencil);
+}

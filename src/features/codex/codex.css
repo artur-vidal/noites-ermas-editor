@@ -200,3 +200,140 @@
   font-size: 36px;
   line-height: 1.05;
 }
+
+/* ----- Redesign: the "NPCs" artboards ----- */
+.codex-layout {
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 32px;
+}
+.codex-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.codex-filters {
+  gap: 16px 24px;
+}
+.codex-new {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+.codex-new .input {
+  flex: 1 1 200px;
+  min-width: 180px;
+}
+.codex-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.codex-card {
+  align-items: flex-start;
+}
+.codex-card-text {
+  gap: 4px;
+}
+.codex-card-group {
+  font: 500 11px/14px var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.codex-card-short {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font: 400 13px/1.45 var(--font-sans);
+  color: var(--pencil);
+}
+.codex-card-conf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 13px var(--font-sans);
+  color: var(--glow-ink);
+}
+/* Hidden: dashed and transparent, nothing else (no stamp, no green). */
+.codex-card.is-hidden {
+  border: 1.5px dashed var(--rule-strong);
+  background: transparent;
+  box-shadow: none;
+}
+.codex-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.codex-detail-empty {
+  color: var(--pencil);
+}
+.codex-eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.codex-desc {
+  font: 400 17px/1.6 var(--font-serif);
+  color: var(--ink);
+}
+.codex-conf {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+.codex-conf-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.codex-reveal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.codex-reveal b {
+  color: var(--ink);
+}
+.codex-editor-head {
+  gap: 20px;
+}
+.codex-portrait-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.codex-portrait-lg {
+  width: 120px;
+  height: 150px;
+}
+.codex-editor-names {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.codex-secret-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.codex-secret textarea {
+  border: 1.5px dashed var(--rule-strong);
+  background: var(--paper-sunken);
+}
+.codex-card-text .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

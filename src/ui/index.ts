@@ -13,7 +13,7 @@ export { Note, type NoteTone } from './Note/Note';
 export { Sidebar, type SidebarItem, type SidebarLink } from './Sidebar/Sidebar';
 export { Stamp, type StampTone } from './Stamp/Stamp';
 export { StampList } from './Stamp/StampList';
-export { Banner, EmptyState, Skeleton, type BannerTone } from './States/States';
+export { Banner, EmptyState, Skeleton, type BannerTone, Loading } from './States/States';
 export { SubTabs, type SubTabItem } from './Tabs/SubTabs';
 export { Tabs, type TabItem } from './Tabs/Tabs';
 export { Tip } from './Tip/Tip';

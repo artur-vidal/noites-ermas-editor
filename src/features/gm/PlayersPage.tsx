@@ -1,4 +1,4 @@
-import { Tip } from '../../ui';
+import { Loading, Tip } from '../../ui';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { isValidUsername, MIN_PASSWORD_LENGTH, normalizeUsername } from '../../lib/username';
 import { useAuth } from '../../app/auth/context';
@@ -172,7 +172,7 @@ export function PlayersPage() {
         <section className="card page-split-main players-list">
           <h2 className="card-title">Contas</h2>
           {!users ? (
-            <p className="hint">Carregando…</p>
+            <Loading />
           ) : (
             <table className="table">
               <thead>

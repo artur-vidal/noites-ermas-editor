@@ -1,8 +1,9 @@
+import { Loading as UiLoading } from '../../ui';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { useAuth } from './context';
 
 function Loading() {
-  return <p className="hint">Carregando…</p>;
+  return <UiLoading variant="screen" />;
 }
 
 /** Renders child routes only for logged-in users; otherwise sends them to /entrar. */

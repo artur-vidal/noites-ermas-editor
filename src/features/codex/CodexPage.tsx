@@ -19,7 +19,7 @@ import {
 } from './codex';
 import '../sheet/sheet.css';
 import './codex.css';
-import { Tip, useConfirm } from '../../ui';
+import { Button, EmptyState, Icon, Loading, Meter, Tip, useConfirm } from '../../ui';
 
 const arcanaName = (i: number | null) => (i === null ? '' : (ARCANAS[i] ?? ''));
 
@@ -33,7 +33,7 @@ export function CodexPage() {
   const [grupo, setGrupo] = useState('');
   const [soConfidentes, setSoConfidentes] = useState(false);
 
-  if (!npcs) return <p className="hint">Carregando…</p>;
+  if (!npcs) return <Loading />;
   const shown = filterNpcs(npcs, { q, grupo, soConfidentes });
   const selected = npcs.find((n) => n.id === selectedId) ?? null;
   const groups = groupsOf(npcs);
@@ -55,10 +55,20 @@ export function CodexPage() {
             </Tip>
           </h1>
         </div>
+        {isGm && (
+          <div className="page-actions">
+            <NewNpc
+              onCreated={(n) => {
+                setNpcs((l) => [...(l ?? []), n]);
+                setSelectedId(n.id);
+              }}
+            />
+          </div>
+        )}
       </header>
 
       <div className="codex-layout">
-        <section className="card codex-list" aria-label="Lista de NPCs">
+        <section className="codex-list" aria-label="Lista de NPCs">
           <div className="codex-filters">
             <label className="label codex-q">
               Buscar
@@ -90,18 +100,11 @@ export function CodexPage() {
               Só Confidentes
             </label>
           </div>
-          {isGm && (
-            <NewNpc
-              onCreated={(n) => {
-                setNpcs((l) => [...(l ?? []), n]);
-                setSelectedId(n.id);
-              }}
-            />
-          )}
           {shown.length === 0 ? (
-            <p className="hint">
-              {npcs.length === 0 ? 'Nenhum NPC ainda.' : 'Nenhum NPC com esses filtros.'}
-            </p>
+            <EmptyState
+              icon="npcs"
+              title={npcs.length === 0 ? 'Nenhum NPC ainda.' : 'Nenhum NPC com esses filtros.'}
+            />
           ) : (
             <ul className="codex-grid">
               {shown.map((n) => (
@@ -135,8 +138,8 @@ export function CodexPage() {
             <NpcView npc={selected} rank={rankOf(confidants, selected)} />
           )
         ) : (
-          <section className="card codex-detail">
-            <p className="hint">Escolha um NPC para ver os detalhes.</p>
+          <section className="card codex-detail codex-detail-empty">
+            <p className="small">Escolha um NPC para ver os detalhes.</p>
           </section>
         )}
       </div>
@@ -178,16 +181,17 @@ function NpcCard({
     >
       <Portrait path={npc.retrato} name={npc.nome} size="sm" />
       <span className="codex-card-text">
+        {npc.grupo && <span className="codex-card-group">{npc.grupo}</span>}
         <strong>{npc.nome}</strong>
-        <span className="hint">
-          {[npc.grupo, arcanaName(npc.arcana).split(' · ')[1]].filter(Boolean).join(' · ') || '—'}
-        </span>
-        <span className="codex-badges">
-          {npc.confidente && (
-            <span className="badge">Confidente{rank !== null ? ` · Rank ${rank}` : ''}</span>
-          )}
-          {npc.oculto && <span className="badge badge-soft">Oculto</span>}
-        </span>
+        {npc.descricao && <span className="codex-card-short">{npc.descricao}</span>}
+        {npc.confidente && (
+          <span className="codex-card-conf">
+            <Icon name="confidants" size={16} />
+            Confidente · {arcanaName(npc.arcana).split(' · ')[1]}
+            {rank !== null ? ` · Rank ${rank}` : ''}
+          </span>
+        )}
+        {npc.oculto && <span className="sr-only">Oculto dos jogadores</span>}
       </span>
     </button>
   );
@@ -196,16 +200,22 @@ function NpcCard({
 function NpcView({ npc, rank }: { npc: Npc; rank: number | null }) {
   return (
     <section className="card codex-detail" aria-label={npc.nome}>
-      <Portrait path={npc.retrato} name={npc.nome} size="lg" />
+      {npc.grupo && <p className="eyebrow codex-eyebrow">{npc.grupo}</p>}
       <h2 className="codex-name">{npc.nome}</h2>
-      <p className="hint">
-        {[npc.grupo, arcanaName(npc.arcana)].filter(Boolean).join(' · ')}
-        {npc.confidente && ` · Confidente${rank !== null ? `, Rank ${rank}` : ''}`}
-      </p>
+      <Portrait path={npc.retrato} name={npc.nome} size="lg" />
       {npc.descricao ? (
         <p className="codex-desc">{npc.descricao}</p>
       ) : (
-        <p className="hint">Sem descrição.</p>
+        <p className="small">Sem descrição.</p>
+      )}
+      {npc.confidente && (
+        <div className="codex-conf">
+          <p className="body-strong codex-conf-line">
+            <Icon name="confidants" size={18} />
+            Confidente · {arcanaName(npc.arcana)}
+          </p>
+          {rank !== null && <Meter label="Vínculo" value={rank} max={99} tone="glow" compact />}
+        </div>
       )}
     </section>
   );
@@ -237,9 +247,9 @@ function NewNpc({ onCreated }: { onCreated: (n: Npc) => void }) {
         aria-label="Nome do novo NPC"
         onChange={(e) => setNome(e.target.value)}
       />
-      <button type="submit" className="btn" disabled={!nome.trim()}>
-        + Novo NPC
-      </button>
+      <Button type="submit" icon="plus" disabled={!nome.trim()}>
+        Novo NPC
+      </Button>
       {error && <p className="form-error">{error}</p>}
     </form>
   );
@@ -332,10 +342,26 @@ function NpcEditor({
 
   return (
     <section className="card codex-detail" aria-label={npc.nome}>
+      <div className="codex-reveal">
+        <span className="small">
+          {npc.oculto ? (
+            <>
+              <b>Oculto</b> · só você vê
+            </>
+          ) : (
+            <>
+              <b>Revelado</b> · os jogadores veem
+            </>
+          )}
+        </span>
+        <Button variant="ghost" size="sm" onClick={() => void save({ oculto: !npc.oculto })}>
+          {npc.oculto ? 'Revelar aos jogadores' : 'Ocultar dos jogadores'}
+        </Button>
+      </div>
       <div className="codex-editor-head">
-        <Portrait path={npc.retrato} name={npc.nome} size="lg" />
-        <div className="stack-sm">
-          <label className="btn-ghost btn-xs codex-file">
+        <div className="codex-portrait-col">
+          <Portrait path={npc.retrato} name={npc.nome} size="lg" />
+          <label className="codex-file vg-btn vg-btn-ghost vg-btn-sm">
             {busy ? 'Enviando…' : npc.retrato ? 'Trocar retrato' : 'Enviar retrato'}
             <input
               type="file"
@@ -349,9 +375,9 @@ function NpcEditor({
             />
           </label>
           {npc.retrato && (
-            <button
-              type="button"
-              className="btn-ghost btn-xs"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={async () => {
                 const old = npc.retrato!;
                 await save({ retrato: null });
@@ -359,40 +385,31 @@ function NpcEditor({
               }}
             >
               Tirar retrato
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            className={npc.oculto ? 'btn btn-sm' : 'btn-ghost btn-xs'}
-            onClick={() => void save({ oculto: !npc.oculto })}
-          >
-            {npc.oculto ? 'Revelar aos jogadores' : 'Ocultar dos jogadores'}
-          </button>
-          <span className="hint">
-            {npc.oculto ? 'Oculto: só você vê.' : 'Revelado: os jogadores veem.'}
-          </span>
+        </div>
+        <div className="codex-editor-names">
+          <label className="label">
+            Nome
+            <input className="input" maxLength={80} {...nome} />
+          </label>
+          <label className="label">
+            Grupo
+            <input
+              className="input"
+              maxLength={40}
+              list="codex-groups"
+              placeholder="Ex.: Escola, Metaverso, Família"
+              {...grupo}
+            />
+            <datalist id="codex-groups">
+              {groups.map((g) => (
+                <option key={g} value={g} />
+              ))}
+            </datalist>
+          </label>
         </div>
       </div>
-
-      <label className="label">
-        Nome
-        <input className="input" maxLength={80} {...nome} />
-      </label>
-      <label className="label">
-        Grupo
-        <input
-          className="input"
-          maxLength={40}
-          list="codex-groups"
-          placeholder="Ex.: Escola, Metaverso, Família"
-          {...grupo}
-        />
-        <datalist id="codex-groups">
-          {groups.map((g) => (
-            <option key={g} value={g} />
-          ))}
-        </datalist>
-      </label>
       <div className="row-wrap">
         <label className="label codex-arcana">
           Arcana
@@ -425,7 +442,7 @@ function NpcEditor({
         </label>
       </div>
       {npc.arcana === null && (
-        <p className="hint">Para ser Confidente, escolha a Arcana. É opcional.</p>
+        <p className="small">Para ser Confidente, escolha a Arcana. É opcional.</p>
       )}
       <label className="label">
         Descrição (os jogadores veem)
@@ -433,9 +450,11 @@ function NpcEditor({
       </label>
       <SecretNotes npcId={npc.id} />
       {error && <p className="form-error">{error}</p>}
-      <button
-        type="button"
-        className="btn-ghost danger codex-delete"
+      <Button
+        variant="ghost"
+        size="sm"
+        icon="trash"
+        className="codex-delete"
         onClick={async () => {
           if (
             !(await confirm({
@@ -450,7 +469,7 @@ function NpcEditor({
         }}
       >
         Apagar NPC
-      </button>
+      </Button>
     </section>
   );
 }
@@ -472,8 +491,11 @@ function SecretNotes({ npcId }: { npcId: string }) {
   return (
     <label className="label codex-secret">
       <span className="codex-secret-head">
-        Notas secretas
-        <span className="hint" role="status">
+        <span className="codex-secret-title">
+          <Icon name="moon" size={16} />
+          Notas secretas
+        </span>
+        <span className="small" role="status">
           {text === null
             ? 'Carregando…'
             : status === 'saving'

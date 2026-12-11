@@ -13,7 +13,7 @@ import {
 import { RecipientPicker } from './RecipientPicker';
 import { useHandoutPreview } from './handoutContext';
 import './handouts.css';
-import { Tip, useConfirm } from '../../ui';
+import { Loading, Tip, useConfirm } from '../../ui';
 
 const time = (iso: string) =>
   new Date(iso).toLocaleString('pt-BR', {
@@ -202,7 +202,7 @@ export function HandoutsPage() {
         <section className="card page-split-main handouts-saved">
           <h2 className="card-title">Guardados</h2>
           {list === null ? (
-            <p className="hint">Carregando…</p>
+            <Loading />
           ) : list.length === 0 ? (
             <p className="hint">Nenhum ainda.</p>
           ) : (

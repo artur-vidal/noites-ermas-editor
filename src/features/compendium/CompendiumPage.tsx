@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../app/auth/context';
+import { Button, Tip } from '../../ui';
 import { countCompendium, importCompendium, parseImportFile } from './compendium';
 import { CompendiumBrowser } from './CompendiumBrowser';
 import './compendium.css';
@@ -39,6 +40,7 @@ function ImportCard({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [replace, setReplace] = useState(true);
+  const [file, setFile] = useState<File | null>(null);
 
   async function load(file: File) {
     setBusy(true);
@@ -64,11 +66,22 @@ function ImportCard({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <section className="card">
-      <h2 className="card-title">Importar compêndio</h2>
-      <p className="hint">
-        Escolha o arquivo JSON do compêndio. Importar de novo atualiza as entradas.
-      </p>
+    <section className="comp-import" aria-label="Importar compêndio">
+      <span className="eyebrow comp-import-title">
+        Importar
+        <Tip label="Ajuda: arquivo do compêndio">
+          Escolha o arquivo JSON do compêndio. Importar de novo atualiza as entradas que já existem.
+          Com “Substituir tudo”, as entradas que não estão no arquivo são apagadas.
+        </Tip>
+      </span>
+      <input
+        className="vg-file comp-import-file"
+        type="file"
+        accept="application/json,.json"
+        aria-label="Arquivo do compêndio"
+        disabled={busy}
+        onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+      />
       <label className="check">
         <input
           type="checkbox"
@@ -76,25 +89,21 @@ function ImportCard({ onDone }: { onDone: () => void }) {
           disabled={busy}
           onChange={(e) => setReplace(e.target.checked)}
         />
-        Substituir o compêndio inteiro (apaga as entradas que não estão no arquivo)
+        Substituir tudo
       </label>
-      <label className="btn-ghost comp-file">
-        {busy ? 'Importando…' : 'Escolher arquivo JSON'}
-        <input
-          type="file"
-          accept="application/json,.json"
-          disabled={busy}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = '';
-            if (f) void load(f);
-          }}
-        />
-      </label>
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="backup"
+        disabled={busy || !file}
+        onClick={() => file && void load(file)}
+      >
+        {busy ? 'Importando…' : 'Importar'}
+      </Button>
       {status && (
-        <p className="form-notice" role="status">
+        <span className="comp-import-status" role="status">
           {status}
-        </p>
+        </span>
       )}
       {error && <p className="form-error">{error}</p>}
     </section>

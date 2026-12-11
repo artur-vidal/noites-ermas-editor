@@ -227,12 +227,13 @@ test('the GM imports a compendium file in the app', async ({ browser }) => {
     },
   ];
   // A one-entry file: keep the rest of the compendium.
-  await gm.getByLabel(/Substituir o compêndio inteiro/).uncheck();
+  await gm.getByLabel('Substituir tudo').uncheck();
   await gm.locator('input[type=file]').setInputFiles({
     name: 'compendium.json',
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(file)),
   });
+  await gm.getByRole('button', { name: 'Importar', exact: true }).click();
   await expect(gm.getByRole('status').filter({ hasText: '1 entradas importadas' })).toBeVisible();
   await gm.getByRole('tab', { name: 'Acessórios' }).click();
   await gm.getByLabel('Buscar').fill('anel importado');

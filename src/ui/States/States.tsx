@@ -80,3 +80,29 @@ export function Banner({
     </div>
   );
 }
+
+/**
+ * Something is still loading. `page`: a title and a few lines of skeleton where the content
+ * will be. `screen`: the whole app is starting, a single firefly in the middle of the desk.
+ */
+export function Loading({ variant = 'page' }: { variant?: 'page' | 'screen' }) {
+  if (variant === 'screen') {
+    return (
+      <div className="vg-loading-screen" role="status">
+        <span className="vg-loading-firefly" aria-hidden="true">
+          <Icon name="firefly" size={44} />
+        </span>
+        <span className="vg-sr">Carregando…</span>
+      </div>
+    );
+  }
+  return (
+    <div className="vg-loading" role="status" aria-busy="true">
+      <span className="vg-sr">Carregando…</span>
+      <Skeleton width="40%" height={36} />
+      <Skeleton width="100%" />
+      <Skeleton width="85%" />
+      <Skeleton width="60%" />
+    </div>
+  );
+}

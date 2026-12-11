@@ -1,3 +1,4 @@
+import { Loading } from '../../ui';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/auth/context';
@@ -41,7 +42,7 @@ export function ConfidantsCard({ editable = false }: { editable?: boolean }) {
       </div>
       {error && <p className="form-error">{error}</p>}
       {!confidants ? (
-        <p className="hint">Carregando…</p>
+        <Loading />
       ) : (
         <div className="confidants">
           {columns.map((col, c) => (

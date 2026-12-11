@@ -847,3 +847,38 @@ input[type='file']::file-selector-button:hover {
   border-color: var(--glow-ink);
   box-shadow: 0 0 10px -2px var(--glow-halo);
 }
+
+/* File picker as a hand-drawn button on a dashed line. */
+.vg-file {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 0 8px;
+  border: 0;
+  border-bottom: 1.5px dashed var(--rule-strong);
+  background: none;
+  font: 400 14px var(--font-sans);
+  color: var(--pencil);
+  cursor: pointer;
+}
+.vg-file::file-selector-button {
+  min-height: 34px;
+  margin-right: 14px;
+  padding: 0 15px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: 255px 14px 225px 14px / 14px 225px 14px 255px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast),
+    background-color var(--dur-fast);
+}
+.vg-file:hover::file-selector-button {
+  border-color: var(--glow-ink);
+  background: var(--glow-soft);
+}
+.vg-file:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}

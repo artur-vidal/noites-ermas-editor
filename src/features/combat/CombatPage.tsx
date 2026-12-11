@@ -1,4 +1,4 @@
-import { EmptyState, Icon, Tip } from '../../ui';
+import { EmptyState, Icon, Loading, Tip } from '../../ui';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useGameLists } from '../campaign/gameListsContext';
@@ -44,7 +44,7 @@ export function CombatPage() {
     }
   }
 
-  if (!state) return <p className="hint">Carregando…</p>;
+  if (!state) return <Loading />;
 
   const order = sortEntries(entries);
   const outside = (rows ?? []).filter((r) => !entries.some((e) => e.character_id === r.id));
