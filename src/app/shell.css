@@ -24,6 +24,8 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 1240px;
+  /* On wide screens the page sits in the middle of the space beside the bookmarks. */
+  margin-inline: auto;
   padding: var(--space-7) var(--space-7) 72px var(--space-8);
 }
 /* A new page fades and rises in; the bookmarks stay still as the anchor. */
