@@ -71,3 +71,10 @@
 .src-badge.mesa {
   color: var(--tide);
 }
+.src-badge.livro {
+  background: none;
+  color: var(--pencil);
+}
+.src-badge.mesa {
+  background: none;
+}

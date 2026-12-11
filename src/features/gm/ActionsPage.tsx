@@ -173,7 +173,7 @@ export function ActionsPage() {
               <Button icon="sun" disabled={disabled} onClick={() => reset('dia', 'Novo dia')}>
                 Novo dia
               </Button>
-              <Tip label="Ajuda: novo dia">
+              <Tip label="Ajuda: o que um dia novo recupera">
                 Recupera poderes “por dia” e “por combate”, zera reservas diárias (PMA, Pontos de
                 Recuperação) e recarrega as Cargas de Sorte (= SOR).
               </Tip>
@@ -196,7 +196,7 @@ export function ActionsPage() {
               >
                 Descanso longo
               </Button>
-              <Tip label="Ajuda: descansos">
+              <Tip label="Ajuda: curto ou longo">
                 Curto: +VITd6 PV e +1d6 Energia (rolados para cada um). Longo: PV cheio, +Energia
                 máx. e todos os usos de magia.
               </Tip>
@@ -212,7 +212,7 @@ export function ActionsPage() {
               >
                 Fim de combate
               </Button>
-              <Tip label="Ajuda: fim de combate">
+              <Tip label="Ajuda: o que volta depois da luta">
                 Recupera os poderes “por combate” (Overclock, Cognição Receptiva, Aegis…).
               </Tip>
             </div>
