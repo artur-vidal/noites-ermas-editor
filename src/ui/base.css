@@ -882,3 +882,64 @@ input[type='file']::file-selector-button:hover {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
+
+/* Confidentes (GM): one ruled row per confidant: arcana · name · bond · remove. */
+.cf-rows {
+  display: flex;
+  flex-direction: column;
+}
+.cf-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(160px, 1.4fr) minmax(200px, 1.4fr) auto;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.cf-row:last-child {
+  border-bottom: 0;
+}
+.cf-row-head {
+  padding-top: 0;
+}
+.cf-row-head span {
+  font: 400 15px/1.2 var(--font-hand);
+  color: var(--pencil);
+}
+.cf-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.cf-bond-edit {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.cf-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .cf-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cf-row-head {
+    display: none;
+  }
+  .cf-name,
+  .cf-bond-edit {
+    grid-column: 1 / -1;
+  }
+}
+.cf-table .cf-bond {
+  width: 120px;
+}
+
+.backup-import .vg-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}

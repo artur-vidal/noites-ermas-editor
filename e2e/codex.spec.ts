@@ -68,9 +68,12 @@ test('the GM writes an NPC in secret, then reveals it; an optional Confidant lin
   await expect(view).not.toContainText('irmã do vilão');
   await expect(ana.getByRole('button', { name: /Takeshi/ })).toHaveCount(0);
 
-  // The Confidant's name reaches the shared Confidants (the GM's page).
+  // A new confidant on that Arcana starts with the codex name (the GM's page).
   await gm.getByRole('link', { name: 'Confidentes' }).click();
-  await expect(gm.getByLabel(/Os Enamorados/).first()).toHaveValue('Hana Mizuki');
+  await gm.getByRole('tab', { name: 'Ficha da Ana' }).click();
+  await gm.getByRole('button', { name: 'Adicionar confidente' }).click();
+  await gm.getByLabel(/^Arcano de/).selectOption({ label: 'VI · Os Enamorados' });
+  await expect(gm.getByLabel('Confidente de Os Enamorados')).toHaveValue('Hana Mizuki');
 });
 
 test('edits reach players while the GM is still typing', async ({ browser }) => {

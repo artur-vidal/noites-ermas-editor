@@ -57,7 +57,7 @@ export default async function globalSetup() {
   if (!res.ok) throw new Error(`create character: ${await res.text()}`);
 }
 
-/** Resets the test player's sheet and the shared confidants before every test. */
+/** Resets the test player's sheet and the confidants before every test. */
 export async function resetPlayerSheet() {
   const url = process.env.E2E_SUPABASE_URL!;
   const key = process.env.E2E_SUPABASE_SECRET_KEY!;
@@ -97,10 +97,6 @@ export async function resetPlayerSheet() {
   await fetch(`${url}/rest/v1/gm_notes?character_id=not.is.null`, { method: 'DELETE', headers });
   // GM list changes removed.
   await fetch(`${url}/rest/v1/list_items?kind=neq.__none__`, { method: 'DELETE', headers });
-  // Shared confidants back to empty.
-  await fetch(`${url}/rest/v1/confidants?arcana=gte.0`, {
-    method: 'PATCH',
-    headers,
-    body: JSON.stringify({ nome: '', rank: null }),
-  });
+  // No confidants for anyone.
+  await fetch(`${url}/rest/v1/character_confidants?id=not.is.null`, { method: 'DELETE', headers });
 }

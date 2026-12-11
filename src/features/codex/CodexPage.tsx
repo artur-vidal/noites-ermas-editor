@@ -111,7 +111,7 @@ export function CodexPage() {
                 <li key={n.id}>
                   <NpcCard
                     npc={n}
-                    rank={rankOf(confidants, n)}
+                    rank={rankOf(confidants, n, isGm)}
                     selected={n.id === selectedId}
                     onClick={() => setSelectedId(n.id)}
                   />
@@ -127,7 +127,7 @@ export function CodexPage() {
               key={selected.id}
               npc={selected}
               groups={groups}
-              rank={rankOf(confidants, selected)}
+              rank={rankOf(confidants, selected, isGm)}
               onPatch={(c) => patch(selected.id, c)}
               onDeleted={() => {
                 setNpcs((l) => l?.filter((n) => n.id !== selected.id) ?? l);
@@ -135,7 +135,7 @@ export function CodexPage() {
               }}
             />
           ) : (
-            <NpcView npc={selected} rank={rankOf(confidants, selected)} />
+            <NpcView npc={selected} rank={rankOf(confidants, selected, isGm)} />
           )
         ) : (
           <section className="card codex-detail codex-detail-empty">
@@ -147,9 +147,14 @@ export function CodexPage() {
   );
 }
 
-function rankOf(confidants: Confidant[] | null, n: Npc): number | null {
-  if (!n.confidente || n.arcana === null) return null;
-  return confidants?.find((c) => c.arcana === n.arcana)?.rank ?? null;
+/**
+ * A player's bond with this Confidant (her own characters' rows are the only ones she can read).
+ * The GM sees every character, so no single rank.
+ */
+function rankOf(confidants: Confidant[] | null, n: Npc, isGm: boolean): number | null {
+  if (isGm || !n.confidente || n.arcana === null) return null;
+  const ranks = (confidants ?? []).filter((c) => c.arcana === n.arcana).map((c) => c.rank);
+  return ranks.length ? Math.max(...ranks) : null;
 }
 
 function Portrait({ path, name, size }: { path: string | null; name: string; size: 'sm' | 'lg' }) {

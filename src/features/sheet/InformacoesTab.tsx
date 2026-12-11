@@ -1,6 +1,7 @@
 import { CompendiumPicker } from '../compendium/CompendiumPicker';
 import { toItem, toWeapon } from '../compendium/compendium';
 import { useState } from 'react';
+import { useParams } from 'react-router';
 import { ConfidantsCard } from '../campaign/ConfidantsCard';
 import { useDerived, useSheetActions, useSheet, useGmOnlyLock } from './context';
 import { FEAT_LEVELS } from '../../rules/tables';
@@ -305,9 +306,10 @@ function Inventario() {
 const V = ['informacoes', 'vinculos'];
 
 function Vinculos() {
+  const { id } = useParams();
   return (
     <>
-      <ConfidantsCard />
+      {id && <ConfidantsCard characterId={id} />}
       <section className="card">
         <h2 className="card-title">Relações</h2>
         <div className="row-wrap">

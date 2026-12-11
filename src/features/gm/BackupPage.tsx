@@ -1,13 +1,16 @@
-import { Button, Card, Icon, Note, Tip } from '../../ui';
-import { useState } from 'react';
+import { Button, Card, Field, Icon, Note, Select, Tip, useConfirm } from '../../ui';
+import { useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import {
   BACKUP_FORMAT,
   FORMAT_VERSION,
   downloadJson,
   fileName,
+  readSheetImport,
+  replaceSheetPatches,
   sheetFile,
 } from '../sheet/exportJson';
+import { useParty } from './useParty';
 
 const REPO = 'https://github.com/artur-vidal/noites-ermas-editor';
 
@@ -26,7 +29,7 @@ async function fullBackup() {
     ),
     q<{ id: string; username: string }>('profiles', 'id, username, display_name, role'),
     q('list_items', 'kind, key, custom, hidden, data, updated_at'),
-    q('confidants', 'arcana, nome, rank, updated_at'),
+    q('character_confidants', 'character_id, arcana, nome, rank, updated_at'),
     q('gm_notes', 'character_id, body, updated_at'),
     q('media_assets', 'id, kind, title, storage_path, duration_ms, size_bytes'),
   ]);
@@ -87,10 +90,10 @@ export function BackupPage() {
             <Button icon="backup" disabled={busy} onClick={() => void download()}>
               {busy ? 'Preparando…' : 'Baixar backup completo (JSON)'}
             </Button>
-            <Tip label="Ajuda: o que vem no arquivo">
+            <Tip label="Ajuda: o que vem no backup">
               Um arquivo JSON com todas as fichas, contas (sem senhas), listas, confidentes, notas
-              do mestre e a lista de mídias. Para trazer uma ficha de volta, abra a ficha e use
-              “Importar ficha (JSON)” com este arquivo.
+              do mestre e a lista de mídias. Para trazer uma ficha de volta, use “Importar” aqui ao
+              lado com este arquivo.
             </Tip>
           </div>
           {msg &&
@@ -125,7 +128,114 @@ export function BackupPage() {
             </Tip>
           </div>
         </Card>
+
+        <ImportCard />
       </div>
     </>
+  );
+}
+
+/** Puts a sheet from a file (one exported sheet, or a full backup) into a chosen sheet. */
+function ImportCard() {
+  const confirm = useConfirm();
+  const { rows } = useParty();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [target, setTarget] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const targetId = target || rows?.[0]?.id || '';
+
+  async function pick(f: File | null) {
+    setFile(f);
+    setMsg(null);
+    if (!f || !rows) return;
+    // A sheet exported from this site goes back to its own sheet by default.
+    try {
+      const json = JSON.parse(await f.text()) as { id?: unknown };
+      if (typeof json.id === 'string' && rows.some((r) => r.id === json.id)) setTarget(json.id);
+    } catch {
+      // Not JSON: the import below says so.
+    }
+  }
+
+  async function run() {
+    const row = rows?.find((r) => r.id === targetId);
+    if (!file || !row || !supabase) return;
+    setMsg(null);
+    try {
+      const imported = readSheetImport(await file.text(), row.id);
+      const from = imported.personagem || 'sem nome';
+      const ok = await confirm({
+        title: imported.sameSheet
+          ? `Voltar a ficha "${row.name}" para a versão do arquivo?`
+          : `Substituir a ficha "${row.name}" pelos dados de "${from}"?`,
+        body: 'A troca fica no Histórico e pode ser desfeita lá.',
+        tone: 'danger',
+        confirmLabel: 'Substituir',
+      });
+      if (!ok) return;
+      setBusy(true);
+      const { error } = await supabase.rpc('patch_character', {
+        p_id: row.id,
+        p_patches: replaceSheetPatches(row.data, imported.dados),
+      });
+      if (error) throw new Error(error.message);
+      setMsg({ ok: true, text: `Ficha "${row.name}" importada de "${from}".` });
+      setFile(null);
+      if (input.current) input.current.value = '';
+    } catch (e) {
+      setMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Card title="Importar" tone="sunken" className="backup-import">
+      <Field
+        label="Arquivo"
+        htmlFor="backup-import-file"
+        hint="Aceita uma ficha exportada ou um backup completo."
+      >
+        <input
+          id="backup-import-file"
+          ref={input}
+          className="vg-file"
+          type="file"
+          accept="application/json,.json"
+          disabled={busy}
+          onChange={(e) => void pick(e.target.files?.[0] ?? null)}
+        />
+      </Field>
+      <Field label="Colocar na ficha de">
+        <Select
+          value={targetId}
+          disabled={busy || !rows}
+          onChange={(e) => setTarget(e.target.value)}
+        >
+          {(rows ?? []).map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name || 'Sem nome'}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <div>
+        <Button variant="danger" disabled={busy || !file || !targetId} onClick={() => void run()}>
+          {busy ? 'Importando…' : 'Importar e substituir'}
+        </Button>
+      </div>
+      {msg &&
+        (msg.ok ? (
+          <Note tone="glow" write>
+            {msg.text}
+          </Note>
+        ) : (
+          <p className="form-error" role="alert">
+            {msg.text}
+          </p>
+        ))}
+    </Card>
   );
 }

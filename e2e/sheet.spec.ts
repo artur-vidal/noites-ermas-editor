@@ -181,7 +181,7 @@ test('social buffs raise the Grau, not the points', async ({ browser }) => {
   await expect(ana.getByLabel('Charme pontos')).toHaveValue('5');
 });
 
-test('confidants are shared: the GM edits on the GM page, players see them live', async ({
+test('confidants are per character: the GM edits on the GM page, the player sees hers live', async ({
   browser,
 }) => {
   const ana = await login(browser, E2E_USERS.player);
@@ -194,17 +194,25 @@ test('confidants are shared: the GM edits on the GM page, players see them live'
   }
 
   // On sheets, confidants are read-only for everyone (the GM gets a link to the GM page).
-  await expect(ana.getByRole('textbox', { name: 'Confidente de O Louco' })).toHaveCount(0);
-  await expect(ana.getByLabel('Confidente de O Louco')).toHaveText('—');
-  await expect(gm.getByRole('textbox', { name: 'Confidente de O Louco' })).toHaveCount(0);
+  await expect(ana.getByText('Nenhum confidente ainda.')).toBeVisible();
   await gm.getByRole('link', { name: 'Editar no painel do mestre →' }).click();
   await expect(gm.getByRole('heading', { name: 'Confidentes', level: 1 })).toBeVisible();
 
-  // The GM edits on the GM page; the player sees it on her sheet without reloading.
+  // The GM adds one on Ana's tab; the player sees it on her sheet without reloading.
+  await gm.getByRole('tab', { name: 'Ficha da Ana' }).click();
+  await gm.getByRole('button', { name: 'Adicionar confidente' }).click();
   await gm.getByLabel('Confidente de O Louco').fill('Igor');
   await gm.getByLabel('Rank de O Louco').fill('3');
   await expect(ana.getByLabel('Confidente de O Louco')).toHaveText('Igor');
   await expect(ana.getByLabel('Rank de O Louco')).toHaveText('3');
+  await expect(ana.getByRole('textbox', { name: 'Confidente de O Louco' })).toHaveCount(0);
+
+  // Moving it to another Arcana, then removing it.
+  await gm.getByLabel('Arcano de Igor').selectOption({ label: 'I · O Mago' });
+  await expect(ana.getByLabel('Confidente de O Mago')).toHaveText('Igor');
+  await gm.getByRole('button', { name: 'Remover vínculo de O Mago' }).click();
+  await gm.getByRole('alertdialog').getByRole('button', { name: 'Remover' }).click();
+  await expect(ana.getByText('Nenhum confidente ainda.')).toBeVisible();
 
   // Relationships stay per character and editable by the player.
   await ana.getByLabel('Fama').fill('Conhecida na escola');
@@ -565,5 +573,12 @@ test('a sheet goes out and back in as JSON; the GM downloads a full backup', asy
   expect(all.formato).toBe('noites-ermas/backup');
   const anaSheet = all.fichas.find((f: { personagem: string }) => f.personagem === 'Akira Kurusu');
   expect(anaSheet).toMatchObject({ dono: E2E_USERS.player.username });
-  expect(all.confidentes.length).toBeGreaterThan(0);
+  expect(Array.isArray(all.confidentes)).toBe(true);
+
+  // The same file brings a sheet back from the Backup page.
+  await gm.getByLabel('Arquivo').setInputFiles(await backup.path());
+  await gm.getByLabel('Colocar na ficha de').selectOption({ label: 'Akira Kurusu' });
+  await gm.getByRole('button', { name: 'Importar e substituir' }).click();
+  await gm.getByRole('alertdialog').getByRole('button', { name: 'Substituir' }).click();
+  await expect(gm.getByText('Ficha "Akira Kurusu" importada')).toBeVisible();
 });
