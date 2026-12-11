@@ -192,6 +192,38 @@ export function parseImportFile(text: string): CompendiumEntry[] {
   });
 }
 
+/** Entries the table made itself (not from the books). */
+export const isTableEntry = (id: string) => id.includes(':mesa:');
+
+/** GM: a new entry made by the table ("Mesa" as the source). */
+export async function saveTableEntry(
+  kind: CompendiumKind,
+  nome: string,
+  dados: Record<string, unknown>,
+): Promise<CompendiumEntry> {
+  const slug =
+    fold(nome)
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'entrada';
+  const entry = {
+    id: `${kind}:mesa:${slug}-${Date.now().toString(36)}`,
+    kind,
+    nome,
+    fonte: 'Mesa',
+    pagina: null,
+    dados,
+  } as CompendiumEntry;
+  await importCompendium([entry]);
+  return entry;
+}
+
+/** GM: removes an entry the table made. */
+export async function deleteTableEntry(id: string): Promise<void> {
+  if (!supabase || !isTableEntry(id)) return;
+  const { error } = await supabase.from('compendium').delete().eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
 /**
  * GM: upsert entries in batches. With `replace`, entries missing from the file are deleted
  * afterwards (the file is the whole compendium, so fixed or dropped entries go away).
@@ -234,7 +266,10 @@ export async function importCompendium(
       .order('id')
       .range(from, from + 999);
     if (error) throw new Error(error.message);
-    for (const r of data as { id: string }[]) if (!keep.has(r.id)) stale.push(r.id);
+    // Entries the table made (":mesa:" ids) are not in the book file: they stay.
+    for (const r of data as { id: string }[]) {
+      if (!keep.has(r.id) && !isTableEntry(r.id)) stale.push(r.id);
+    }
     if (data.length < 1000) break;
   }
   for (let i = 0; i < stale.length; i += 200) {

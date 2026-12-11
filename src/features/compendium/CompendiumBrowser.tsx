@@ -9,12 +9,18 @@ import {
   Select,
   SkeletonRows,
   Tabs,
+  useConfirm,
 } from '../../ui';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { equipmentIconUrl, RESISTANCE_ICONS, TYPE_ICONS } from '../sheet/elements';
 import { ElementIcon } from '../sheet/ElementIcon';
 import { RESISTANCE_KEYS } from '../sheet/schema';
+import { NewEntryForm } from './NewEntryForm';
+import { NEW_LABEL, SPELL_TYPES, TIERS } from './newEntry';
+import { useAuth } from '../../app/auth/context';
 import {
+  deleteTableEntry,
+  isTableEntry,
   KIND_LABEL,
   PAGE_SIZE,
   type PersonaData,
@@ -22,29 +28,6 @@ import {
   type CompendiumEntry,
   type CompendiumKind,
 } from './compendium';
-
-const TIERS = ['I', 'II', 'III', 'V', 'VI'];
-const SPELL_TYPES = [
-  'Físico',
-  'Fogo',
-  'Gelo',
-  'Vento',
-  'Raio',
-  'Nuclear',
-  'Psicocinese',
-  'Luz',
-  'Trevas',
-  'Onipotente',
-  'Cura',
-  'Buff',
-  'Debuff',
-  'Status',
-  'Intel',
-  'Defesa',
-  'Miscelânea',
-  'Água',
-  'Terra',
-];
 
 function Row({
   label,
@@ -245,7 +228,7 @@ function EntryIcon({ e }: { e: CompendiumEntry }) {
 }
 
 /** The open entry, in the page's side panel. */
-function EntryPanel({ e }: { e: CompendiumEntry }) {
+function EntryPanel({ e, onDelete }: { e: CompendiumEntry; onDelete?: () => void }) {
   const sub = e.kind === 'magia' ? spellType(e) : summary(e);
   const hasIcon = e.kind === 'magia' ? !!entryIcon(e) : !!(e.dados as { icone?: string }).icone;
   return (
@@ -265,6 +248,13 @@ function EntryPanel({ e }: { e: CompendiumEntry }) {
         </div>
       </div>
       <EntryDetails e={e} />
+      {onDelete && (
+        <div>
+          <Button variant="ghost" size="sm" icon="trash" onClick={onDelete}>
+            Apagar do compêndio
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -305,6 +295,10 @@ export function CompendiumBrowser({
   const [open, setOpen] = useState<string | null>(null);
   const [openEntry, setOpenEntry] = useState<CompendiumEntry | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  const [creating, setCreating] = useState(false);
+  const [reload, setReload] = useState(0);
+  const isGm = useAuth().profile?.role === 'gm';
+  const confirm = useConfirm();
   const id = useId();
   const top = useRef<HTMLDivElement>(null);
 
@@ -331,7 +325,7 @@ export function CompendiumBrowser({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [kind, q, tipo, tier, page]);
+  }, [kind, q, tipo, tier, page, reload]);
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   /** A new search or filter starts again from the first page. */
@@ -352,6 +346,7 @@ export function CompendiumBrowser({
     setPage(0);
     setResults(null);
     setOpenEntry(null);
+    setCreating(false);
   };
 
   const search = (
@@ -504,14 +499,58 @@ export function CompendiumBrowser({
             <Card>
               <div className="comp-page">
                 <section className="comp-main">
+                  {isGm && (
+                    <div className="comp-new-bar">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        icon="plus"
+                        onClick={() => {
+                          setOpenEntry(null);
+                          setCreating(true);
+                        }}
+                      >
+                        {NEW_LABEL[kind]}
+                      </Button>
+                    </div>
+                  )}
                   {kind === 'magia' && filters}
                   {error && <p className="form-error">{error}</p>}
                   {list}
                   {pager}
                 </section>
                 <aside className="comp-side" id={`${id}-panel`} aria-label="Entrada aberta">
-                  {openEntry ? (
-                    <EntryPanel e={openEntry} />
+                  {creating ? (
+                    <NewEntryForm
+                      key={kind}
+                      kind={kind}
+                      onCancel={() => setCreating(false)}
+                      onSaved={(entry) => {
+                        setCreating(false);
+                        setOpenEntry(entry);
+                        setReload((n) => n + 1);
+                      }}
+                    />
+                  ) : openEntry ? (
+                    <EntryPanel
+                      e={openEntry}
+                      onDelete={
+                        isGm && isTableEntry(openEntry.id)
+                          ? async () => {
+                              const ok = await confirm({
+                                title: `Apagar "${openEntry.nome}" do compêndio?`,
+                                body: 'Fichas que já usam continuam com o que copiaram.',
+                                tone: 'danger',
+                                confirmLabel: 'Apagar',
+                              });
+                              if (!ok) return;
+                              await deleteTableEntry(openEntry.id);
+                              setOpenEntry(null);
+                              setReload((n) => n + 1);
+                            }
+                          : undefined
+                      }
+                    />
                   ) : (
                     <Note tone="pencil">escolha uma entrada para ler aqui</Note>
                   )}

@@ -446,3 +446,103 @@
   border-color: var(--tide);
   color: var(--tide);
 }
+
+/* GM: a new entry made by the table, in place of the open entry. */
+.comp-new-bar {
+  display: flex;
+  justify-content: flex-end;
+}
+.comp-new {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.comp-new-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 18px 20px;
+}
+.comp-new-wide {
+  grid-column: 1 / -1;
+}
+.comp-new-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: end;
+  font: 500 14px var(--font-sans);
+}
+.comp-new-check input {
+  accent-color: var(--glow);
+}
+.comp-new-set {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.comp-new-set legend {
+  padding: 0;
+  margin-bottom: 10px;
+  color: var(--pencil);
+}
+.comp-new-attrs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.comp-new-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.comp-new-types .comp-type {
+  cursor: pointer;
+}
+.comp-new-types .comp-type input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.comp-new-types .comp-type:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.comp-new-types .comp-type.is-on {
+  border-color: var(--glow-ink);
+  background: var(--glow-soft);
+}
+.comp-new-res {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px 16px;
+}
+.comp-new-res-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.comp-new-res-row .input {
+  width: 110px;
+}
+.comp-new-skill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--rule);
+  background: var(--paper-sunken);
+}
+.comp-new-skill-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.comp-new-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

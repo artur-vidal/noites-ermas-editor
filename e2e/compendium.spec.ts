@@ -275,3 +275,33 @@ test('a Persona from the compendium, and a Shadow from the bestiary in combat', 
   await expect(row).toContainText('Fraco Trevas');
   await expect(row).toContainText('Pele Dura (P)');
 });
+
+test('the GM adds a weapon to the compendium; players find it; the GM removes it', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await gm.getByRole('link', { name: 'Compêndio', exact: true }).click();
+  await gm.getByRole('tab', { name: /^Armas/ }).click();
+  await gm.getByRole('button', { name: 'Nova arma' }).click();
+  const form = gm.getByRole('form', { name: 'Nova arma' });
+  await form.getByLabel('Nome', { exact: true }).fill('Lança da Mesa');
+  await form.getByLabel('Categoria').selectOption('Arma Longa');
+  await form.getByLabel('Dano').fill('FORd8');
+  await form.getByRole('button', { name: 'Salvar no compêndio' }).click();
+  await expect(gm.getByRole('complementary', { name: 'Entrada aberta' })).toContainText(
+    'Lança da Mesa',
+  );
+
+  await ana.getByRole('link', { name: 'Compêndio', exact: true }).click();
+  await ana.getByRole('tab', { name: /^Armas/ }).click();
+  await ana.getByLabel('Buscar').fill('lança da mesa');
+  await ana.getByRole('button', { name: /Lança da Mesa/ }).click();
+  await expect(ana.getByText('FORd8').first()).toBeVisible();
+  await expect(ana.getByRole('button', { name: 'Nova arma' })).toHaveCount(0);
+
+  await gm.getByRole('button', { name: 'Apagar do compêndio' }).click();
+  await gm.getByRole('alertdialog').getByRole('button', { name: 'Apagar' }).click();
+  await gm.getByLabel('Buscar').fill('lança da mesa');
+  await expect(gm.getByText('Nada encontrado.')).toBeVisible();
+});
