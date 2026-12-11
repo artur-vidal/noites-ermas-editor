@@ -21,6 +21,7 @@ import {
   Input,
   Loading,
   Note,
+  SkeletonRows,
   TextArea,
   Tip,
   useConfirm,
@@ -130,7 +131,9 @@ export function HandoutsPage() {
             Guardados
           </h2>
           {list === null ? (
-            <Loading />
+            <Loading>
+              <SkeletonRows rows={3} trail sheets />
+            </Loading>
           ) : list.length === 0 ? (
             <EmptyState icon="handouts" title="Nenhum ainda." />
           ) : (

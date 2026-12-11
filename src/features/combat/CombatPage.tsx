@@ -5,6 +5,9 @@ import {
   Icon,
   Loading,
   Meter,
+  SkeletonHead,
+  SkeletonRows,
+  SkeletonSheet,
   Squiggle,
   Stamp,
   Tip,
@@ -55,7 +58,17 @@ export function CombatPage() {
     }
   }
 
-  if (!state) return <Loading />;
+  if (!state) {
+    return (
+      <Loading>
+        <SkeletonHead />
+        <div className="vg-sk-split">
+          <SkeletonRows rows={4} lead={36} trail sheets />
+          <SkeletonSheet lines={3} />
+        </div>
+      </Loading>
+    );
+  }
 
   const order = sortEntries(entries);
   const outside = (rows ?? []).filter((r) => !entries.some((e) => e.character_id === r.id));

@@ -1,4 +1,4 @@
-import { EmptyState, Loading } from '../../ui';
+import { EmptyState, Loading, SkeletonRows } from '../../ui';
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/auth/context';
@@ -39,7 +39,9 @@ export function ConfidantsCard({ characterId }: { characterId: string }) {
       </div>
       {error && <p className="form-error">{error}</p>}
       {!rows ? (
-        <Loading />
+        <Loading>
+          <SkeletonRows rows={3} trail lines={1} />
+        </Loading>
       ) : rows.length === 0 ? (
         <EmptyState icon="confidants" title="Nenhum confidente ainda." />
       ) : (

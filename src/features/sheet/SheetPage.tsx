@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../app/auth/context';
-import { PageSkeleton } from '../../app/Shell';
+import { SheetSkeleton } from '../../app/Shell';
 import {
   Button,
   Card,
@@ -83,7 +83,7 @@ export function SheetPage() {
   }, [sync]);
 
   if (!TABS.some((t) => t.key === tab)) return <Navigate to={`/ficha/${id}/ficha`} replace />;
-  if (!sync || !id) return <PageSkeleton />;
+  if (!sync || !id) return <SheetSkeleton />;
 
   return (
     <SheetContext.Provider value={sync}>
@@ -237,7 +237,7 @@ export function MySheetRedirect() {
       .then(({ data }) => setTarget(data?.[0]?.id ?? null));
   }, []);
 
-  if (target === undefined) return <PageSkeleton />;
+  if (target === undefined) return <SheetSkeleton />;
   if (target === null) {
     return (
       <Card>

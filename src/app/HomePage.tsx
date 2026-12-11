@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PageSkeleton } from './Shell';
-import { Card, CardLink, EmptyState, Icon } from '../ui';
+import { Card, CardLink, EmptyState, Icon, Loading, SkeletonCards } from '../ui';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './auth/context';
 import { PartyOverview } from '../features/gm/PartyOverview';
@@ -43,7 +42,9 @@ function PlayerHome() {
       </header>
 
       {!characters ? (
-        <PageSkeleton />
+        <Loading>
+          <SkeletonCards count={2} min={280} />
+        </Loading>
       ) : characters.length === 0 ? (
         <Card>
           <EmptyState icon="sheet" title="Você ainda não tem ficha.">

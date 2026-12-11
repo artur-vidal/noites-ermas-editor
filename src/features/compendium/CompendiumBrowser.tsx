@@ -1,4 +1,15 @@
-import { Button, Card, EmptyState, Field, Input, Note, Select, Skeleton, Tabs } from '../../ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  Input,
+  Loading,
+  Note,
+  Select,
+  SkeletonRows,
+  Tabs,
+} from '../../ui';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { TYPE_ICONS } from '../sheet/elements';
 import { ElementIcon } from '../sheet/ElementIcon';
@@ -313,11 +324,9 @@ export function CompendiumBrowser({
 
   const list =
     results === null ? (
-      <div className="comp-loading" aria-busy="true" aria-label="Carregando">
-        <Skeleton />
-        <Skeleton width="85%" />
-        <Skeleton width="70%" />
-      </div>
+      <Loading>
+        <SkeletonRows rows={8} lead={28} trail lines={1} />
+      </Loading>
     ) : results.length === 0 ? (
       <EmptyState icon="compendium" title="Nada encontrado.">
         Se o compêndio estiver vazio, o mestre importa o arquivo em Compêndio.

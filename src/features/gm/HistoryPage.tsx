@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { pathLabel, valueLabel } from './historyLabels';
-import { Button, EmptyState, Note, Skeleton, Tip, useConfirm } from '../../ui';
+import { Button, EmptyState, Loading, Note, SkeletonRows, Tip, useConfirm } from '../../ui';
 
 interface LogRow {
   id: number;
@@ -109,11 +109,9 @@ export function HistoryPage() {
       )}
       <section className="card">
         {!rows ? (
-          <div className="history-loading" aria-busy="true" aria-label="Carregando">
-            <Skeleton />
-            <Skeleton width="80%" />
-            <Skeleton width="60%" />
-          </div>
+          <Loading>
+            <SkeletonRows rows={6} trail />
+          </Loading>
         ) : rows.length === 0 ? (
           <EmptyState icon="history" title="Nenhuma edição registrada." />
         ) : (

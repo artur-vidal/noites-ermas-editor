@@ -4,7 +4,16 @@ import { useAuth } from './auth/context';
 import { useDice } from '../features/dice/diceContext';
 import { CombatBanner } from '../features/combat/CombatBanner';
 import { CalendarBadge } from '../features/calendar/CalendarBadge';
-import { Sidebar, Skeleton, type IconName, type SidebarItem, type SidebarLink } from '../ui';
+import {
+  Loading,
+  Sidebar,
+  Skeleton,
+  SkeletonHead,
+  SkeletonSheet,
+  type IconName,
+  type SidebarItem,
+  type SidebarLink,
+} from '../ui';
 import { OfflineBanner } from './OfflineBanner';
 import './shell.css';
 
@@ -144,11 +153,34 @@ export function Shell() {
 /** While a page's code loads: a sheet-shaped placeholder, not a jump. */
 export function PageSkeleton() {
   return (
-    <div className="page-skeleton" aria-busy="true" aria-label="Carregando">
-      <Skeleton width="40%" height={40} />
-      <Skeleton width="100%" height={180} />
-      <Skeleton width="85%" />
-      <Skeleton width="60%" />
-    </div>
+    <Loading>
+      <SkeletonHead />
+      <SkeletonSheet lines={4} />
+    </Loading>
+  );
+}
+
+/** The sheet loading: portrait beside the name and identity, the tabs, a sheet below. */
+export function SheetSkeleton() {
+  return (
+    <Loading>
+      <div className="vg-sk-sheet">
+        <div className="vg-sk-sheet-head">
+          <Skeleton width={170} height={210} />
+          <div className="vg-sk-sheet-id">
+            <Skeleton width={120} height={12} />
+            <Skeleton width="60%" height={48} />
+            <Skeleton width="100%" height={10} />
+            <Skeleton width="100%" height={10} />
+          </div>
+        </div>
+        <div className="vg-sk-tabs">
+          {[96, 120, 140, 104].map((w) => (
+            <Skeleton key={w} width={w} height={34} />
+          ))}
+        </div>
+        <SkeletonSheet lines={5} />
+      </div>
+    </Loading>
   );
 }

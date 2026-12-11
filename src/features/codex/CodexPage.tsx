@@ -19,7 +19,18 @@ import {
 } from './codex';
 import '../sheet/sheet.css';
 import './codex.css';
-import { Button, EmptyState, Icon, Loading, Meter, Tip, useConfirm } from '../../ui';
+import {
+  Button,
+  EmptyState,
+  Icon,
+  Loading,
+  Meter,
+  SkeletonHead,
+  SkeletonRows,
+  SkeletonSheet,
+  Tip,
+  useConfirm,
+} from '../../ui';
 
 const arcanaName = (i: number | null) => (i === null ? '' : (ARCANAS[i] ?? ''));
 
@@ -33,7 +44,17 @@ export function CodexPage() {
   const [grupo, setGrupo] = useState('');
   const [soConfidentes, setSoConfidentes] = useState(false);
 
-  if (!npcs) return <Loading />;
+  if (!npcs) {
+    return (
+      <Loading>
+        <SkeletonHead />
+        <div className="vg-sk-split">
+          <SkeletonRows rows={4} lead={52} sheets />
+          <SkeletonSheet lines={4} />
+        </div>
+      </Loading>
+    );
+  }
   const shown = filterNpcs(npcs, { q, grupo, soConfidentes });
   const selected = npcs.find((n) => n.id === selectedId) ?? null;
   const groups = groupsOf(npcs);

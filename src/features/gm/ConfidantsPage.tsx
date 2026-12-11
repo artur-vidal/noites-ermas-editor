@@ -1,6 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { Button, Card, EmptyState, Loading, Meter, Tabs, Tip, useConfirm } from '../../ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Loading,
+  Meter,
+  Skeleton,
+  SkeletonRows,
+  Tabs,
+  Tip,
+  useConfirm,
+} from '../../ui';
 import {
   addConfidant,
   freeArcana,
@@ -90,7 +101,14 @@ export function ConfidantsPage() {
         </p>
       )}
       {!characters || !confidants ? (
-        <Loading />
+        <Loading>
+          <div className="vg-sk-tabs">
+            {[120, 120, 120].map((w, i) => (
+              <Skeleton key={i} width={w} height={34} />
+            ))}
+          </div>
+          <SkeletonRows rows={4} trail lines={1} />
+        </Loading>
       ) : characters.length === 0 ? (
         <EmptyState icon="confidants" title="Nenhuma ficha ainda." />
       ) : (

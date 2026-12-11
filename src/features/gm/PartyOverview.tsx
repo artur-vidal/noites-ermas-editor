@@ -1,8 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
-import { PageSkeleton } from '../../app/Shell';
 import { rollTitle } from '../../rules/dice';
-import { Card, EmptyState, Icon, Meter, Squiggle } from '../../ui';
+import { Card, EmptyState, Icon, Loading, Meter, SkeletonCards, Squiggle } from '../../ui';
 import { supabase } from '../../lib/supabase';
 import { blockOf, longDate, periodLabel } from '../calendar/calendar';
 import { useCalendar } from '../calendar/calendarContext';
@@ -47,7 +46,9 @@ export function PartyOverview() {
       </header>
       {error && <p className="form-error">{error}</p>}
       {!rows ? (
-        <PageSkeleton />
+        <Loading>
+          <SkeletonCards count={3} />
+        </Loading>
       ) : rows.length === 0 ? (
         <Card>
           <EmptyState icon="players" title="Nenhuma ficha ainda.">

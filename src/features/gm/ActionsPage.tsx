@@ -22,9 +22,10 @@ import {
   Field,
   Icon,
   Input,
+  Loading,
   NumberInput,
   Select,
-  Skeleton,
+  SkeletonRows,
   Tip,
   useConfirm,
 } from '../../ui';
@@ -128,7 +129,9 @@ export function ActionsPage() {
         <aside className="acts-side">
           <Card title="Personagens">
             {!rows ? (
-              <Skeleton height={120} />
+              <Loading>
+                <SkeletonRows rows={3} lead={20} lines={1} />
+              </Loading>
             ) : (
               <div className="acts-chars" role="group" aria-label="Personagens selecionados">
                 {names.map(({ id, name }) => {
