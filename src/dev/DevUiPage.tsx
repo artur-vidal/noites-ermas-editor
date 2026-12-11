@@ -667,7 +667,8 @@ function SidebarDemo() {
         footer={[link('conta', 'account', 'Minha conta'), link('sair', 'logout', 'Sair')]}
       />
       <p className="small devui-muted devui-sidebar-note">
-        Clique nos marcadores: a fita acesa desliza. “recolher” esconde os rótulos primeiro.
+        Clique nos marcadores: a fita acesa desliza. A seta no topo recolhe: os rótulos somem
+        primeiro.
       </p>
     </div>
   );

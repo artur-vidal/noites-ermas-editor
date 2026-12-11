@@ -79,3 +79,35 @@
   margin: 0;
   font-weight: 400;
 }
+
+/*
+ * The bookmarks scroll on their own when the screen is short, so Minha conta and Sair stay
+ * reachable (the collapse toggle is at the top). The strip is wider than the paper by the lit ribbon's tail,
+ * which is drawn in that transparent margin instead of overflowing (a scroll box would cut it).
+ */
+.shell-side > .vg-side {
+  margin-right: calc(var(--lit-out) * -1);
+  width: calc(var(--bookmarks-w) + var(--lit-out));
+  padding-right: var(--lit-out);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-right: 0;
+  box-shadow: none;
+  background: linear-gradient(
+    to right,
+    var(--paper) 0 calc(100% - var(--lit-out) - 1px),
+    var(--rule) 0 calc(100% - var(--lit-out)),
+    transparent 0
+  );
+}
+.shell-side > .vg-side::-webkit-scrollbar {
+  display: none;
+}
+.shell-side > .vg-side.is-collapsed {
+  width: calc(var(--bookmarks-w-collapsed) + var(--lit-out));
+}
+.shell-side > .vg-side .vg-side-lit {
+  right: 0;
+}

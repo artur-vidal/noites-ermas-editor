@@ -122,7 +122,7 @@ export function Shell() {
           collapsed={collapsed}
           onToggle={toggle}
           subtitle={isGm ? 'mestre' : 'noites ermas'}
-          status={<CalendarBadge compact={collapsed} />}
+          status={collapsed ? undefined : <CalendarBadge />}
         />
       </div>
       <div className="shell-page">

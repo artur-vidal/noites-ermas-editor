@@ -216,3 +216,25 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* The collapse toggle sits beside the brand (under it when collapsed). */
+.vg-side-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.is-collapsed .vg-side-top {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.vg-side-top .vg-side-toggle {
+  flex: none;
+  margin-top: 0;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+}
+.vg-side-top .vg-side-toggle:hover {
+  background: var(--glow-soft);
+}

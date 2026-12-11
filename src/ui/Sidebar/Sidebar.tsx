@@ -59,6 +59,16 @@ export function Sidebar({
     }
     // offsetTop is relative to the aside (position: relative); the first placement doesn't slide.
     setLit((p) => ({ y: el.offsetTop, h: el.offsetHeight, ready: p != null }));
+    // When the bookmarks scroll (short screens), keep the lit one in view.
+    const aside = asideRef.current;
+    if (aside && aside.scrollHeight > aside.clientHeight) {
+      const top = el.offsetTop;
+      const bottom = top + el.offsetHeight;
+      if (top < aside.scrollTop) aside.scrollTop = top - 16;
+      else if (bottom > aside.scrollTop + aside.clientHeight) {
+        aside.scrollTop = bottom - aside.clientHeight + 16;
+      }
+    }
   }, [activeId, collapsed, items, footer]);
 
   const ribbon = (it: SidebarLink) => {
@@ -110,6 +120,19 @@ export function Sidebar({
             <span className="vg-brand-sub">{subtitle}</span>
           </span>
         </Link>
+        {/* At the top, so it is reachable even when the bookmarks don't fit the screen. */}
+        {onToggle && (
+          <button
+            type="button"
+            className="vg-side-toggle"
+            onClick={onToggle}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Abrir marcadores' : 'Recolher marcadores'}
+            title={collapsed ? 'Abrir' : 'Recolher'}
+          >
+            <Icon name={collapsed ? 'chevron-right' : 'chevron-left'} size={18} />
+          </button>
+        )}
       </div>
       {status && <div className="vg-side-status">{status}</div>}
       <nav className="vg-side-nav" aria-label="Principal">
@@ -127,23 +150,7 @@ export function Sidebar({
           ),
         )}
       </nav>
-      <div className="vg-side-foot">
-        {footer?.map(ribbon)}
-        {onToggle && (
-          <button
-            type="button"
-            className="vg-side-toggle"
-            onClick={onToggle}
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? 'Abrir marcadores' : 'Recolher marcadores'}
-          >
-            <Icon name={collapsed ? 'chevron-right' : 'chevron-left'} size={18} />
-            <span className="vg-side-toggle-label" aria-hidden="true">
-              recolher
-            </span>
-          </button>
-        )}
-      </div>
+      <div className="vg-side-foot">{footer?.map(ribbon)}</div>
     </aside>
   );
 }
