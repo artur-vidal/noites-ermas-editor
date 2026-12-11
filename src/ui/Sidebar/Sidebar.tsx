@@ -67,7 +67,8 @@ export function Sidebar({
         <Icon name={it.icon} size={20} />
         <span className="vg-ribbon-label">{it.label}</span>
         {it.badge != null && (
-          <span className={cx('vg-ribbon-badge', collapsed && 'is-pip')}>
+          // Visual only: what the count stands for is announced elsewhere (e.g. roll toasts).
+          <span className={cx('vg-ribbon-badge', collapsed && 'is-pip')} aria-hidden="true">
             {collapsed ? null : it.badge}
           </span>
         )}

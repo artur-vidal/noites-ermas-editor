@@ -41,7 +41,7 @@ test('player and GM edit the same sheet in real time', async ({ browser }) => {
   // Player edits → GM sees it.
   await ana.getByLabel('Personagem').fill('Akira Kurusu');
   await expect(gm.getByLabel('Personagem')).toHaveValue('Akira Kurusu');
-  await expect(gm.locator('.sheet-id-name')).toHaveText('Akira Kurusu');
+  await expect(gm.locator('.sheet-name')).toHaveText('Akira Kurusu');
 
   // Derived values: VIT 3 at level 1 → PV máx 33 (automatic).
   await ana.getByLabel('Vitalidade base').fill('3');
@@ -474,7 +474,7 @@ test('GM group actions: EXP, rest and conditions for the selected characters', a
   await gm.getByLabel('EXP', { exact: true }).fill('300');
   await gm.getByRole('button', { name: 'Dar EXP' }).click();
   await expect(gm.getByRole('region', { name: 'Resultado' })).toContainText('EXP +300');
-  await expect(ana.locator('.sheet-id-card')).toContainText('Nv. 2');
+  await expect(ana.locator('.sheet-head')).toContainText('Nv. 2');
 
   await gm.getByRole('button', { name: 'Descanso longo' }).click();
   await expect(gm.getByRole('region', { name: 'Resultado' })).toContainText('PV ');

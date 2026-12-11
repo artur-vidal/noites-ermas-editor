@@ -73,7 +73,6 @@ export function Shell() {
     id: 'dados',
     icon: 'dice',
     label: 'Dados',
-    active: dice.open,
     badge: !dice.open && dice.unseen > 0 ? dice.unseen : undefined,
     onClick: () => dice.setOpen(!dice.open),
   };
