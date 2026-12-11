@@ -30,10 +30,10 @@ test('the GM writes an NPC in secret, then reveals it; an optional Confidant lin
 }) => {
   const gm = await login(browser, E2E_USERS.gm);
   const ana = await login(browser, E2E_USERS.player);
-  await ana.getByRole('link', { name: '📇 NPCs' }).click();
+  await ana.getByRole('link', { name: 'NPCs', exact: true }).click();
   await expect(ana.getByText('Nenhum NPC ainda.')).toBeVisible();
 
-  await gm.getByRole('link', { name: '📇 NPCs' }).click();
+  await gm.getByRole('link', { name: 'NPCs', exact: true }).click();
   await gm.getByLabel('Nome do novo NPC').fill('Hana Mizuki');
   await gm.getByRole('button', { name: '+ Novo NPC' }).click();
   const editor = gm.getByRole('region', { name: 'Hana Mizuki' });
@@ -76,13 +76,13 @@ test('the GM writes an NPC in secret, then reveals it; an optional Confidant lin
 test('edits reach players while the GM is still typing', async ({ browser }) => {
   const gm = await login(browser, E2E_USERS.gm);
   const ana = await login(browser, E2E_USERS.player);
-  await gm.getByRole('link', { name: '📇 NPCs' }).click();
+  await gm.getByRole('link', { name: 'NPCs', exact: true }).click();
   await gm.getByLabel('Nome do novo NPC').fill('Igor');
   await gm.getByRole('button', { name: '+ Novo NPC' }).click();
   const editor = gm.getByRole('region', { name: 'Igor' });
   await editor.getByRole('button', { name: 'Revelar aos jogadores' }).click();
 
-  await ana.getByRole('link', { name: '📇 NPCs' }).click();
+  await ana.getByRole('link', { name: 'NPCs', exact: true }).click();
   await ana.getByRole('button', { name: /Igor/ }).click();
   const view = ana.getByRole('region', { name: 'Igor' });
   await expect(view).toContainText('Sem descrição.');
@@ -98,12 +98,12 @@ test('edits reach players while the GM is still typing', async ({ browser }) => 
 test('hiding an NPC again takes it away from the players live', async ({ browser }) => {
   const gm = await login(browser, E2E_USERS.gm);
   const ana = await login(browser, E2E_USERS.player);
-  await gm.getByRole('link', { name: '📇 NPCs' }).click();
+  await gm.getByRole('link', { name: 'NPCs', exact: true }).click();
   await gm.getByLabel('Nome do novo NPC').fill('Margaret');
   await gm.getByRole('button', { name: '+ Novo NPC' }).click();
   const editor = gm.getByRole('region', { name: 'Margaret' });
   await editor.getByRole('button', { name: 'Revelar aos jogadores' }).click();
-  await ana.getByRole('link', { name: '📇 NPCs' }).click();
+  await ana.getByRole('link', { name: 'NPCs', exact: true }).click();
   await expect(ana.getByRole('button', { name: /Margaret/ })).toBeVisible();
   await editor.getByRole('button', { name: 'Ocultar dos jogadores' }).click();
   await expect(ana.getByRole('button', { name: /Margaret/ })).toHaveCount(0);

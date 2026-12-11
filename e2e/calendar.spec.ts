@@ -42,9 +42,9 @@ test('GM marks days, sets today and writes notes; players see only what is their
   const ana = await login(browser, E2E_USERS.player);
 
   // Everyone sees the in-game day in the sidebar.
-  await expect(ana.getByRole('link', { name: 'Dia no jogo' })).toHaveText('📅 Sex, 10/04 · Tarde');
+  await expect(ana.getByRole('link', { name: 'Dia no jogo' })).toHaveText('Sex, 10/04 · Tarde');
 
-  await gm.getByRole('link', { name: '📅 Calendário' }).click();
+  await gm.getByRole('link', { name: 'Calendário', exact: true }).click();
   await expect(gm.getByRole('button', { name: /10 de abril de 2026 \(hoje\)/ })).toBeVisible();
 
   // A visible mark and a hidden one on the 15th.
@@ -68,11 +68,11 @@ test('GM marks days, sets today and writes notes; players see only what is their
   // Advance: Tarde → Após a Escola, live for the player.
   await gm.getByRole('button', { name: 'Avançar período ▶' }).click();
   await expect(ana.getByRole('link', { name: 'Dia no jogo' })).toHaveText(
-    '📅 Sex, 10/04 · Após a Escola',
+    'Sex, 10/04 · Após a Escola',
   );
 
   // The player sees the visible mark only, and no notes.
-  await ana.getByRole('link', { name: '📅 Calendário' }).click();
+  await ana.getByRole('link', { name: 'Calendário', exact: true }).click();
   const day15 = ana.getByRole('button', { name: /15 de abril/ });
   await expect(day15).toContainText('Prova de meio de ano');
   await expect(day15).not.toContainText('Emboscada');

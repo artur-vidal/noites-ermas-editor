@@ -1,63 +1,60 @@
 /* Character sheet screens, following docs/design/vagalumes-layout. */
 
-/* ----- sidebar ----- */
-.sheet-side {
+/* ----- header: portrait, name, save status, actions ----- */
+.sheet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5) var(--space-6);
+}
+.sheet-portrait {
+  flex: none;
+  width: 120px;
+}
+.sheet-portrait .drop {
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+  box-shadow:
+    0 0 0 6px var(--paper),
+    var(--shadow-paper);
+}
+.sheet-head-id {
+  flex: 1 1 260px;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 4px;
 }
-.sheet-id-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-.sheet-id-name {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 22px;
-  line-height: 26px;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+.sheet-name {
+  margin: 0;
   overflow-wrap: anywhere;
 }
-.sheet-id-name.is-empty {
-  color: var(--text-faint);
+.sheet-name.is-empty,
+.sheet-muted {
+  color: var(--pencil);
+}
+.sheet-muted {
+  margin: 0;
 }
 .sync-status {
   margin: 0;
+  min-height: 24px;
+}
+.sheet-head-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text-muted);
-  padding: 0 6px;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
-.sync-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text-faint);
-  flex: none;
+.sheet-head-actions a.vg-btn {
+  text-decoration: none;
 }
-.sync-status.is-saved .sync-dot {
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
-}
-.sync-status.is-pending .sync-dot,
-.sync-status.is-saving .sync-dot {
-  background: #e0b341;
-}
-.sync-status.is-offline,
-.sync-status.is-error {
-  color: #f08a96;
-}
-.sync-status.is-offline .sync-dot,
-.sync-status.is-error .sync-dot {
-  background: #f08a96;
+.sheet-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: var(--space-5);
 }
 
 /* ----- image drop ----- */
@@ -953,14 +950,6 @@ a.attr-bonus:hover {
   color: var(--text-soft);
 }
 
-/* ----- GM in the sheet sidebar ----- */
-.gm-side {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
 .gm-notes textarea {
   font-size: 14px;
 }
@@ -977,11 +966,13 @@ a.attr-bonus:hover {
 
 .sheet-files {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
-  margin-top: 12px;
 }
-.sheet-files .btn-ghost {
-  justify-content: flex-start;
-  text-align: left;
+.sheet-files .form-notice,
+.sheet-files .form-error {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: right;
 }

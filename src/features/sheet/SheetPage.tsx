@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Link, NavLink, Navigate, useParams } from 'react-router';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../app/auth/context';
-import { useSidebarSlot } from '../../app/sidebarSlot';
+import { PageSkeleton } from '../../app/Shell';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  Note,
+  Tabs,
+  type IconName,
+  type NoteTone,
+  type TabItem,
+} from '../../ui';
 import { GmNotes } from '../gm/GmNotes';
-import { useDiceCharacter } from '../dice/diceContext';
+import { useDice, useDiceCharacter } from '../dice/diceContext';
 import { SheetFiles } from './SheetFiles';
 import { SheetContext, useDerived, useSheet, useSheetSelect } from './context';
 import { ClasseTab } from './class/ClasseTab';
@@ -19,21 +29,29 @@ import { SheetSync, type SyncStatus } from './sync';
 import './sheet.css';
 
 const TABS = [
-  { key: 'ficha', label: 'Ficha' },
-  { key: 'combate', label: 'Combate' },
-  { key: 'classe', label: 'Classe' },
-  { key: 'informacoes', label: 'Informações' },
-  { key: 'persona', label: 'Persona' },
-] as const;
+  { key: 'ficha', label: 'Ficha', icon: 'sheet' },
+  { key: 'combate', label: 'Combate', icon: 'combat' },
+  { key: 'classe', label: 'Classe', icon: 'actions' },
+  { key: 'informacoes', label: 'Informações', icon: 'lists' },
+  { key: 'persona', label: 'Persona', icon: 'persona' },
+] as const satisfies readonly { key: string; label: string; icon: IconName }[];
 type Tab = (typeof TABS)[number]['key'];
 
 const STATUS_TEXT: Record<SyncStatus, string> = {
-  loading: 'Carregando…',
-  saved: 'Salvo',
-  pending: 'Alterações não salvas…',
-  saving: 'Salvando…',
-  offline: 'Sem conexão — tentando de novo',
-  error: 'Erro ao carregar',
+  loading: 'carregando…',
+  saved: 'salvo',
+  pending: 'mudanças pendentes…',
+  saving: 'salvando…',
+  offline: 'sem conexão · tentando de novo',
+  error: 'erro ao carregar',
+};
+const STATUS_TONE: Record<SyncStatus, NoteTone> = {
+  loading: 'pencil',
+  saved: 'glow',
+  pending: 'ember',
+  saving: 'pencil',
+  offline: 'ember',
+  error: 'blood',
 };
 
 export function SheetPage() {
@@ -62,7 +80,7 @@ export function SheetPage() {
   }, [sync]);
 
   if (!TABS.some((t) => t.key === tab)) return <Navigate to={`/ficha/${id}/ficha`} replace />;
-  if (!sync || !id) return <p className="hint">Carregando…</p>;
+  if (!sync || !id) return <PageSkeleton />;
 
   return (
     <SheetContext.Provider value={sync}>
@@ -75,7 +93,8 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
   const sheet = useSheet();
   const d = useDerived();
   const isGm = useAuth().profile?.role === 'gm';
-  const slot = useSidebarSlot();
+  const navigate = useNavigate();
+  const dice = useDice();
   const ident = sheet.ficha.identidade;
 
   const unavailable = useUnavailable();
@@ -90,59 +109,68 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
 
   if (unavailable !== null) {
     return (
-      <section className="card">
-        <h1 className="card-title">Ficha indisponível</h1>
-        <p className="hint">Ela não existe ou você não tem acesso. ({unavailable})</p>
-      </section>
+      <Card title="Ficha indisponível">
+        <p className="body sheet-muted">Ela não existe ou você não tem acesso. ({unavailable})</p>
+      </Card>
     );
   }
 
-  const sidebar = (
-    <div className="sheet-side">
-      <div className="sheet-id-card">
-        <ImageDrop
-          characterId={id}
-          path={['ficha', 'identidade', 'retrato']}
-          name="retrato"
-          label="Retrato"
-        />
-        <div>
-          <div className={`sheet-id-name ${ident.personagem ? '' : 'is-empty'}`}>
-            {ident.personagem || 'Novo personagem'}
-          </div>
-          <div className="hint">
-            {ident.classe || 'Classe —'} · Nv. {d.level}
-          </div>
-        </div>
-      </div>
-      <nav className="nav-list" aria-label="Telas da ficha">
-        {TABS.filter((t) => t.key !== 'classe' || d.classe.def).map((t) => (
-          <NavLink key={t.key} to={`/ficha/${id}/${t.key}`} className="nav">
-            {t.label}
-          </NavLink>
-        ))}
-      </nav>
-      {isGm && (
-        <div className="gm-side">
-          <Link to={`/mestre/historico/${id}`} className="nav">
-            Histórico desta ficha
-          </Link>
-          <GmNotes characterId={id} />
-        </div>
-      )}
-      <SheetFiles characterId={id} />
-      <SaveStatus />
-    </div>
-  );
+  const tabs: TabItem[] = TABS.filter((t) => t.key !== 'classe' || d.classe.def).map((t) => ({
+    id: t.key,
+    label: t.label,
+    icon: t.icon,
+  }));
 
   return (
     <>
-      {slot && createPortal(sidebar, slot)}
-      {tab === 'ficha' && <FichaTab />}
-      {tab === 'combate' && <CombateTab />}
-      {tab === 'classe' && <ClasseTab />}
-      {tab === 'informacoes' && <InformacoesTab />}
-      {tab === 'persona' && <PersonaTab characterId={id} />}
+      <header className="sheet-head">
+        <div className="sheet-portrait">
+          <ImageDrop
+            characterId={id}
+            path={['ficha', 'identidade', 'retrato']}
+            name="retrato"
+            label="Retrato"
+          />
+        </div>
+        <div className="sheet-head-id">
+          <h1 className={`display-l sheet-name ${ident.personagem ? '' : 'is-empty'}`}>{name}</h1>
+          <p className="small sheet-muted">
+            {ident.classe || 'Sem classe'} · Nv. {d.level}
+          </p>
+          <SaveStatus />
+        </div>
+        <div className="sheet-head-actions">
+          <Button icon="dice" onClick={() => dice.setOpen(true)}>
+            Rolar dados
+          </Button>
+          {isGm && (
+            <Link to={`/mestre/historico/${id}`} className="vg-btn vg-btn-ghost vg-btn-sm">
+              <Icon name="history" size={16} />
+              <span className="vg-btn-label">Histórico</span>
+            </Link>
+          )}
+          <SheetFiles characterId={id} />
+        </div>
+      </header>
+      <Tabs
+        items={tabs}
+        value={tab}
+        onChange={(t) => navigate(`/ficha/${id}/${t}`)}
+        label="Seções da ficha"
+      >
+        <div className="sheet-tab">
+          {tab === 'ficha' && <FichaTab />}
+          {tab === 'combate' && <CombateTab />}
+          {tab === 'classe' && <ClasseTab />}
+          {tab === 'informacoes' && <InformacoesTab />}
+          {tab === 'persona' && <PersonaTab characterId={id} />}
+        </div>
+      </Tabs>
+      {isGm && (
+        <Card tone="sunken" eyebrow="Só o mestre vê">
+          <GmNotes characterId={id} />
+        </Card>
+      )}
     </>
   );
 }
@@ -152,13 +180,15 @@ function useUnavailable(): string | null {
   return useSheetSelect((s) => (s.status === 'error' && !s.row ? (s.error ?? '') : null));
 }
 
-/** Own component: status changes ("Salvando…") re-render only this, not the whole sheet. */
+/** Own component: status changes ("salvando…") re-render only this, not the whole sheet. */
 function SaveStatus() {
   const status = useSheetSelect((s) => s.status);
   return (
     <p className={`sync-status is-${status}`} role="status" aria-live="polite">
-      <span className="sync-dot" aria-hidden />
-      {STATUS_TEXT[status]}
+      {/* Remounts on each change, so "salvo" writes itself in like ink. */}
+      <Note key={status} tone={STATUS_TONE[status]} write={status === 'saved'}>
+        {STATUS_TEXT[status]}
+      </Note>
     </p>
   );
 }
@@ -177,13 +207,14 @@ export function MySheetRedirect() {
       .then(({ data }) => setTarget(data?.[0]?.id ?? null));
   }, []);
 
-  if (target === undefined) return <p className="hint">Carregando…</p>;
+  if (target === undefined) return <PageSkeleton />;
   if (target === null) {
     return (
-      <section className="card">
-        <h1 className="card-title">Sem ficha</h1>
-        <p className="hint">Você ainda não tem uma ficha. Fale com o mestre.</p>
-      </section>
+      <Card>
+        <EmptyState icon="sheet" title="Você ainda não tem uma ficha.">
+          O mestre cria a ficha e ela aparece aqui.
+        </EmptyState>
+      </Card>
     );
   }
   return <Navigate to={`/ficha/${target}/ficha`} replace />;

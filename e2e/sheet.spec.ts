@@ -23,7 +23,7 @@ async function login(browser: Browser, user: { username: string; password: strin
 
 test.beforeEach(resetPlayerSheet);
 
-const saved = (page: Page) => expect(page.getByRole('status')).toHaveText(/Salvo/);
+const saved = (page: Page) => expect(page.getByRole('status')).toHaveText('salvo');
 
 test('player and GM edit the same sheet in real time', async ({ browser }) => {
   const ana = await login(browser, E2E_USERS.player);
@@ -54,7 +54,7 @@ test('player and GM edit the same sheet in real time', async ({ browser }) => {
   await expect(ana.getByLabel('PV atuais')).toHaveValue('12');
 
   // Different fields edited at the same time both survive.
-  await gm.getByRole('link', { name: 'Combate', exact: true }).click();
+  await gm.getByRole('tab', { name: 'Combate', exact: true }).click();
   await ana.getByLabel('Jogador').fill('Ana');
   await gm.getByLabel('Notas de combate').fill('Envenenado');
   await saved(ana);
@@ -62,7 +62,7 @@ test('player and GM edit the same sheet in real time', async ({ browser }) => {
   await ana.reload();
   await expect(ana.getByLabel('Jogador')).toHaveValue('Ana');
   await expect(ana.getByLabel('PV atuais')).toHaveValue('12');
-  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Combate', exact: true }).click();
   await expect(ana.getByLabel('Notas de combate')).toHaveValue('Envenenado');
 });
 
@@ -72,7 +72,7 @@ test('personas, spells and inventory persist', async ({ browser }) => {
   await saved(ana);
 
   // Persona with a type, a resistance and a spell.
-  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Persona', exact: true }).click();
   await ana.getByLabel('Nome', { exact: true }).fill('Arsène');
   await ana.getByRole('button', { name: 'Trevas' }).click();
   await ana.getByLabel('Gelo').selectOption('Fraco');
@@ -86,7 +86,7 @@ test('personas, spells and inventory persist', async ({ browser }) => {
   await saved(ana);
 
   // Inventory item.
-  await ana.getByRole('link', { name: 'Informações' }).click();
+  await ana.getByRole('tab', { name: 'Informações' }).click();
   await ana.getByRole('tab', { name: 'Inventário' }).click();
   await ana.getByRole('button', { name: '+ Adicionar item' }).click();
   await ana.getByLabel('Item 1', { exact: true }).fill('Bolinho de arroz');
@@ -97,16 +97,16 @@ test('personas, spells and inventory persist', async ({ browser }) => {
   await ana.reload();
   await ana.getByRole('tab', { name: 'Inventário' }).click();
   await expect(ana.getByLabel('Item 1', { exact: true })).toHaveValue('Bolinho de arroz');
-  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Persona', exact: true }).click();
   await expect(ana.getByLabel('Nome', { exact: true })).toHaveValue('Arsène');
   await expect(ana.getByRole('button', { name: 'Trevas' })).toHaveAttribute('aria-pressed', 'true');
   await expect(ana.getByLabel('Usos atuais')).toHaveValue('2');
 
   // The active Persona's bonus shows on the Ficha (FOR base empty + 1 from Persona).
-  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Ficha', exact: true }).click();
   await expect(ana.getByLabel('Força total')).toHaveText('1');
   // …and the active Persona summary lives in the Combate tab.
-  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Combate', exact: true }).click();
   await expect(ana.getByText('Arsène')).toBeVisible();
 });
 
@@ -168,12 +168,12 @@ test('social buffs raise the Grau, not the points', async ({ browser }) => {
   await ana.getByLabel('Charme pontos').fill('5');
   await expect(ana.getByLabel('Charme grau')).toHaveText('I');
 
-  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Combate', exact: true }).click();
   await ana.getByLabel('Atributo').selectOption('charme');
   await ana.getByLabel('Valor', { exact: true }).fill('1');
   await ana.getByRole('button', { name: 'Adicionar', exact: true }).click();
 
-  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Ficha', exact: true }).click();
   await expect(ana.getByLabel('Charme grau')).toHaveText('II+1');
   await expect(ana.getByLabel('Charme pontos')).toHaveValue('5');
 });
@@ -186,7 +186,7 @@ test('confidants are shared: the GM edits on the GM page, players see them live'
   await ana.getByRole('link', { name: 'Minha ficha' }).click();
   await gm.getByRole('link', { name: 'Ficha da Ana' }).click();
   for (const page of [ana, gm]) {
-    await page.getByRole('link', { name: 'Informações' }).click();
+    await page.getByRole('tab', { name: 'Informações' }).click();
     await page.getByRole('tab', { name: 'Vínculos' }).click();
   }
 
@@ -220,10 +220,10 @@ test('level goes up automatically from EXP and shows the gains', async ({ browse
   await gm.goto(ana.url().replace(/\/ficha$/, '/informacoes'));
   await gm.getByLabel('EXP', { exact: true }).fill('4500');
   await gm.getByLabel('EXP', { exact: true }).blur();
-  await ana.getByRole('link', { name: 'Informações' }).click();
+  await ana.getByRole('tab', { name: 'Informações' }).click();
   await expect(ana.getByText('próximo nível com 6.300 EXP')).toBeVisible();
 
-  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Ficha', exact: true }).click();
   await expect(ana.getByLabel('Nível', { exact: true })).toHaveAttribute('placeholder', '6');
   await expect(ana.getByLabel('PV máximos')).toHaveAttribute('placeholder', String(25 + 8 * 6));
   const notice = ana.getByRole('status', { name: 'Subida de nível' });
@@ -247,7 +247,7 @@ test('statuses change dice and the GM can add custom ones', async ({ browser }) 
   await ana.getByLabel('Força base').fill('3');
 
   // Book status: Medo lowers the dodge die.
-  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Combate', exact: true }).click();
   await ana.getByLabel('Status', { exact: true }).selectOption('medo');
   await ana.getByRole('button', { name: 'Aplicar' }).click();
   await expect(ana.getByText('Esquiva 4d4')).toBeVisible();
@@ -282,7 +282,7 @@ test('casting spends uses, then Energy equal to the Grau', async ({ browser }) =
   await saved(ana);
   await ana.getByLabel('Energia atual').fill('5');
 
-  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Persona', exact: true }).click();
   await ana.getByRole('button', { name: '+ Adicionar magia' }).click();
   await ana.getByLabel('Magia 1', { exact: true }).fill('Agilao');
   await ana.getByLabel('Grau').fill('II');
@@ -296,7 +296,7 @@ test('casting spends uses, then Energy equal to the Grau', async ({ browser }) =
   await expect(
     ana.getByRole('status').filter({ hasText: 'conjurada com 2 de Energia' }),
   ).toBeVisible();
-  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Ficha', exact: true }).click();
   await expect(ana.getByLabel('Energia atual')).toHaveValue('3');
 });
 
@@ -307,7 +307,7 @@ test('work income comes from the job skill Grau', async ({ browser }) => {
   await ana.getByLabel('Charme pontos').fill('30');
   await expect(ana.getByLabel('Charme título')).toHaveAttribute('placeholder', 'Suave');
 
-  await ana.getByRole('link', { name: 'Informações' }).click();
+  await ana.getByRole('tab', { name: 'Informações' }).click();
   await ana.getByLabel('Ocupação / Trabalho').fill('Café');
   await ana.getByLabel('Perícia (Habilidade Social)').selectOption('charme');
   await expect(ana.getByLabel('PR / Bloco')).toHaveAttribute('placeholder', '2');
@@ -317,10 +317,10 @@ test('work income comes from the job skill Grau', async ({ browser }) => {
 });
 
 async function setClass(page: Page, classe: string) {
-  await page.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await page.getByRole('tab', { name: 'Ficha', exact: true }).click();
   await page.getByLabel('Classe').fill(classe);
   await page.getByLabel('Classe').blur();
-  await expect(page.getByRole('link', { name: 'Classe', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Classe', exact: true })).toBeVisible();
 }
 
 test('Supressor: Modo Orguia applies the buffs, ends with Energy loss and Choque; Novo dia restores it', async ({
@@ -335,20 +335,20 @@ test('Supressor: Modo Orguia applies the buffs, ends with Energy loss and Choque
   await ana.getByLabel('Energia atual').fill('4');
   await setClass(ana, 'Supressor');
 
-  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Classe', exact: true }).click();
   await ana.getByRole('button', { name: 'Ativar Modo Orguia' }).click();
-  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Combate', exact: true }).click();
   await expect(ana.getByLabel('Total FOR')).toContainText('5');
 
-  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Classe', exact: true }).click();
   await ana.getByRole('button', { name: /Encerrar Modo Orguia/ }).click();
   await expect(ana.getByRole('button', { name: 'Já usado hoje' })).toBeDisabled();
-  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Combate', exact: true }).click();
   await expect(ana.getByLabel('Total FOR')).toContainText('3');
   await expect(
     ana.getByRole('list', { name: 'Condições ativas' }).getByText('Choque', { exact: true }),
   ).toBeVisible();
-  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Ficha', exact: true }).click();
   await expect(ana.getByLabel('Energia atual')).toHaveValue('2'); // 4 − ceil(4/2)
   await saved(ana);
 
@@ -357,7 +357,7 @@ test('Supressor: Modo Orguia applies the buffs, ends with Energy loss and Choque
   await gm.getByRole('button', { name: 'Novo dia' }).click();
   await gm.getByRole('dialog').getByRole('button', { name: 'Aplicar' }).click();
   await expect(gm.getByRole('region', { name: 'Resultado' })).toContainText('ajuste');
-  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Classe', exact: true }).click();
   await expect(ana.getByRole('button', { name: 'Ativar Modo Orguia' })).toBeEnabled();
 });
 
@@ -369,13 +369,13 @@ test('Tocha Pluma and Navi Oráculo', async ({ browser }) => {
   await expect(ana.getByLabel('PV máximos')).toHaveAttribute('placeholder', '32');
 
   await setClass(ana, 'Tocha');
-  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Classe', exact: true }).click();
   await ana.getByLabel('Efeito da Pluma 1').selectOption('pv');
-  await ana.getByRole('link', { name: 'Ficha', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Ficha', exact: true }).click();
   await expect(ana.getByLabel('PV máximos')).toHaveAttribute('placeholder', '42');
 
   await setClass(ana, 'Navi');
-  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Classe', exact: true }).click();
   await expect(ana.getByText('Percepção', { exact: true })).toBeVisible();
   await ana.getByLabel('Magia Navi 1').selectOption('Oráculo');
   await ana.getByRole('button', { name: 'Rolar Oráculo' }).click();
@@ -387,12 +387,12 @@ test('Desconvidado gets two Initial Personas', async ({ browser }) => {
   await ana.getByRole('link', { name: 'Minha ficha' }).click();
   await saved(ana);
   await setClass(ana, 'Desconvidado (Carta-Coringa)');
-  await ana.getByRole('link', { name: 'Classe', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Classe', exact: true }).click();
   await ana.getByRole('button', { name: 'Criar as duas Personas Iniciais' }).click();
   await expect(
     ana.getByRole('group', { name: 'Trocar Persona Inicial ativa' }).getByRole('button'),
   ).toHaveCount(2);
-  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Persona', exact: true }).click();
   await expect(ana.locator('.persona-list .badge-soft')).toHaveCount(2);
 });
 
@@ -482,7 +482,7 @@ test('GM group actions: EXP, rest and conditions for the selected characters', a
 
   await gm.getByLabel('Status').selectOption('medo');
   await gm.getByRole('button', { name: 'Aplicar condição' }).click();
-  await ana.getByRole('link', { name: 'Combate', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Combate', exact: true }).click();
   await expect(ana.getByRole('list', { name: 'Condições ativas' })).toContainText('Medo');
 });
 
@@ -502,8 +502,8 @@ test('only the GM changes level and EXP', async ({ browser }) => {
   await gmLevel.blur();
   await expect(level).toHaveValue('4');
 
-  await ana.getByRole('link', { name: 'Informações' }).click();
-  await gm.getByRole('link', { name: 'Informações' }).click();
+  await ana.getByRole('tab', { name: 'Informações' }).click();
+  await gm.getByRole('tab', { name: 'Informações' }).click();
   await expect(ana.getByLabel('EXP', { exact: true })).toHaveAttribute('readonly', '');
   await gm.getByLabel('EXP', { exact: true }).fill('250');
   await gm.getByLabel('EXP', { exact: true }).blur();

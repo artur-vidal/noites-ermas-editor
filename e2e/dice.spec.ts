@@ -28,7 +28,7 @@ test.beforeEach(async () => {
   });
 });
 
-const saved = (page: Page) => expect(page.getByRole('status')).toHaveText(/Salvo/);
+const saved = (page: Page) => expect(page.getByRole('status')).toHaveText('salvo');
 const log = (page: Page) => page.getByRole('region', { name: 'Histórico de rolagens' });
 
 test('a player rolls from the sheet, spends Luck, and the GM sees it live', async ({ browser }) => {
@@ -52,7 +52,7 @@ test('a player rolls from the sheet, spends Luck, and the GM sees it live', asyn
 
   // The GM gets a notice and finds it in the shared log.
   await expect(gm.getByRole('button', { name: /Akira.*Acerto/ })).toBeVisible();
-  await gm.getByRole('button', { name: '🎲 Dados' }).click();
+  await gm.getByRole('button', { name: 'Dados', exact: true }).click();
   await expect(log(gm).getByRole('listitem').first()).toContainText('Akira');
   await expect(log(gm).getByRole('listitem').first()).toContainText(String(total));
 
@@ -74,7 +74,7 @@ test('free tray roll and a GM secret roll', async ({ browser }) => {
   const ana = await login(browser, E2E_USERS.player);
   const gm = await login(browser, E2E_USERS.gm);
 
-  await gm.getByRole('button', { name: '🎲 Dados' }).click();
+  await gm.getByRole('button', { name: 'Dados', exact: true }).click();
   const panel = gm.getByRole('complementary', { name: 'Dados' });
   await panel.getByRole('button', { name: 'Adicionar d20' }).click();
   await panel.getByRole('button', { name: 'Adicionar d20' }).click();
@@ -84,7 +84,7 @@ test('free tray roll and a GM secret roll', async ({ browser }) => {
   await expect(log(gm).getByRole('listitem').first()).toContainText('secreta');
 
   // The player doesn't see the secret roll; then sees a public one.
-  await ana.getByRole('button', { name: '🎲 Dados' }).click();
+  await ana.getByRole('button', { name: 'Dados', exact: true }).click();
   await expect(log(ana).getByText('Nenhuma rolagem ainda.')).toBeVisible();
   await panel.getByRole('checkbox', { name: /secreta/ }).uncheck();
   await panel.getByLabel('Ou digite a fórmula').fill('3d6+2');

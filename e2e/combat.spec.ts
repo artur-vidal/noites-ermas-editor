@@ -44,13 +44,13 @@ test('GM runs a fight: initiative from the sheet, hidden enemy, damage and turns
   const gm = await login(browser, E2E_USERS.gm);
 
   await ana.getByRole('link', { name: 'Minha ficha' }).click();
-  await expect(ana.getByRole('status')).toHaveText(/Salvo/);
+  await expect(ana.getByRole('status')).toHaveText('salvo');
   await ana.getByLabel('Personagem').fill('Akira');
   await ana.getByLabel('Vitalidade base').fill('3');
-  await expect(ana.getByRole('status')).toHaveText(/Salvo/);
+  await expect(ana.getByRole('status')).toHaveText('salvo');
 
   // GM: two enemies (one hidden), then start with Akira.
-  await gm.getByRole('link', { name: 'Rastreador de combate' }).click();
+  await gm.getByRole('link', { name: 'Combate', exact: true }).click();
   const form = gm.locator('form.combat-enemy-form');
   await form.getByLabel('Nome').fill('Pixie');
   await form.getByLabel('PV').fill('20');
@@ -142,7 +142,7 @@ test('temporary Luck, buffs counting down, and Death’s Door', async ({ browser
   await ana.getByRole('link', { name: 'Minha ficha' }).click();
   await expect(ana.getByLabel('Cargas de Sorte')).toHaveValue('1');
 
-  await gm.getByRole('link', { name: 'Rastreador de combate' }).click();
+  await gm.getByRole('link', { name: 'Combate', exact: true }).click();
   await gm.getByRole('button', { name: 'Iniciar combate' }).click();
   // Temporary charges up to SOR.
   await expect(ana.getByLabel('Cargas de Sorte')).toHaveValue('3');

@@ -105,7 +105,7 @@ test.beforeEach(async () => {
   if (!res.ok) throw new Error(await res.text());
 });
 
-const saved = (page: Page) => expect(page.getByRole('status').first()).toHaveText(/Salvo/);
+const saved = (page: Page) => expect(page.getByRole('status').first()).toHaveText('salvo');
 
 async function pick(page: Page, opener: string, search: string, action: RegExp) {
   await page.getByRole('button', { name: opener, exact: true }).click();
@@ -141,7 +141,7 @@ test('a player equips from the compendium: damage roll and armor reduction are a
   await expect(ana.getByLabel('Agilidade total')).toHaveText('1');
 
   // Persona spell from the compendium.
-  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Persona', exact: true }).click();
   await pick(ana, '📖 Magia do compêndio', 'raio de teste', /^Adicionar: Raio de Teste/);
   await ana.keyboard.press('Escape');
   await expect(ana.getByLabel('Magia 1', { exact: true })).toHaveValue('Raio de Teste');
@@ -149,7 +149,7 @@ test('a player equips from the compendium: damage roll and armor reduction are a
   await expect(ana.getByLabel('Usos atuais')).toHaveValue('1');
 
   // Inventory item keeps its effect.
-  await ana.getByRole('link', { name: 'Informações' }).click();
+  await ana.getByRole('tab', { name: 'Informações' }).click();
   await ana.getByRole('tab', { name: 'Inventário' }).click();
   await pick(ana, '📖 Item do compêndio', 'poção', /^Adicionar: Poção de Teste/);
   await ana.keyboard.press('Escape');
@@ -160,7 +160,7 @@ test('a player equips from the compendium: damage roll and armor reduction are a
 
 test('everyone can browse the compendium page', async ({ browser }) => {
   const ana = await login(browser, E2E_USERS.player);
-  await ana.getByRole('link', { name: '📖 Compêndio' }).click();
+  await ana.getByRole('link', { name: 'Compêndio', exact: true }).click();
   await ana.getByLabel('Buscar').fill('raio de teste');
   await ana.getByRole('button', { name: /Raio de Teste/ }).click();
   await expect(ana.getByText('Acerto: MAGd8 dano de Raio.')).toBeVisible();
@@ -195,7 +195,7 @@ test('the compendium shows 30 entries per page', async ({ browser }) => {
   if (!res.ok) throw new Error(await res.text());
 
   const ana = await login(browser, E2E_USERS.player);
-  await ana.getByRole('link', { name: '📖 Compêndio' }).click();
+  await ana.getByRole('link', { name: 'Compêndio', exact: true }).click();
   await ana.getByRole('tab', { name: 'Itens' }).click();
   await ana.getByLabel('Buscar').fill('paginado');
   const items = ana.getByRole('list', { name: 'Resultados' }).getByRole('listitem');
@@ -215,7 +215,7 @@ test('the compendium shows 30 entries per page', async ({ browser }) => {
 
 test('the GM imports a compendium file in the app', async ({ browser }) => {
   const gm = await login(browser, E2E_USERS.gm);
-  await gm.getByRole('link', { name: '📖 Compêndio' }).click();
+  await gm.getByRole('link', { name: 'Compêndio', exact: true }).click();
   const file = [
     {
       id: 'acessorio:e2e:anel-importado',
@@ -245,7 +245,7 @@ test('a Persona from the compendium, and a Shadow from the bestiary in combat', 
   const ana = await login(browser, E2E_USERS.player);
   await ana.getByRole('link', { name: 'Minha ficha' }).click();
   await saved(ana);
-  await ana.getByRole('link', { name: 'Persona', exact: true }).click();
+  await ana.getByRole('tab', { name: 'Persona', exact: true }).click();
   await pick(ana, '📖 Persona do compêndio', 'fada', /^Adicionar: Fada de Teste/);
   await expect(ana.getByLabel('Nome', { exact: true })).toHaveValue('Fada de Teste');
   // Its skill that exists in the compendium came in as the full spell.
@@ -260,7 +260,7 @@ test('a Persona from the compendium, and a Shadow from the bestiary in combat', 
   const key = process.env.E2E_SUPABASE_SECRET_KEY!;
   const headers = { apikey: key, Authorization: `Bearer ${key}` };
   await fetch(`${url}/rest/v1/combat_entries?id=not.is.null`, { method: 'DELETE', headers });
-  await gm.getByRole('link', { name: 'Rastreador de combate' }).click();
+  await gm.getByRole('link', { name: 'Combate', exact: true }).click();
   await pick(gm, '📖 Do bestiário', 'fada', /^Usar: Fada de Teste/);
   const form = gm.locator('form.combat-enemy-form');
   await expect(form.getByLabel('PV')).toHaveValue('40');

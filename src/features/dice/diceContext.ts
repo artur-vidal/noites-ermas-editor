@@ -26,6 +26,8 @@ export interface DiceState {
   rolls: RollRow[];
   open: boolean;
   setOpen: (open: boolean) => void;
+  /** Rolls by others since the drawer was last open. */
+  unseen: number;
   character: DiceCharacter | null;
   setCharacter: (c: DiceCharacter | null) => void;
   /** Rolled in secret (GM) / only for the GM (player). */

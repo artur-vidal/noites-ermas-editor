@@ -4,7 +4,9 @@ import { supabase } from '../../lib/supabase';
 import type { RollRow } from '../../rules/dice';
 import { DiceContext, type DiceCharacter, type DiceState, type RollRequest } from './diceContext';
 import { DicePanel } from './DicePanel';
-import { DiceToasts } from './DiceToasts';
+import { RollToast } from './DiceToasts';
+import { rollToastTone } from './rollTone';
+import { useToast } from '../../ui';
 import './dice.css';
 
 const KEEP = 80;
@@ -37,7 +39,13 @@ export function DiceProvider({ children }: { children: ReactNode }) {
   const [character, setCharacter] = useState<DiceCharacter | null>(null);
   const [secret, setSecret] = useState(false);
   const [stage, setStage] = useState<DiceState['stage']>({ pending: null, row: null, error: null });
-  const [toasts, setToasts] = useState<RollRow[]>([]);
+  // Rolls by others while the drawer was closed: the Dados bookmark shows how many.
+  const [unseen, setUnseen] = useState(0);
+  const toast = useToast();
+  const toastRef = useRef(toast);
+  useEffect(() => {
+    toastRef.current = toast;
+  });
   const openRef = useRef(open);
   useEffect(() => {
     openRef.current = open;
@@ -45,8 +53,9 @@ export function DiceProvider({ children }: { children: ReactNode }) {
 
   const setOpen = useCallback((o: boolean) => {
     setOpenState(o);
-    if (o) setToasts([]);
+    if (o) setUnseen(0);
   }, []);
+  const setOpenRef = useRef(setOpen);
 
   useEffect(() => {
     const client = supabase;
@@ -74,8 +83,12 @@ export function DiceProvider({ children }: { children: ReactNode }) {
         const row = p.new as RollRow;
         setRolls((list) => upsert(list, row));
         if (p.eventType === 'INSERT' && row.user_id !== me && !openRef.current) {
-          setToasts((t) => [row, ...t].slice(0, 3));
-          setTimeout(() => setToasts((t) => t.filter((x) => x.id !== row.id)), 7000);
+          setUnseen((n) => n + 1);
+          toastRef.current.show({
+            tone: rollToastTone(row),
+            duration: 7000,
+            content: <RollToast row={row} onOpen={() => setOpenRef.current(true)} />,
+          });
         }
       })
       .subscribe((status) => {
@@ -141,6 +154,7 @@ export function DiceProvider({ children }: { children: ReactNode }) {
       rolls,
       open,
       setOpen,
+      unseen,
       character,
       setCharacter,
       secret,
@@ -150,7 +164,7 @@ export function DiceProvider({ children }: { children: ReactNode }) {
       addLuck,
       clear,
     }),
-    [rolls, open, setOpen, character, secret, stage, roll, addLuck, clear],
+    [rolls, open, setOpen, unseen, character, secret, stage, roll, addLuck, clear],
   );
 
   return (
@@ -159,7 +173,6 @@ export function DiceProvider({ children }: { children: ReactNode }) {
       {session && (
         <>
           <DicePanel />
-          <DiceToasts toasts={toasts} onOpen={() => setOpen(true)} />
         </>
       )}
     </DiceContext.Provider>
