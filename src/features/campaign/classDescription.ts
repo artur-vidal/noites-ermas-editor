@@ -19,3 +19,37 @@ export function classDescription(data: Record<string, unknown> | undefined): Cla
       .map((s) => ({ titulo: text(s.titulo), texto: text(s.texto) })),
   };
 }
+
+export const CLASSES_FORMAT = 'noites-ermas/classes';
+
+/** Accents and case don't matter when matching a class from the file to the lists. */
+export const foldName = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * Reads a classes file (built from the books on the GM's PC, never part of the code):
+ * `{ formato: "noites-ermas/classes", classes: [{ nome, frase, descricao, secoes }] }`.
+ * Throws a message for the GM when the file can't be used.
+ */
+export function parseClassesFile(content: string): ({ nome: string } & ClassDescription)[] {
+  let json: unknown;
+  try {
+    json = JSON.parse(content);
+  } catch {
+    throw new Error('O arquivo não é um JSON válido.');
+  }
+  const obj = json as { formato?: unknown; classes?: unknown };
+  if (!obj || typeof obj !== 'object' || obj.formato !== CLASSES_FORMAT) {
+    throw new Error('Esse arquivo não é o de descrições de classe.');
+  }
+  if (!Array.isArray(obj.classes)) throw new Error('O arquivo não tem classes.');
+  return obj.classes
+    .filter((c): c is Record<string, unknown> => typeof c === 'object' && c !== null)
+    .map((c) => ({ nome: text(c.nome).trim(), ...classDescription(c) }))
+    .filter((c) => c.nome);
+}

@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { DICE } from '../../rules/statuses';
 import { listsApi, useGameLists, useListRows, useSetHidden } from '../campaign/gameListsContext';
 import { slugKey, type ListItemRow } from '../campaign/gameLists';
+import { classDescription, foldName, parseClassesFile } from '../campaign/classDescription';
 import { ElementIcon } from '../sheet/ElementIcon';
 import type { ElementIconKey } from '../sheet/elements';
 import { ClassArticle } from '../campaign/ClassDescriptionPage';
@@ -40,6 +41,7 @@ const ATTRS = ['FOR', 'TEC', 'VIT', 'MAG', 'AGI', 'SOR'] as const;
 export function ListsPage() {
   const [kind, setKind] = useState<Kind>('classe');
   const [creating, setCreating] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<ListItemRow | null>(null);
 
@@ -66,6 +68,7 @@ export function ListsPage() {
         </div>
         {kind === 'classe' && (
           <div className="page-actions">
+            <ImportClasses onResult={setNotice} onError={setError} />
             <Button
               variant="secondary"
               icon="plus"
@@ -82,6 +85,11 @@ export function ListsPage() {
       {error && (
         <p className="form-error" role="alert">
           {error}
+        </p>
+      )}
+      {notice && (
+        <p className="form-notice" role="status">
+          {notice}
         </p>
       )}
       <div>
@@ -145,6 +153,86 @@ function SourceBadge({ source }: { source: 'livro' | 'mesa' }) {
   return <span className={`src-badge ${source}`}>{source === 'livro' ? 'Livro' : 'Mesa'}</span>;
 }
 
+/**
+ * GM: the class texts from the books (phrase, description, powers) come in a file built on the
+ * GM's PC; each one goes into its class, replacing what was there.
+ */
+function ImportClasses({
+  onResult,
+  onError,
+}: {
+  onResult: (text: string | null) => void;
+  onError: (text: string | null) => void;
+}) {
+  const confirm = useConfirm();
+  const lists = useGameLists();
+  const rows = useListRows();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function load(file: File) {
+    onResult(null);
+    onError(null);
+    try {
+      const classes = parseClassesFile(await file.text());
+      const ok = await confirm({
+        title: `Importar as descrições de ${classes.length} classe(s)?`,
+        body: 'O texto que já estiver nessas classes é substituído pelo do arquivo.',
+        confirmLabel: 'Importar',
+      });
+      if (!ok) return;
+      setBusy(true);
+      const byName = new Map(lists.all.classes.map((c) => [foldName(c.name), c]));
+      const missing: string[] = [];
+      let saved = 0;
+      for (const c of classes) {
+        const entry = byName.get(foldName(c.nome));
+        if (!entry) {
+          missing.push(c.nome);
+          continue;
+        }
+        const row = rows.find((r) => r.kind === 'classe' && r.key === entry.key);
+        await listsApi.saveClassDescription(
+          entry.key,
+          entry.source === 'mesa',
+          row?.id,
+          row?.data ?? {},
+          { frase: c.frase, descricao: c.descricao, secoes: c.secoes },
+        );
+        saved++;
+      }
+      onResult(
+        `${saved} classe(s) com descrição importada.` +
+          (missing.length ? ` Não estão nas listas: ${missing.join(', ')}.` : ''),
+      );
+    } catch (e) {
+      onError((e as Error).message);
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+    }
+  }
+
+  return (
+    <>
+      <Button variant="ghost" icon="backup" disabled={busy} onClick={() => input.current?.click()}>
+        {busy ? 'Importando…' : 'Importar descrições'}
+      </Button>
+      <input
+        ref={input}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        aria-label="Arquivo de descrições de classe"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void load(f);
+        }}
+      />
+    </>
+  );
+}
+
 /** Listas → Classes: the classes on the left, the open one to read beside them. */
 function ClassBrowser({
   run,
@@ -160,6 +248,11 @@ function ClassBrowser({
   const rows = useListRows();
   const setHidden = useSetHidden();
   const classes = lists.all.classes;
+  const frases = new Map(
+    rows
+      .filter((r) => r.kind === 'classe')
+      .map((r) => [r.key, classDescription(r.data).frase] as const),
+  );
   const [open, setOpen] = useState<string | null>(null);
   const current = classes.find((c) => c.key === open) ?? classes[0];
   const row = current
@@ -179,6 +272,7 @@ function ClassBrowser({
           >
             <span className="cls-list-text">
               <span className="body-strong">{c.name}</span>
+              {frases.get(c.key) && <span className="cls-list-frase">“{frases.get(c.key)}”</span>}
               <span className="small">
                 {c.maxPersonas === null
                   ? 'sem limite'
