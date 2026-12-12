@@ -82,6 +82,8 @@
   box-shadow: 0 0 0 1.5px var(--glow-ink);
 }
 
+.vg-input-num.vg-input-num-fixed-buff { width: auto; }
+
 .vg-textarea {
   height: auto;
   min-height: 96px;

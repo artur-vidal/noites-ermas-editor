@@ -460,7 +460,7 @@ function FixedIncreasesCard() {
         <label className="vg-field fixed-add-num">
           <span className="vg-field-label">Valor</span>
           <input
-            className="vg-input vg-input-num"
+            className="vg-input vg-input-num vg-input-num-fixed-buff"
             inputMode="numeric"
             value={valor}
             onChange={(e) => setValor(e.target.value.replace(/[^\d,.-]/g, ''))}
