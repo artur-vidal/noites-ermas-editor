@@ -24,3 +24,20 @@
   width: auto;
   align-self: flex-start;
 }
+.players-date {
+  white-space: nowrap;
+}
+.players-list .table td {
+  vertical-align: middle;
+}
+.players-list .table th,
+.players-list .table td {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.players-user {
+  display: block;
+}
+.players-role {
+  color: var(--pencil);
+}

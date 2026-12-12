@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../app/auth/context';
@@ -17,7 +17,14 @@ import {
 import { GmNotes } from '../gm/GmNotes';
 import { useDice, useDiceCharacter } from '../dice/diceContext';
 import { SheetFiles } from './SheetFiles';
-import { SheetContext, useDerived, useGmOnlyLock, useSheet, useSheetSelect } from './context';
+import {
+  SheetContext,
+  useDerived,
+  useGmOnlyLock,
+  useSheet,
+  useSheetActions,
+  useSheetSelect,
+} from './context';
 import { ComboField, NumberField, TextField } from './fields';
 import { ARCANAS } from './schema';
 import { useGameLists } from '../campaign/gameListsContext';
@@ -101,7 +108,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
   const ident = sheet.ficha.identidade;
   const lists = useGameLists();
   const gmOnly = useGmOnlyLock();
-  const ownerName = useOwnerName();
+  useFillPlayerName();
 
   const unavailable = useUnavailable();
   // Quick rolls in the dice panel use this sheet while it is open.
@@ -163,11 +170,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
             options={lists.classes.map((c) => c.name)}
           />
           <ComboField path={['ficha', 'identidade', 'arcana']} label="Arcano" options={ARCANAS} />
-          <TextField
-            path={['ficha', 'identidade', 'jogador']}
-            label="Jogador"
-            auto={ownerName || undefined}
-          />
+          <TextField path={['ficha', 'identidade', 'jogador']} label="Jogador" />
           <NumberField
             path={['ficha', 'identidade', 'nivel']}
             label="Nível"
@@ -209,6 +212,23 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
       </footer>
     </>
   );
+}
+
+/**
+ * A sheet whose "Jogador" is empty when it opens gets the owner's account name written in
+ * (once per opening, so clearing the field on purpose sticks until the next visit).
+ */
+function useFillPlayerName() {
+  const ownerName = useOwnerName();
+  const ready = useSheetSelect((s) => s.row !== null && s.status !== 'loading');
+  const empty = useSheetSelect((s) => !s.sheet.ficha.identidade.jogador?.trim());
+  const { set } = useSheetActions();
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || !ready || !ownerName) return;
+    done.current = true;
+    if (empty) set(['ficha', 'identidade', 'jogador'], ownerName);
+  }, [ready, ownerName, empty, set]);
 }
 
 /** The sheet owner's account name: the default for the "Jogador" field. */

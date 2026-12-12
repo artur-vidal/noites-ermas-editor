@@ -1,4 +1,4 @@
-import { Button, Card, Icon } from '../../ui';
+import { Button, Card, Icon, Tip } from '../../ui';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { supabase } from '../../lib/supabase';
@@ -371,7 +371,10 @@ function MarkForm({ day, isGm }: { day: string; isGm: boolean }) {
 
   return (
     <form className="cal-mark-form" onSubmit={(e) => void submit(e)} aria-label="Nova marcação">
-      <h3 className="sub">Marcar este dia</h3>
+      <h3 className="sub cal-form-title">
+        Marcar este dia
+        {!isGm && <Tip label="Ajuda: quem vê">Todos na mesa veem as marcações.</Tip>}
+      </h3>
       <label className="label">
         Título
         <input
@@ -409,9 +412,7 @@ function MarkForm({ day, isGm }: { day: string; isGm: boolean }) {
           <input type="checkbox" checked={oculta} onChange={(e) => setOculta(e.target.checked)} />
           Oculta dos jogadores
         </label>
-      ) : (
-        <p className="hint">Todos na mesa veem as marcações.</p>
-      )}
+      ) : null}
       {error && <p className="form-error">{error}</p>}
       <button type="submit" className="vg-btn vg-btn-primary vg-btn-md" disabled={!titulo.trim()}>
         Marcar

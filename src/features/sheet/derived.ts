@@ -73,12 +73,15 @@ export interface Derived {
   >;
   /**
    * Social skills: Persona bonuses add POINTS; buffs add GRAU (tier) directly, capped at V.
+   * `points` = base + extra (earned in play, outside the level-up distribution);
    * `total` = points + Persona; `baseTier` comes from `total`; `tier` = baseTier + buffs.
    */
   social: Record<
     SocialSkill,
     {
       points: number;
+      base: number;
+      extra: number;
       persona: number;
       total: number;
       baseTier: number;
@@ -263,7 +266,9 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   // ----- social skills -----
   const social = Object.fromEntries(
     SOCIAL_SKILLS.map(({ key }) => {
-      const points = n(f.social[key].pontos);
+      const base = n(f.social[key].pontos);
+      const extra = n(f.social[key].adicionais);
+      const points = base + extra;
       const p =
         n(persona?.bonusSocial[key]) + (classSocialPoints[key] ?? 0) + (equipSocial[key] ?? 0);
       const total = points + p;
@@ -272,7 +277,17 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
       const tier = Math.min(MAX_TIER, Math.max(0, baseTier + buffs));
       return [
         key,
-        { points, persona: p, total, baseTier, buffs, tier, title: socialTitle(key, tier) },
+        {
+          points,
+          base,
+          extra,
+          persona: p,
+          total,
+          baseTier,
+          buffs,
+          tier,
+          title: socialTitle(key, tier),
+        },
       ];
     }),
   ) as Derived['social'];

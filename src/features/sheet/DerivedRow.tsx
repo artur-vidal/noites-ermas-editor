@@ -35,7 +35,7 @@ export function DerivedRow({ d }: { d: Derived }) {
             aria-label={`Rolar ${label.toLowerCase()}: ${formatPool(p)}`}
             onClick={() => rollPool(key)}
           >
-            <Icon name="dice" size={16} className="roll-btn-icon" />
+            <Icon name="dice" size={20} className="roll-btn-icon" />
             <span>{label}</span> <b>{formatPool(p)}</b>
           </button>
         );
@@ -55,7 +55,7 @@ export function DerivedRow({ d }: { d: Derived }) {
           });
         }}
       >
-        <Icon name="dice" size={16} className="roll-btn-icon" />
+        <Icon name="dice" size={20} className="roll-btn-icon" />
         <span>Iniciativa</span> <b>{withModifier('1d12', d.iniciativa)}</b>
       </button>
     </div>

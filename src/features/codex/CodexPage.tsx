@@ -66,7 +66,6 @@ export function CodexPage() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow page-eyebrow">Quem o grupo conheceu</p>
           <h1 className="page-title page-title-tip">
             NPCs
             <Tip label="Ajuda: sobre esta página">

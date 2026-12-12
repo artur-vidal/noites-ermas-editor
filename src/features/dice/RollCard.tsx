@@ -125,7 +125,7 @@ export function RollCard({ row }: { row: RollRow }) {
                 : 'Gastar 1 Carga de Sorte: +1'
             }
           >
-            <Icon name="dice" size={16} />+ Carga de Sorte
+            <Icon name="dice" size={20} />+ Carga de Sorte
           </button>
         )}
         {error && <span className="form-error">{error}</span>}

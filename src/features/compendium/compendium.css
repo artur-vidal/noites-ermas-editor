@@ -178,7 +178,18 @@
   flex-wrap: wrap;
 }
 .comp-pager-text {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
   color: var(--pencil);
+}
+.comp-pager-input {
+  width: 52px;
+  min-height: 30px;
+  padding: 0 6px;
+  text-align: center;
+  font-family: var(--font-mono);
 }
 .comp-pager-buttons {
   display: flex;

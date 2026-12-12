@@ -184,7 +184,7 @@ export function CombatPage() {
                       disabled={busy || !waiting.some((e) => e.kind === 'npc')}
                       onClick={() => void run(actions.rollEnemyInitiative)}
                     >
-                      <Icon name="dice" size={16} />
+                      <Icon name="dice" size={20} />
                       Rolar iniciativa dos inimigos
                     </button>
                     <button
@@ -622,7 +622,6 @@ function PcRow({
             disabled={busy}
             onClick={() => void run(() => actions.rollCharacterInitiative(entry))}
           >
-            <Icon name="dice" size={16} />
             Rolar
           </button>
         )}
@@ -672,7 +671,7 @@ function PcRow({
               disabled={busy}
               onClick={() => void run(() => actions.deathsDoor(entry))}
             >
-              <Icon name="dice" size={16} />
+              <Icon name="dice" size={20} />
               Rolar 1d12 (perde se &gt; {d.attr.VIT.total})
             </button>
           </div>

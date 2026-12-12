@@ -289,7 +289,7 @@ export function NaviSection() {
             className="vg-btn vg-btn-secondary vg-btn-md"
             onClick={() => set(['ficha', 'classe', 'oraculo'], Math.floor(Math.random() * 100))}
           >
-            <Icon name="dice" size={18} />
+            <Icon name="dice" size={22} />
             Rolar Oráculo
           </button>
           {result && (

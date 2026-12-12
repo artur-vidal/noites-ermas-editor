@@ -306,8 +306,14 @@ function SocialCard() {
         <div className="social-row social-head" role="row">
           <span role="columnheader" aria-label="Ícone" />
           <span role="columnheader">Habilidade</span>
-          <span role="columnheader" className="vg-field-label">
-            pontos
+          <span role="columnheader" className="vg-field-label social-pts-head">
+            base
+          </span>
+          <span role="columnheader" className="vg-field-label social-pts-head">
+            adic.
+            <Tip label="Ajuda: pontos adicionais">
+              Pontos ganhos em jogo (atividades, conversões). Não contam na distribuição por nível.
+            </Tip>
           </span>
           <span role="columnheader" className="social-grau-head">
             <span className="vg-field-label">grau</span>
@@ -333,6 +339,13 @@ function SocialCard() {
                 <NumberField
                   path={['ficha', 'social', key, 'pontos']}
                   srLabel={`${label} pontos`}
+                  inputClassName="input-sm"
+                />
+              </span>
+              <span role="cell" className="social-pts">
+                <NumberField
+                  path={['ficha', 'social', key, 'adicionais']}
+                  srLabel={`${label} adicionais`}
                   inputClassName="input-sm"
                 />
                 {s.persona !== 0 && (

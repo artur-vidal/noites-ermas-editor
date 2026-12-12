@@ -1,4 +1,4 @@
-import { Loading, SkeletonRows, Tip } from '../../ui';
+import { Button, Loading, SkeletonRows, Tip } from '../../ui';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { isValidUsername, MIN_PASSWORD_LENGTH, normalizeUsername } from '../../lib/username';
 import { useAuth } from '../../app/auth/context';
@@ -176,45 +176,56 @@ export function PlayersPage() {
               <SkeletonRows rows={3} trail />
             </Loading>
           ) : (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Usuário</th>
-                  <th>Nome</th>
-                  <th>Papel</th>
-                  <th>Último acesso</th>
-                  <th aria-label="Ações" />
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((u) => (
-                  <tr key={u.id}>
-                    <td>{u.username}</td>
-                    <td>{u.display_name || '—'}</td>
-                    <td>{u.role === 'gm' ? 'Mestre' : 'Jogador'}</td>
-                    <td>{formatDate(u.last_sign_in_at)}</td>
-                    <td className="table-actions">
-                      <button
-                        className="vg-btn vg-btn-secondary vg-btn-sm"
-                        disabled={busy}
-                        onClick={() => onReset(u)}
-                      >
-                        Redefinir senha
-                      </button>
-                      {u.id !== profile?.id && (
-                        <button
-                          className="vg-btn vg-btn-ghost is-danger vg-btn-sm"
-                          disabled={busy}
-                          onClick={() => onDelete(u)}
-                        >
-                          Apagar
-                        </button>
-                      )}
-                    </td>
+            <div className="table-scroll">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Usuário</th>
+                    <th>Nome</th>
+                    <th>Último acesso</th>
+                    <th aria-label="Ações" />
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr key={u.id}>
+                      <td>
+                        <span className="players-user">{u.username}</span>
+                        <span className="small players-role">
+                          {u.role === 'gm' ? 'Mestre' : 'Jogador'}
+                        </span>
+                      </td>
+                      <td>{u.display_name || '—'}</td>
+                      <td className="players-date">{formatDate(u.last_sign_in_at)}</td>
+                      <td className="table-actions">
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={busy}
+                          title="Redefinir senha"
+                          aria-label={`Redefinir senha de ${u.username}`}
+                          onClick={() => onReset(u)}
+                        >
+                          Senha
+                        </Button>
+                        {u.id !== profile?.id && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon="trash"
+                            className="is-danger"
+                            disabled={busy}
+                            title="Apagar conta"
+                            aria-label={`Apagar conta de ${u.username}`}
+                            onClick={() => onDelete(u)}
+                          />
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       </div>

@@ -368,7 +368,8 @@ export interface Sheet {
       marcadores: [boolean, boolean, boolean];
     };
     condicoes: string;
-    social: Record<SocialSkill, { pontos: Num; titulo: string }>;
+    /** pontos = base (from the level-up distribution); adicionais = earned in play. */
+    social: Record<SocialSkill, { pontos: Num; adicionais: Num; titulo: string }>;
     personaAtiva: number | null;
     /** Last level whose gains the player has seen (for the level-up notice). */
     nivelVisto: Num;
@@ -525,7 +526,7 @@ export function emptySheet(): Sheet {
         marcadores: [false, false, false],
       },
       condicoes: '',
-      social: record(socialKeys, () => ({ pontos: null, titulo: '' })),
+      social: record(socialKeys, () => ({ pontos: null, adicionais: null, titulo: '' })),
       personaAtiva: 0,
       nivelVisto: null,
       classe: emptyClassState(),

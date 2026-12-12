@@ -145,9 +145,10 @@ export function CartasMagiaSection() {
   function convertPm() {
     const x = Math.floor(Number(convert));
     if (!x || x < 1 || x > pm) return;
-    const cur = sheet.ficha.social[skill as keyof typeof sheet.ficha.social].pontos ?? 0;
+    // Earned in play: goes to the additional points, outside the level-up distribution.
+    const cur = sheet.ficha.social[skill as keyof typeof sheet.ficha.social].adicionais ?? 0;
     set(['personas', '0', 'pm'], pm - x);
-    set(['ficha', 'social', skill, 'pontos'], cur + x);
+    set(['ficha', 'social', skill, 'adicionais'], cur + x);
     setMsg(
       `${x} PM convertidos em pontos de ${SOCIAL_SKILLS.find((s) => s.key === skill)?.label}.`,
     );

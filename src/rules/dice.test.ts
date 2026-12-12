@@ -1,3 +1,4 @@
+import { formulaVars } from './equipment';
 import { describe, expect, it } from 'vitest';
 import {
   addToTray,
@@ -26,6 +27,14 @@ describe('parseExpression', () => {
       modifier: 2,
     });
     expect(parseExpression('1d12 + agi', { AGI: 3 }).modifier).toBe(3);
+  });
+
+  it('reads HAB (the better of FOR and MAG) from the formula variables', () => {
+    const vars = formulaVars({ FOR: 2, TEC: 1, VIT: 1, MAG: 5, AGI: 1, SOR: 1 });
+    expect(parseExpression('HABd6 + HAB', vars)).toEqual({
+      terms: [{ n: 5, sides: 6, sign: 1 }],
+      modifier: 5,
+    });
   });
 
   it('accepts "d20", the typographic minus and subtracted dice', () => {

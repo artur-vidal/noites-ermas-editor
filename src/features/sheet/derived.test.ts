@@ -45,6 +45,15 @@ describe('derive with buffs', () => {
     });
   });
 
+  it('additional social points count for the Grau but not for the level-up distribution', () => {
+    const sheet = normalizeSheet({
+      ficha: { social: { charme: { pontos: 3, adicionais: 2 } } },
+    });
+    const d = derive(sheet);
+    expect(d.social.charme).toMatchObject({ base: 3, extra: 2, points: 5, total: 5 });
+    expect(d.points.socialSpent).toBe(3);
+  });
+
   it('Persona social bonuses still add points', () => {
     const sheet = normalizeSheet({ ficha: { social: { charme: { pontos: 3 } } } });
     sheet.personas = [

@@ -234,7 +234,7 @@ test('the GM logs social activities and the points land on the sheet', async ({ 
   await form.getByLabel('Pontos').fill('2');
   await form.getByRole('button', { name: 'Registrar' }).click();
   await expect(gm.getByLabel('Total por habilidade')).toContainText('Conhecimento +2');
-  await expect(ana.getByLabel('Conhecimento pontos')).toHaveValue('2');
+  await expect(ana.getByLabel('Conhecimento adicionais')).toHaveValue('2');
 
   // Players never see the log.
   await ana.getByRole('tab', { name: 'Informações' }).click();
@@ -244,7 +244,7 @@ test('the GM logs social activities and the points land on the sheet', async ({ 
   await gm.getByRole('button', { name: 'Apagar atividade Estudou na biblioteca' }).click();
   await gm.getByRole('alertdialog').getByRole('button', { name: 'Apagar' }).click();
   await ana.getByRole('tab', { name: 'Ficha', exact: true }).click();
-  await expect(ana.getByLabel('Conhecimento pontos')).toHaveValue('0');
+  await expect(ana.getByLabel('Conhecimento adicionais')).toHaveValue('0');
 });
 
 test('level goes up automatically from EXP and shows the gains', async ({ browser }) => {

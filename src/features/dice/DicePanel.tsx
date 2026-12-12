@@ -10,7 +10,8 @@ import {
   type DiceTerm,
 } from '../../rules/dice';
 import { shiftDie } from '../../rules/statuses';
-import { COMBAT_ATTRS, SOCIAL_SKILLS } from '../sheet/schema';
+import { COMBAT_ATTRS, SOCIAL_SKILLS, type CombatAttr } from '../sheet/schema';
+import { formulaVars } from '../../rules/equipment';
 import { TIER_LABELS, withModifier } from '../sheet/derived';
 import { useDice, type DiceCharacter } from './diceContext';
 import { DieFace } from './DieFace';
@@ -283,7 +284,7 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
                 disabled={busy || d.acerto.blocked}
                 onClick={() => void pool('acerto')}
               >
-                <Icon name="dice" size={18} />
+                <Icon name="dice" size={22} />
                 <span>Acerto</span>
                 <strong>
                   {d.acerto.count}
@@ -297,7 +298,7 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
                 title={d.esquiva.blocked ? 'Uma condição impede a esquiva' : undefined}
                 onClick={() => void pool('esquiva')}
               >
-                <Icon name="dice" size={18} />
+                <Icon name="dice" size={22} />
                 <span>Esquiva</span>
                 <strong>{d.esquiva.blocked ? '—' : `${d.esquiva.count}${dodgeDie}`}</strong>
               </button>
@@ -314,7 +315,7 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
                   })
                 }
               >
-                <Icon name="dice" size={18} />
+                <Icon name="dice" size={22} />
                 <span>Iniciativa</span>
                 <strong>{withModifier('1d12', d.iniciativa)}</strong>
               </button>
@@ -333,7 +334,7 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
                   })
                 }
               >
-                <Icon name="dice" size={18} />
+                <Icon name="dice" size={22} />
                 <span>Dano da arma</span>
                 <strong>{formatTerms(d.danoArma.terms, d.danoArma.modifier)}</strong>
               </button>
@@ -364,7 +365,7 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
             <h3 className="eyebrow dice-eyebrow">Acerto crítico</h3>
             <div className="dice-options">
               <Stepper
-                label="Margem de Crítico"
+                label="Margem de Crítico Adicional"
                 value={margin}
                 min={-2}
                 max={8}
@@ -394,12 +395,21 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
                 })
               }
             >
-              <Icon name="dice" size={18} />
+              <Icon name="dice" size={22} />
               Rolar crítico (1d10, confirma com {limit} ou menos)
             </button>
             {!freeCrit && luck < 1 && (
               <p className="hint">Sem Cargas de Sorte para tentar o crítico.</p>
             )}
+            <div className="dice-luck">
+              <Meter
+                label="Sorte"
+                tone="ember"
+                value={luck}
+                max={Math.max(1, luck, d.attr.SOR.total)}
+                compact
+              />
+            </div>
           </section>
         </div>
       ) : (
@@ -463,7 +473,7 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
               disabled={busy}
               onClick={() => void test()}
             >
-              <Icon name="dice" size={18} />
+              <Icon name="dice" size={22} />
               Rolar {skillInfo.label} ({skillInfo.desc}
               {risk ? ` + d${risk} − d${risk}` : ''}
               {testLuck ? ` + ${Math.min(testLuck, luck)}` : ''})
@@ -473,16 +483,6 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
       )}
 
       {custom}
-
-      <div className="dice-luck">
-        <Meter
-          label="Sorte"
-          tone="ember"
-          value={luck}
-          max={Math.max(1, luck, d.attr.SOR.total)}
-          compact
-        />
-      </div>
     </div>
   );
 }
@@ -493,8 +493,13 @@ function CustomRoll() {
   const [expr, setExpr] = useState('');
   const [error, setError] = useState<string | null>(null);
 
+  // The sheet's attributes, plus HAB (the better of FOR and MAG).
   const vars = character
-    ? Object.fromEntries(COMBAT_ATTRS.map((a) => [a.key, character.derived.attr[a.key].total]))
+    ? formulaVars(
+        Object.fromEntries(
+          COMBAT_ATTRS.map((a) => [a.key, character.derived.attr[a.key].total]),
+        ) as Record<CombatAttr, number>,
+      )
     : {};
 
   async function go() {
@@ -525,7 +530,11 @@ function CustomRoll() {
       <div className="dice-custom-row">
         <Field
           label="Rolagem personalizada"
-          hint={character ? 'Escreva como 2d6 + 3 ou 1d12 + AGI.' : 'Escreva como 2d6 + 3 ou 1d20.'}
+          hint={
+            character
+              ? 'Escreva como 2d6 + 3, 1d12 + AGI ou HABd6 (HAB = maior entre FOR e MAG).'
+              : 'Escreva como 2d6 + 3 ou 1d20.'
+          }
           className="dice-custom-field"
         >
           <Input

@@ -63,10 +63,10 @@ export function SocialActivities({ characterId }: { characterId: string }) {
     };
   }, [characterId]);
 
-  /** Adds `n` to the skill's points on the sheet (synced like any other edit). */
+  /** Adds `n` to the skill's additional points on the sheet (synced like any other edit). */
   function addPoints(skill: SocialSkill, n: number) {
-    const now = sheet.ficha.social[skill]?.pontos ?? 0;
-    set(['ficha', 'social', skill, 'pontos'], Math.max(0, now + n));
+    const now = sheet.ficha.social[skill]?.adicionais ?? 0;
+    set(['ficha', 'social', skill, 'adicionais'], Math.max(0, now + n));
   }
 
   const n = Number(pontos);
@@ -123,8 +123,8 @@ export function SocialActivities({ characterId }: { characterId: string }) {
       <h2 className="card-title card-title-tip">
         Atividades sociais
         <Tip label="Ajuda: registro de atividades">
-          Só o mestre vê. Registrar uma atividade soma os pontos na habilidade social da ficha;
-          apagar o registro tira os pontos de volta.
+          Só o mestre vê. Registrar uma atividade soma os pontos nos adicionais da habilidade
+          social; apagar o registro tira os pontos de volta.
         </Tip>
       </h2>
 

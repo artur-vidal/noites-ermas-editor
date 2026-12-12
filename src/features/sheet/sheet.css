@@ -1363,7 +1363,7 @@ a.attr-bonus:hover {
 }
 .social-row {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 82px 52px minmax(0, 1.2fr);
+  grid-template-columns: 34px minmax(0, 1fr) 60px 60px 48px minmax(0, 1fr);
   gap: 12px;
   align-items: center;
   padding: 6px 0;
@@ -1452,11 +1452,24 @@ a.attr-bonus:hover {
   border: 1px solid var(--blood);
 }
 .social-row {
-  grid-template-columns: 56px minmax(0, 1fr) 82px 52px minmax(0, 1.2fr);
+  grid-template-columns: 40px minmax(114px, 1.4fr) 48px 48px 40px minmax(0, 0.8fr);
+  gap: 10px;
+}
+.social-pts .vg-field,
+.social-pts .vg-field-control {
+  min-width: 0;
+  width: 100%;
+}
+.social-pts .vg-input {
+  width: 100%;
+  min-width: 0;
+}
+.social-icon-cell {
+  min-width: 0;
 }
 .social-icon-cell .social-icon {
   display: block;
-  max-width: 56px;
+  max-width: 100%;
   object-fit: contain;
 }
 
@@ -2252,4 +2265,15 @@ a.attr-bonus:hover {
 .social-log-gain b {
   font-family: var(--font-mono);
   color: var(--glow-ink);
+}
+.social-pts-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Social points: the inputs fill their (narrow) grid columns. */
+.social-pts .sheet-field .vg-input-num.input-sm,
+.social-pts .vg-input.input-sm {
+  width: 100%;
+  min-width: 0;
 }

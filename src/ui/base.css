@@ -309,10 +309,21 @@ select.input optgroup {
   padding: 10px 12px;
   border-bottom: 1px solid var(--rule);
 }
+/* Stays a table cell (display: flex on a <td> pulls it out of its column). */
 .table-actions {
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
+  text-align: right;
+  white-space: nowrap;
+}
+.table-actions > * + * {
+  margin-left: 8px;
+}
+/* A wide table scrolls inside its card instead of breaking the layout. */
+.table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.table-scroll .table th {
+  white-space: nowrap;
 }
 
 .plain-list {

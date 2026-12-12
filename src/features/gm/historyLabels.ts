@@ -33,6 +33,7 @@ const NAMES: Record<string, string> = {
   condicoes: 'Notas de combate',
   social: '',
   pontos: 'pontos',
+  adicionais: 'pontos adicionais',
   titulo: 'título',
   personaAtiva: 'Persona ativa',
   nivelVisto: 'Aviso de nível visto',

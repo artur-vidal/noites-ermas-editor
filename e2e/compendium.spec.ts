@@ -203,12 +203,20 @@ test('the compendium shows 30 entries per page', async ({ browser }) => {
   await ana.getByLabel('Buscar').fill('paginado');
   const items = ana.getByRole('list', { name: 'Resultados' }).getByRole('listitem');
   const pager = ana.getByRole('navigation', { name: 'Páginas' });
-  await expect(pager).toContainText('Página 1 de 2 · 1–30 de 35');
+  await expect(pager).toContainText('de 2 · 1–30 de 35');
+  await expect(pager.getByLabel('Página atual')).toHaveValue('1');
   await expect(items).toHaveCount(30);
   await expect(pager.getByRole('button', { name: 'Anterior' })).toBeDisabled();
   await pager.getByRole('button', { name: 'Próxima' }).click();
-  await expect(pager).toContainText('Página 2 de 2 · 31–35 de 35');
+  await expect(pager).toContainText('de 2 · 31–35 de 35');
   await expect(items).toHaveCount(5);
+  // Typing a page goes there; out of range is clamped.
+  await pager.getByLabel('Página atual').fill('-3');
+  await pager.getByLabel('Página atual').press('Enter');
+  await expect(pager.getByLabel('Página atual')).toHaveValue('1');
+  await pager.getByLabel('Página atual').fill('9');
+  await pager.getByLabel('Página atual').press('Enter');
+  await expect(pager.getByLabel('Página atual')).toHaveValue('2');
   await expect(ana.getByRole('button', { name: /Paginado 35/ })).toBeVisible();
   // A new search starts again from the first page.
   await ana.getByLabel('Buscar').fill('paginado 0');

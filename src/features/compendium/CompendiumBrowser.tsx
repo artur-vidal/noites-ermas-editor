@@ -237,6 +237,42 @@ function EntryIcon({ e }: { e: CompendiumEntry }) {
   );
 }
 
+/** The current page as a number to type; Enter or leaving the field goes there (1…pages). */
+function PageInput({
+  page,
+  pages,
+  onGo,
+}: {
+  page: number;
+  pages: number;
+  onGo: (page: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const n = Math.trunc(Number(draft));
+    setDraft(null);
+    if (draft.trim() === '' || !Number.isFinite(n)) return;
+    const target = Math.min(pages, Math.max(1, n)) - 1;
+    if (target !== page) onGo(target);
+  };
+  return (
+    <input
+      className="input comp-pager-input"
+      inputMode="numeric"
+      aria-label="Página atual"
+      value={draft ?? String(page + 1)}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setDraft(e.target.value.replace(/[^\d-]/g, ''))}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') commit();
+        if (e.key === 'Escape') setDraft(null);
+      }}
+      onBlur={commit}
+    />
+  );
+}
+
 /** The open entry, in the page's side panel. */
 function EntryPanel({
   e,
@@ -551,9 +587,12 @@ export function CompendiumBrowser({
 
   const pager = results !== null && total > PAGE_SIZE && (
     <nav className="comp-pager" aria-label="Páginas">
-      <span className="data comp-pager-text" aria-live="polite">
-        Página {page + 1} de {pages} · {page * PAGE_SIZE + 1}–
-        {Math.min(total, (page + 1) * PAGE_SIZE)} de {total}
+      <span className="data comp-pager-text">
+        Página <PageInput page={page} pages={pages} onGo={goTo} /> de {pages}
+        <span aria-live="polite">
+          {' '}
+          · {page * PAGE_SIZE + 1}–{Math.min(total, (page + 1) * PAGE_SIZE)} de {total}
+        </span>
       </span>
       <div className="comp-pager-buttons">
         <Button

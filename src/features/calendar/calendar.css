@@ -483,3 +483,8 @@
   justify-content: flex-end;
   color: var(--pencil);
 }
+.cal-form-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
