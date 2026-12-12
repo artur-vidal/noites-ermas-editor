@@ -95,3 +95,12 @@
   cursor: not-allowed;
   box-shadow: none;
 }
+
+/* A quiet destructive action in a list row (remove, delete): red pencil, red wash on hover. */
+.vg-btn-ghost.is-danger {
+  color: var(--blood);
+}
+.vg-btn-ghost.is-danger:hover:not(:disabled) {
+  background: var(--blood-soft);
+  color: var(--blood);
+}

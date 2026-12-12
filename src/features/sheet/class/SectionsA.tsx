@@ -64,12 +64,17 @@ export function FrenesiSection({ variant }: { variant: 'orguia' | 'monolitos' })
             <strong className="status-on">Ativo.</strong> Os +2 estão em Combate → Buffs (3
             rodadas).
           </p>
-          <button type="button" className="btn" onClick={end}>
+          <button type="button" className="vg-btn vg-btn-primary vg-btn-md" onClick={end}>
             Encerrar {nome} (−{Math.ceil(d.energiaMax / 2)} Energia, {endStatus.nome})
           </button>
         </>
       ) : (
-        <button type="button" className="btn" disabled={left === 0} onClick={activate}>
+        <button
+          type="button"
+          className="vg-btn vg-btn-primary vg-btn-md"
+          disabled={left === 0}
+          onClick={activate}
+        >
           {left === 0 ? 'Já usado hoje' : `Ativar ${nome}`}
         </button>
       )}

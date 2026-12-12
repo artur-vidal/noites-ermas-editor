@@ -20,7 +20,13 @@ import { useDice } from '../dice/diceContext';
 import { derive } from '../sheet/derived';
 import { normalizeSheet } from '../sheet/schema';
 import { useParty, type PartyRow } from '../gm/useParty';
-import { markersLeft, sortEntries, type CombatEntry, type EnemySheet } from './combat';
+import {
+  markersLeft,
+  reduceDamage,
+  sortEntries,
+  type CombatEntry,
+  type EnemySheet,
+} from './combat';
 import { CompendiumPicker } from '../compendium/CompendiumPicker';
 import type { CompendiumEntry } from '../compendium/compendium';
 import { RESISTANCE_KEYS } from '../sheet/schema';
@@ -142,7 +148,7 @@ export function CombatPage() {
                   </label>
                   <button
                     type="button"
-                    className="btn"
+                    className="vg-btn vg-btn-primary vg-btn-md"
                     disabled={busy}
                     onClick={() =>
                       void run(() =>
@@ -174,15 +180,16 @@ export function CombatPage() {
                   <div className="row-wrap">
                     <button
                       type="button"
-                      className="btn-ghost"
+                      className="vg-btn vg-btn-secondary vg-btn-sm"
                       disabled={busy || !waiting.some((e) => e.kind === 'npc')}
                       onClick={() => void run(actions.rollEnemyInitiative)}
                     >
+                      <Icon name="dice" size={16} />
                       Rolar iniciativa dos inimigos
                     </button>
                     <button
                       type="button"
-                      className="btn"
+                      className="vg-btn vg-btn-primary vg-btn-md"
                       disabled={busy || order.length === 0}
                       onClick={() => void run(() => actions.next(false))}
                     >
@@ -205,7 +212,7 @@ export function CombatPage() {
                   <div className="row-wrap">
                     <button
                       type="button"
-                      className="btn-ghost"
+                      className="vg-btn vg-btn-secondary vg-btn-sm"
                       disabled={busy}
                       onClick={() => void run(actions.back)}
                     >
@@ -214,7 +221,7 @@ export function CombatPage() {
                     </button>
                     <button
                       type="button"
-                      className="btn"
+                      className="vg-btn vg-btn-primary vg-btn-md"
                       disabled={busy}
                       onClick={() => void run(() => actions.next(tick))}
                     >
@@ -243,7 +250,7 @@ export function CombatPage() {
                 </label>
                 <button
                   type="button"
-                  className="btn-ghost danger"
+                  className="vg-btn vg-btn-ghost is-danger vg-btn-sm"
                   disabled={busy}
                   onClick={async () => {
                     const ok = await confirm({
@@ -257,7 +264,11 @@ export function CombatPage() {
                 >
                   Encerrar combate
                 </button>
-                <button type="button" className="btn-ghost" onClick={() => openDice(true)}>
+                <button
+                  type="button"
+                  className="vg-btn vg-btn-secondary vg-btn-sm"
+                  onClick={() => openDice(true)}
+                >
                   <Icon name="dice" size={16} />
                   Abrir dados
                 </button>
@@ -327,7 +338,7 @@ export function CombatPage() {
                   <button
                     key={r.id}
                     type="button"
-                    className="btn-ghost btn-xs"
+                    className="vg-btn vg-btn-secondary vg-btn-sm"
                     disabled={busy}
                     onClick={() => void run(() => actions.addCharacters([r], topUpLuck))}
                   >
@@ -494,53 +505,66 @@ function HpBar({ value, max, label }: { value: number; max: number; label: strin
   );
 }
 
-/** "7" + Dano / Cura. */
+/** "7" + Dano / Cura. With `rd`, damage is cut by it unless "Ignorar resistência" is checked. */
 function DamageBox({
   name,
   busy,
+  rd,
   onApply,
 }: {
   name: string;
   busy: boolean;
-  onApply: (amount: number) => void;
+  rd?: number;
+  onApply: (amount: number, ignoreRd: boolean) => void;
 }) {
   const [v, setV] = useState('');
+  const [ignore, setIgnore] = useState(false);
   const n = Number(v);
   const ok = v.trim() !== '' && Number.isFinite(n) && n > 0;
   const apply = (sign: 1 | -1) => {
     if (!ok) return;
-    onApply(sign * n);
+    onApply(sign * n, ignore);
     setV('');
   };
+  const preview = ok && rd ? reduceDamage(n, rd, ignore) : null;
   return (
-    <div className="combat-dmg">
-      <input
-        className="input"
-        inputMode="numeric"
-        aria-label={`Valor de dano ou cura para ${name}`}
-        placeholder="0"
-        value={v}
-        onChange={(e) => setV(e.target.value.replace(/[^\d]/g, ''))}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') apply(1);
-        }}
-      />
-      <button
-        type="button"
-        className="btn-ghost btn-xs danger"
-        disabled={busy || !ok}
-        onClick={() => apply(1)}
-      >
-        Dano
-      </button>
-      <button
-        type="button"
-        className="btn-ghost btn-xs"
-        disabled={busy || !ok}
-        onClick={() => apply(-1)}
-      >
-        Cura
-      </button>
+    <div className="combat-dmg-wrap">
+      <div className="combat-dmg">
+        <input
+          className="input"
+          inputMode="numeric"
+          aria-label={`Valor de dano ou cura para ${name}`}
+          placeholder="0"
+          value={v}
+          onChange={(e) => setV(e.target.value.replace(/[^\d]/g, ''))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') apply(1);
+          }}
+        />
+        <button
+          type="button"
+          className="vg-btn vg-btn-ghost is-danger vg-btn-sm"
+          disabled={busy || !ok}
+          title={preview !== null ? `Tira ${preview} PV` : undefined}
+          onClick={() => apply(1)}
+        >
+          Dano
+        </button>
+        <button
+          type="button"
+          className="vg-btn vg-btn-secondary vg-btn-sm"
+          disabled={busy || !ok}
+          onClick={() => apply(-1)}
+        >
+          Cura
+        </button>
+      </div>
+      {rd !== undefined && rd > 0 && (
+        <label className="dice-check combat-dmg-ignore">
+          <input type="checkbox" checked={ignore} onChange={(e) => setIgnore(e.target.checked)} />
+          Ignorar resistência (RD {rd})
+        </label>
+      )}
     </div>
   );
 }
@@ -567,7 +591,7 @@ function PcRow({
         <span className="hint">{entry.name} (ficha indisponível)</span>
         <button
           type="button"
-          className="btn-ghost btn-xs"
+          className="vg-btn vg-btn-secondary vg-btn-sm"
           onClick={() => void actions.remove(entry.id)}
         >
           Remover
@@ -594,10 +618,11 @@ function PcRow({
         {entry.init === null && (
           <button
             type="button"
-            className="btn-ghost btn-xs"
+            className="vg-btn vg-btn-secondary vg-btn-sm"
             disabled={busy}
             onClick={() => void run(() => actions.rollCharacterInitiative(entry))}
           >
+            <Icon name="dice" size={16} />
             Rolar
           </button>
         )}
@@ -643,10 +668,11 @@ function PcRow({
             </span>
             <button
               type="button"
-              className="btn-ghost btn-xs"
+              className="vg-btn vg-btn-secondary vg-btn-sm"
               disabled={busy}
               onClick={() => void run(() => actions.deathsDoor(entry))}
             >
+              <Icon name="dice" size={16} />
               Rolar 1d12 (perde se &gt; {d.attr.VIT.total})
             </button>
           </div>
@@ -656,11 +682,12 @@ function PcRow({
         <DamageBox
           name={name}
           busy={busy}
-          onApply={(n) => void run(() => actions.hurtCharacter(entry, n))}
+          rd={d.reducaoDano}
+          onApply={(n, ignore) => void run(() => actions.hurtCharacter(entry, n, ignore))}
         />
         <button
           type="button"
-          className="btn-ghost btn-xs"
+          className="vg-btn vg-btn-secondary vg-btn-sm"
           onClick={() =>
             void run(async () => {
               await actions.remove(entry.id);
@@ -734,7 +761,7 @@ function NpcRow({
         {sheetData && (
           <button
             type="button"
-            className="btn-ghost btn-xs combat-sheet-toggle"
+            className="vg-btn vg-btn-secondary vg-btn-sm combat-sheet-toggle"
             aria-expanded={showSheet}
             onClick={() => setShowSheet((x) => !x)}
           >
@@ -788,7 +815,7 @@ function NpcRow({
                   value={rounds}
                   onChange={(e) => setRounds(e.target.value.replace(/[^\d]/g, ''))}
                 />
-                <button type="submit" className="btn-ghost btn-xs">
+                <button type="submit" className="vg-btn vg-btn-secondary vg-btn-sm">
                   Pôr
                 </button>
               </>
@@ -812,7 +839,7 @@ function NpcRow({
         <div className="row-wrap">
           <button
             type="button"
-            className="btn-ghost btn-xs"
+            className="vg-btn vg-btn-secondary vg-btn-sm"
             aria-pressed={entry.hidden}
             title="Oculto: os jogadores não veem este inimigo na ordem"
             onClick={() => void actions.updateEntry(entry.id, { hidden: !entry.hidden })}
@@ -821,21 +848,21 @@ function NpcRow({
           </button>
           <button
             type="button"
-            className="btn-ghost btn-xs"
+            className="vg-btn vg-btn-secondary vg-btn-sm"
             onClick={() => void actions.updateEntry(entry.id, { defeated: !entry.defeated })}
           >
             {entry.defeated ? 'Voltou' : 'Derrotado'}
           </button>
           <button
             type="button"
-            className="btn-ghost btn-xs"
+            className="vg-btn vg-btn-secondary vg-btn-sm"
             onClick={() => void actions.duplicate(entry)}
           >
             Duplicar
           </button>
           <button
             type="button"
-            className="btn-ghost btn-xs danger"
+            className="vg-btn vg-btn-ghost is-danger vg-btn-sm"
             aria-label={`Remover ${entry.name}`}
             onClick={() => void actions.remove(entry.id)}
           >
@@ -940,7 +967,11 @@ function EnemyForm({ busy, onAdd }: { busy: boolean; onAdd: (e: NewEnemy) => voi
           <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
           Oculto dos jogadores
         </label>
-        <button type="submit" className="btn" disabled={busy || !name.trim()}>
+        <button
+          type="submit"
+          className="vg-btn vg-btn-primary vg-btn-md"
+          disabled={busy || !name.trim()}
+        >
           Adicionar
         </button>
       </form>

@@ -743,33 +743,26 @@
 }
 
 /* Critical and skill test: one click away, so the table's rolls stay in sight. */
-.dice-more {
+.dice-panel .dice-log-list {
+  margin: 0;
+  padding: 0;
+}
+.dice-panel .dice-log-list {
+  margin: 0;
+  padding: 0;
+}
+.dice-panel .dice-quick-btn > span {
+  margin-right: auto;
+}
+.dice-char-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.dice-tab {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  border-top: 1px solid var(--rule);
-  padding-top: 14px;
-}
-.dice-more > summary {
-  cursor: pointer;
-  font: 400 17px var(--font-hand);
-  color: var(--pencil);
-}
-.dice-more > summary:hover {
-  color: var(--ink);
-}
-.dice-more[open] > summary {
-  margin-bottom: 16px;
-  color: var(--ink);
-}
-.dice-more > .dice-section + .dice-section {
-  margin-top: 22px;
-}
-.dice-panel .dice-log-list {
-  margin: 0;
-  padding: 0;
-}
-.dice-panel .dice-log-list {
-  margin: 0;
-  padding: 0;
+  gap: 22px;
 }

@@ -62,7 +62,7 @@ export function EquipmentTools() {
         {d.danoArma && (
           <button
             type="button"
-            className="btn btn-sm"
+            className="vg-btn vg-btn-secondary vg-btn-sm"
             disabled={dice.character === null || dice.stage.pending !== null}
             aria-label={`Rolar dano: ${formatTerms(d.danoArma.terms, d.danoArma.modifier)}`}
             onClick={() => {

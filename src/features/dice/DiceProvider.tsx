@@ -111,12 +111,14 @@ export function DiceProvider({ children }: { children: ReactNode }) {
     async (req: RollRequest) => {
       const client = supabase;
       if (!client) return null;
-      const useChar = req.withCharacter !== false && character !== null;
+      const charId =
+        req.characterId ?? (req.withCharacter !== false && character ? character.id : null);
+      const useChar = charId !== null;
       setStage({ pending: req.terms, row: null, error: null });
       rollingRef.current++;
       const [{ data, error }] = await Promise.all([
         client.rpc('roll_dice', {
-          p_character: useChar ? character!.id : null,
+          p_character: charId,
           p_kind: req.kind,
           p_label: req.label,
           p_terms: req.terms,

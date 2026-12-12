@@ -161,7 +161,7 @@ export function DesconvidadoSection() {
         </p>
       </div>
       {initials.length < 2 ? (
-        <button type="button" className="btn" onClick={setupInitials}>
+        <button type="button" className="vg-btn vg-btn-primary vg-btn-md" onClick={setupInitials}>
           Criar as duas Personas Iniciais
         </button>
       ) : (

@@ -65,7 +65,7 @@ test('a player rolls from the sheet, spends Luck, and the GM sees it live', asyn
   await expect(log(gm).locator('.roll-card').first().locator('.die')).toHaveCount(4);
 
   // A test with risk: Charme at Grau 0, arriscar d6 → between −5 and +5.
-  await panel.getByText('Crítico e teste de habilidade').click();
+  await panel.getByRole('tab', { name: 'Habilidades' }).click();
   await panel.getByRole('radio', { name: 'Arriscar d6' }).click();
   await panel.getByRole('button', { name: /^Rolar Charme/ }).click();
   await expect(log(gm).getByRole('listitem').first()).toContainText('Teste de Charme');

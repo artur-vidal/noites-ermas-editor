@@ -94,14 +94,14 @@ export function parseExpression(
   if (!src) throw new Error('Expressão vazia');
   const upperVars = Object.fromEntries(Object.entries(vars).map(([k, v]) => [k.toUpperCase(), v]));
   const tokens = src.match(/[+-]?[^+-]+/g);
-  if (!tokens || tokens.join('') !== src) throw new Error(`Não entendi "${input}"`);
+  if (!tokens || tokens.join('') !== src) throw new Error(`"${input}" não é uma rolagem.`);
 
   const terms: DiceTerm[] = [];
   let modifier = 0;
   for (const token of tokens) {
     const sign: 1 | -1 = token.startsWith('-') ? -1 : 1;
     const body = token.replace(/^[+-]/, '');
-    if (!body) throw new Error(`Não entendi "${input}"`);
+    if (!body) throw new Error(`"${input}" não é uma rolagem.`);
 
     const dice = /^([a-z]+|\d*)d(\d+)$/i.exec(body);
     if (dice) {
@@ -132,7 +132,7 @@ export function parseExpression(
       continue;
     }
     const v = upperVars[body.toUpperCase()];
-    if (v === undefined) throw new Error(`Não entendi "${body}"`);
+    if (v === undefined) throw new Error(`"${body}" não é uma rolagem.`);
     modifier += sign * v;
   }
   if (diceCount(terms) > MAX_DICE) throw new Error(`No máximo ${MAX_DICE} dados por vez`);

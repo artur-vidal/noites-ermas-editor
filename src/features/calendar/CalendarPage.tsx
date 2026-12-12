@@ -301,14 +301,14 @@ function DayPanel({ day, marks, isGm }: { day: string; marks: CalendarMark[]; is
                 <div className="row-wrap">
                   <button
                     type="button"
-                    className="btn-ghost btn-xs"
+                    className="vg-btn vg-btn-secondary vg-btn-sm"
                     onClick={() => void toggleHidden(m)}
                   >
                     {m.oculta ? 'Mostrar aos jogadores' : 'Ocultar dos jogadores'}
                   </button>
                   <button
                     type="button"
-                    className="btn-ghost btn-xs danger"
+                    className="vg-btn vg-btn-ghost is-danger vg-btn-sm"
                     aria-label={`Apagar ${m.titulo}`}
                     onClick={() => void removeMark(m)}
                   >
@@ -397,7 +397,7 @@ function MarkForm({ day }: { day: string }) {
         Oculta dos jogadores
       </label>
       {error && <p className="form-error">{error}</p>}
-      <button type="submit" className="btn" disabled={!titulo.trim()}>
+      <button type="submit" className="vg-btn vg-btn-primary vg-btn-md" disabled={!titulo.trim()}>
         Marcar
       </button>
     </form>

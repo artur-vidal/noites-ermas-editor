@@ -159,7 +159,7 @@ export function PlayersPage() {
                 required
               />
             </div>
-            <button className="btn" type="submit" disabled={busy}>
+            <button className="vg-btn vg-btn-primary vg-btn-md" type="submit" disabled={busy}>
               Criar
             </button>
           </div>
@@ -194,12 +194,16 @@ export function PlayersPage() {
                     <td>{u.role === 'gm' ? 'Mestre' : 'Jogador'}</td>
                     <td>{formatDate(u.last_sign_in_at)}</td>
                     <td className="table-actions">
-                      <button className="btn-ghost" disabled={busy} onClick={() => onReset(u)}>
+                      <button
+                        className="vg-btn vg-btn-secondary vg-btn-sm"
+                        disabled={busy}
+                        onClick={() => onReset(u)}
+                      >
                         Redefinir senha
                       </button>
                       {u.id !== profile?.id && (
                         <button
-                          className="btn-ghost danger"
+                          className="vg-btn vg-btn-ghost is-danger vg-btn-sm"
                           disabled={busy}
                           onClick={() => onDelete(u)}
                         >

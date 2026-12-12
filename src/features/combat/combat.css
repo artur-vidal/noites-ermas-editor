@@ -157,7 +157,7 @@
   align-items: end;
 }
 .combat-enemy-form .dice-check,
-.combat-enemy-form .btn {
+.combat-enemy-form .vg-btn {
   grid-column: span 2;
 }
 .combat-log {
@@ -580,4 +580,13 @@
 }
 .combat-order .combat-row .bar-row {
   min-width: 0;
+}
+.combat-dmg-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.combat-dmg-ignore {
+  font-size: 12px;
 }

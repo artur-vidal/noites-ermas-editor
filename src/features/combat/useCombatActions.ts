@@ -17,6 +17,7 @@ import {
   previousTurn,
   sortEntries,
   startLuck,
+  reduceDamage,
   tickRounds,
   type CombatEntry,
   type CombatState,
@@ -258,17 +259,27 @@ export function useCombatActions(party: PartyRow[] | null) {
   }
 
   /** Damage (positive) or healing (negative) to a character, through their sheet. */
-  async function hurtCharacter(entry: CombatEntry, amount: number): Promise<string[]> {
+  /** Damage (amount > 0) is cut by the character's RD unless `ignoreRd`; healing is negative. */
+  async function hurtCharacter(
+    entry: CombatEntry,
+    raw: number,
+    ignoreRd = false,
+  ): Promise<string[]> {
     const row = rowOf(entry.character_id);
     if (!row) return [];
     const { sheet, d, name } = sheetOf(row, statuses);
+    const amount = reduceDamage(raw, d.reducaoDano, ignoreRd);
     const pv = sheet.ficha.vitais.pvAtual ?? d.pvMax;
     const now = amount < 0 ? Math.min(d.pvMax, pv - amount) : pv - amount;
     const err = await patchCharacter(row.id, [
       { path: ['ficha', 'vitais', 'pvAtual'], value: now },
     ]);
     if (err) return [`${name}: erro — ${err}`];
-    const lines = [`${name}: ${amount >= 0 ? `−${amount}` : `+${-amount}`} PV → ${now}`];
+    const cut = raw > 0 && amount !== raw ? ` (${raw} − RD ${raw - amount})` : '';
+    const through = raw > 0 && ignoreRd && d.reducaoDano > 0 ? ' (ignorando a RD)' : '';
+    const lines = [
+      `${name}: ${amount >= 0 ? `−${amount}` : `+${-amount}`} PV${cut}${through} → ${now}`,
+    ];
     if (pv > 0 && now <= 0) {
       lines.push(
         `${name} entrou em Portas da Morte: perde até 5 de Energia e todos os buffs/condições; marque os 3 marcadores.`,

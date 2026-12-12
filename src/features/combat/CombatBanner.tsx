@@ -1,5 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/auth/context';
+import { supabase } from '../../lib/supabase';
+import { useGameLists } from '../campaign/gameListsContext';
+import { derive } from '../sheet/derived';
+import { normalizeSheet } from '../sheet/schema';
 import { Button, Icon, Note, Tip } from '../../ui';
 import { useFlip } from '../../ui/motion';
 import { useDice } from '../dice/diceContext';
@@ -13,7 +18,9 @@ import './combat.css';
 export function CombatBanner() {
   const { state, myCharacterIds } = useCombat();
   const isGm = useAuth().profile?.role === 'gm';
-  const { setOpen: openDice } = useDice();
+  const dice = useDice();
+  const { statuses } = useGameLists();
+  const [busy, setBusy] = useState(false);
   const order = state?.active ? state.public_order : [];
   const flipRef = useFlip(order.map((e) => e.id).join());
   if (!state?.active) return null;
@@ -22,8 +29,43 @@ export function CombatBanner() {
   const current = order[currentIndex];
   const mine = (id: string | null) => id !== null && myCharacterIds.includes(id);
   const myTurn = !isGm && current !== undefined && mine(current.character_id);
-  const mustRoll =
-    !isGm && state.round === 0 && order.some((e) => mine(e.character_id) && e.init === null);
+  const toRoll =
+    isGm || state.round !== 0 ? [] : order.filter((e) => mine(e.character_id) && e.init === null);
+  const mustRoll = toRoll.length > 0;
+
+  /** Rolls 1d12 + Iniciativa for each of my characters still missing it; the order fills itself. */
+  async function rollInitiative() {
+    if (!supabase || busy) return;
+    setBusy(true);
+    dice.setOpen(true); // the drawer shows the dice landing, like the other roll buttons
+    try {
+      for (const e of toRoll) {
+        const id = e.character_id!;
+        let mod: number;
+        if (dice.character?.id === id) mod = dice.character.derived.iniciativa;
+        else {
+          const { data } = await supabase
+            .from('characters')
+            .select('data')
+            .eq('id', id)
+            .maybeSingle();
+          mod = derive(
+            normalizeSheet((data as { data: unknown } | null)?.data),
+            statuses,
+          ).iniciativa;
+        }
+        await dice.roll({
+          kind: 'iniciativa',
+          label: 'Iniciativa',
+          terms: [{ n: 1, sides: 12, sign: 1 }],
+          modifier: mod,
+          characterId: id,
+        });
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
   // Whose turn comes next (skipping the defeated), to warn the player one turn ahead.
   const next =
     currentIndex < 0
@@ -83,11 +125,16 @@ export function CombatBanner() {
           ))}
         {mustRoll && (
           <>
-            <Button size="sm" icon="dice" onClick={() => openDice(true)}>
+            <Button
+              size="sm"
+              icon="dice"
+              disabled={busy || dice.stage.pending !== null}
+              onClick={() => void rollInitiative()}
+            >
               Rolar iniciativa
             </Button>
             <Tip label="Ajuda: iniciativa">
-              Clique em Iniciativa na sua ficha ou use os Dados; o resultado entra na ordem sozinho.
+              Rola 1d12 + a sua Iniciativa; o resultado entra na ordem sozinho.
             </Tip>
           </>
         )}

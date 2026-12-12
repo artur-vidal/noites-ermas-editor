@@ -848,7 +848,7 @@ a.attr-bonus:hover {
 .gains strong {
   color: var(--accent);
 }
-.notice .btn {
+.notice .vg-btn {
   align-self: flex-start;
 }
 .warn-card {
@@ -1414,8 +1414,10 @@ a.attr-bonus:hover {
 .social-grau.is-down {
   color: var(--blood);
 }
-.social-title .vg-input {
+.social-title {
   font-size: 14px;
+  font-family: var(--font-serif);
+  font-style: italic;
 }
 .mini-bonus {
   font: 500 11px var(--font-mono);
@@ -2199,4 +2201,12 @@ a.attr-bonus:hover {
 }
 .sheet-foot-tools a.vg-btn {
   text-decoration: none;
+}
+/* Roll buttons: dice icon, then the name, the dice pushed to the right. */
+.roll-btn > span {
+  margin-right: auto;
+}
+.roll-btn-icon {
+  flex: none;
+  color: var(--pencil);
 }

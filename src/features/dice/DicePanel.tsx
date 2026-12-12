@@ -16,7 +16,7 @@ import { useDice, type DiceCharacter } from './diceContext';
 import { DieFace } from './DieFace';
 import { RollCard } from './RollCard';
 import { prefersReducedMotion } from '../../ui/motion/reducedMotion';
-import { Button, Field, Input, Meter, Tip, useConfirm } from '../../ui';
+import { Button, Field, Icon, Input, Meter, SubTabs, Tip, useConfirm } from '../../ui';
 
 export function DicePanel() {
   const confirm = useConfirm();
@@ -84,7 +84,7 @@ export function DicePanel() {
             {isGm && rolls.length > 0 && (
               <button
                 type="button"
-                className="btn-ghost btn-xs danger"
+                className="vg-btn vg-btn-ghost is-danger vg-btn-sm"
                 onClick={async () => {
                   if (
                     await confirm({
@@ -207,6 +207,7 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
   const { roll, stage } = useDice();
   const busy = stage.pending !== null;
   const d = c.derived;
+  const [tab, setTab] = useState<'combate' | 'habilidades'>('combate');
   const [category, setCategory] = useState(0);
   const [combatLuck, setCombatLuck] = useState(0);
   const [margin, setMargin] = useState(0);
@@ -257,88 +258,217 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
 
   return (
     <div className="dice-section-list">
-      <section className="dice-section">
+      <div className="dice-char-head">
         <h3 className="eyebrow dice-eyebrow">Rolagens de {c.name}</h3>
-        <div className="dice-quick">
-          <button
-            type="button"
-            className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn"
-            disabled={busy || d.acerto.blocked}
-            onClick={() => void pool('acerto')}
-          >
-            <span>Acerto</span>
-            <strong>
-              {d.acerto.count}
-              {hitDie}
-            </strong>
-          </button>
-          <button
-            type="button"
-            className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn"
-            disabled={busy || d.esquiva.blocked}
-            title={d.esquiva.blocked ? 'Uma condição impede a esquiva' : undefined}
-            onClick={() => void pool('esquiva')}
-          >
-            <span>Esquiva</span>
-            <strong>{d.esquiva.blocked ? '—' : `${d.esquiva.count}${dodgeDie}`}</strong>
-          </button>
-          <button
-            type="button"
-            className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn"
-            disabled={busy}
-            onClick={() =>
-              void roll({
-                kind: 'iniciativa',
-                label: 'Iniciativa',
-                terms: [{ n: 1, sides: 12, sign: 1 }],
-                modifier: d.iniciativa,
-              })
-            }
-          >
-            <span>Iniciativa</span>
-            <strong>{withModifier('1d12', d.iniciativa)}</strong>
-          </button>
+        <SubTabs
+          items={[
+            { id: 'combate', label: 'Combate' },
+            { id: 'habilidades', label: 'Habilidades' },
+          ]}
+          value={tab}
+          onChange={(t) => setTab(t as 'combate' | 'habilidades')}
+          label="Tipo de rolagem"
+        />
+      </div>
+
+      {tab === 'combate' ? (
+        <div key="combate" className="dice-tab">
+          <section className="dice-section">
+            <div className="dice-quick">
+              <button
+                type="button"
+                className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn"
+                disabled={busy || d.acerto.blocked}
+                onClick={() => void pool('acerto')}
+              >
+                <Icon name="dice" size={18} />
+                <span>Acerto</span>
+                <strong>
+                  {d.acerto.count}
+                  {hitDie}
+                </strong>
+              </button>
+              <button
+                type="button"
+                className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn"
+                disabled={busy || d.esquiva.blocked}
+                title={d.esquiva.blocked ? 'Uma condição impede a esquiva' : undefined}
+                onClick={() => void pool('esquiva')}
+              >
+                <Icon name="dice" size={18} />
+                <span>Esquiva</span>
+                <strong>{d.esquiva.blocked ? '—' : `${d.esquiva.count}${dodgeDie}`}</strong>
+              </button>
+              <button
+                type="button"
+                className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn"
+                disabled={busy}
+                onClick={() =>
+                  void roll({
+                    kind: 'iniciativa',
+                    label: 'Iniciativa',
+                    terms: [{ n: 1, sides: 12, sign: 1 }],
+                    modifier: d.iniciativa,
+                  })
+                }
+              >
+                <Icon name="dice" size={18} />
+                <span>Iniciativa</span>
+                <strong>{withModifier('1d12', d.iniciativa)}</strong>
+              </button>
+            </div>
+            {d.danoArma && (
+              <button
+                type="button"
+                className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn dice-wide"
+                disabled={busy}
+                onClick={() =>
+                  void roll({
+                    kind: 'dano',
+                    label: 'Dano da arma',
+                    terms: d.danoArma!.terms,
+                    modifier: d.danoArma!.modifier,
+                  })
+                }
+              >
+                <Icon name="dice" size={18} />
+                <span>Dano da arma</span>
+                <strong>{formatTerms(d.danoArma.terms, d.danoArma.modifier)}</strong>
+              </button>
+            )}
+            <div className="dice-options">
+              <Stepper
+                label="Categoria do dado"
+                value={category}
+                min={-4}
+                max={3}
+                onChange={setCategory}
+                format={signed}
+              />
+              <Stepper
+                label="Cargas (+1d6 cada)"
+                value={Math.min(combatLuck, luck)}
+                min={0}
+                max={luck}
+                onChange={setCombatLuck}
+              />
+              <Tip label="Ajuda: categoria e cargas">
+                Magias com HDC +X: ajuste a categoria antes de rolar. Depois de rolar, ainda dá para
+                gastar Cargas no histórico.
+              </Tip>
+            </div>
+          </section>
+          <section className="dice-section">
+            <h3 className="eyebrow dice-eyebrow">Acerto crítico</h3>
+            <div className="dice-options">
+              <Stepper
+                label="Margem de Crítico"
+                value={margin}
+                min={-2}
+                max={8}
+                onChange={setMargin}
+                format={signed}
+              />
+              <label className="dice-check">
+                <input
+                  type="checkbox"
+                  checked={freeCrit}
+                  onChange={(e) => setFreeCrit(e.target.checked)}
+                />
+                Sem gastar Carga
+              </label>
+            </div>
+            <button
+              type="button"
+              className="vg-btn vg-btn-secondary vg-btn-md dice-wide"
+              disabled={busy || (!freeCrit && luck < 1)}
+              onClick={() =>
+                void roll({
+                  kind: 'critico',
+                  label: 'Crítico',
+                  terms: [{ n: 1, sides: 10, sign: 1 }],
+                  luck: freeCrit ? 0 : 1,
+                  meta: { limite: limit },
+                })
+              }
+            >
+              <Icon name="dice" size={18} />
+              Rolar crítico (1d10, confirma com {limit} ou menos)
+            </button>
+            {!freeCrit && luck < 1 && (
+              <p className="hint">Sem Cargas de Sorte para tentar o crítico.</p>
+            )}
+          </section>
         </div>
-        {d.danoArma && (
-          <button
-            type="button"
-            className="vg-btn vg-btn-secondary vg-btn-md dice-quick-btn dice-wide"
-            disabled={busy}
-            onClick={() =>
-              void roll({
-                kind: 'dano',
-                label: 'Dano da arma',
-                terms: d.danoArma!.terms,
-                modifier: d.danoArma!.modifier,
-              })
-            }
-          >
-            <span>Dano da arma</span>
-            <strong>{formatTerms(d.danoArma.terms, d.danoArma.modifier)}</strong>
-          </button>
-        )}
-        <div className="dice-options">
-          <Stepper
-            label="Categoria do dado"
-            value={category}
-            min={-4}
-            max={3}
-            onChange={setCategory}
-            format={signed}
-          />
-          <Stepper
-            label="Cargas (+1d6 cada)"
-            value={Math.min(combatLuck, luck)}
-            min={0}
-            max={luck}
-            onChange={setCombatLuck}
-          />
-          <Tip label="Ajuda: categoria e cargas">
-            Magias com HDC +X: ajuste a categoria antes de rolar. Depois de rolar, ainda dá para
-            gastar Cargas no histórico.
-          </Tip>
+      ) : (
+        <div key="habilidades" className="dice-tab">
+          <section className="dice-section">
+            <h3 className="eyebrow dice-eyebrow">Teste de habilidade</h3>
+            <label className="label">
+              Habilidade
+              <select className="input" value={skill} onChange={(e) => setSkill(e.target.value)}>
+                <optgroup label="Sociais (Grau)">
+                  {SOCIAL_SKILLS.map((s) => (
+                    <option key={s.key} value={s.key}>
+                      {s.label} — Grau {TIER_LABELS[d.social[s.key].tier] ?? d.social[s.key].tier}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Combate">
+                  {COMBAT_ATTRS.map((a) => (
+                    <option key={a.key} value={a.key}>
+                      {a.label} — {d.attr[a.key].total}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+            </label>
+            <div className="dice-segment" role="radiogroup" aria-label="Arriscar">
+              {([0, 4, 6] as const).map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  role="radio"
+                  aria-checked={risk === r}
+                  onClick={() => setRisk(r)}
+                >
+                  {r === 0 ? 'Sem risco' : `Arriscar d${r}`}
+                </button>
+              ))}
+            </div>
+            <div className="dice-options">
+              <Stepper
+                label="Cargas (+1 cada)"
+                value={Math.min(testLuck, luck)}
+                min={0}
+                max={luck}
+                onChange={setTestLuck}
+              />
+              <label className="label dice-dif">
+                Dificuldade
+                <input
+                  className="input"
+                  inputMode="numeric"
+                  placeholder="—"
+                  value={difficulty}
+                  onChange={(e) => setDifficulty(e.target.value.replace(/[^\d-]/g, ''))}
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              className="vg-btn vg-btn-secondary vg-btn-md dice-wide"
+              disabled={busy}
+              onClick={() => void test()}
+            >
+              <Icon name="dice" size={18} />
+              Rolar {skillInfo.label} ({skillInfo.desc}
+              {risk ? ` + d${risk} − d${risk}` : ''}
+              {testLuck ? ` + ${Math.min(testLuck, luck)}` : ''})
+            </button>
+          </section>
         </div>
-      </section>
+      )}
 
       {custom}
 
@@ -351,115 +481,6 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
           compact
         />
       </div>
-
-      <details className="dice-more">
-        <summary>Crítico e teste de habilidade</summary>
-        <section className="dice-section">
-          <h3 className="eyebrow dice-eyebrow">Acerto crítico</h3>
-          <div className="dice-options">
-            <Stepper
-              label="Margem de Crítico"
-              value={margin}
-              min={-2}
-              max={8}
-              onChange={setMargin}
-              format={signed}
-            />
-            <label className="dice-check">
-              <input
-                type="checkbox"
-                checked={freeCrit}
-                onChange={(e) => setFreeCrit(e.target.checked)}
-              />
-              Sem gastar Carga
-            </label>
-          </div>
-          <button
-            type="button"
-            className="btn dice-wide"
-            disabled={busy || (!freeCrit && luck < 1)}
-            onClick={() =>
-              void roll({
-                kind: 'critico',
-                label: 'Crítico',
-                terms: [{ n: 1, sides: 10, sign: 1 }],
-                luck: freeCrit ? 0 : 1,
-                meta: { limite: limit },
-              })
-            }
-          >
-            Rolar crítico (1d10, confirma com {limit} ou menos)
-          </button>
-          {!freeCrit && luck < 1 && (
-            <p className="hint">Sem Cargas de Sorte para tentar o crítico.</p>
-          )}
-        </section>
-
-        <section className="dice-section">
-          <h3 className="eyebrow dice-eyebrow">Teste de habilidade</h3>
-          <label className="label">
-            Habilidade
-            <select className="input" value={skill} onChange={(e) => setSkill(e.target.value)}>
-              <optgroup label="Sociais (Grau)">
-                {SOCIAL_SKILLS.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    {s.label} — Grau {TIER_LABELS[d.social[s.key].tier] ?? d.social[s.key].tier}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Combate">
-                {COMBAT_ATTRS.map((a) => (
-                  <option key={a.key} value={a.key}>
-                    {a.label} — {d.attr[a.key].total}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-          </label>
-          <div className="dice-segment" role="radiogroup" aria-label="Arriscar">
-            {([0, 4, 6] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                role="radio"
-                aria-checked={risk === r}
-                onClick={() => setRisk(r)}
-              >
-                {r === 0 ? 'Sem risco' : `Arriscar d${r}`}
-              </button>
-            ))}
-          </div>
-          <div className="dice-options">
-            <Stepper
-              label="Cargas (+1 cada)"
-              value={Math.min(testLuck, luck)}
-              min={0}
-              max={luck}
-              onChange={setTestLuck}
-            />
-            <label className="label dice-dif">
-              Dificuldade
-              <input
-                className="input"
-                inputMode="numeric"
-                placeholder="—"
-                value={difficulty}
-                onChange={(e) => setDifficulty(e.target.value.replace(/[^\d-]/g, ''))}
-              />
-            </label>
-          </div>
-          <button
-            type="button"
-            className="btn dice-wide"
-            disabled={busy}
-            onClick={() => void test()}
-          >
-            Rolar {skillInfo.label} ({skillInfo.desc}
-            {risk ? ` + d${risk} − d${risk}` : ''}
-            {testLuck ? ` + ${Math.min(testLuck, luck)}` : ''})
-          </button>
-        </section>
-      </details>
     </div>
   );
 }

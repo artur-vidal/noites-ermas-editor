@@ -360,12 +360,8 @@ function SocialCard() {
                   </span>
                 )}
               </span>
-              <span role="cell" className="social-title">
-                <TextField
-                  path={['ficha', 'social', key, 'titulo']}
-                  srLabel={`${label} título`}
-                  auto={s.title}
-                />
+              <span role="cell" className="social-title" aria-label={`${label} título`}>
+                {s.title}
               </span>
             </div>
           );

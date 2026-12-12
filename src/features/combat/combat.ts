@@ -199,3 +199,12 @@ export function loseMarker(marcadores: [boolean, boolean, boolean]): [boolean, b
   if (i >= 0) out[i] = false;
   return out;
 }
+
+/**
+ * Damage after the target's Damage Reduction (RD), never below 0. Healing (negative) and
+ * damage that ignores resistance pass through unchanged.
+ */
+export function reduceDamage(amount: number, rd: number, ignoreRd = false): number {
+  if (amount <= 0 || ignoreRd) return amount;
+  return Math.max(0, amount - Math.max(0, rd));
+}

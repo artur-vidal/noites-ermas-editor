@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { derive } from '../sheet/derived';
 import { newBuff, newStatus, normalizeSheet } from '../sheet/schema';
 import {
+  reduceDamage,
   applyHp,
   endLuck,
   endOfTurnPatches,
@@ -119,5 +120,16 @@ describe('helpers', () => {
     expect(loseMarker([true, true, true])).toEqual([true, true, false]);
     expect(loseMarker([true, false, false])).toEqual([false, false, false]);
     expect(loseMarker([false, false, false])).toEqual([false, false, false]);
+  });
+});
+
+describe('reduceDamage', () => {
+  it('subtracts RD from damage, never below zero', () => {
+    expect(reduceDamage(10, 3)).toBe(7);
+    expect(reduceDamage(2, 5)).toBe(0);
+  });
+  it('lets healing and resistance-ignoring damage through', () => {
+    expect(reduceDamage(-4, 3)).toBe(-4);
+    expect(reduceDamage(10, 3, true)).toBe(10);
   });
 });

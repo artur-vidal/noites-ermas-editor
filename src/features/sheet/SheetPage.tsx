@@ -101,6 +101,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
   const ident = sheet.ficha.identidade;
   const lists = useGameLists();
   const gmOnly = useGmOnlyLock();
+  const ownerName = useOwnerName();
 
   const unavailable = useUnavailable();
   // Quick rolls in the dice panel use this sheet while it is open.
@@ -162,7 +163,11 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
             options={lists.classes.map((c) => c.name)}
           />
           <ComboField path={['ficha', 'identidade', 'arcana']} label="Arcano" options={ARCANAS} />
-          <TextField path={['ficha', 'identidade', 'jogador']} label="Jogador" />
+          <TextField
+            path={['ficha', 'identidade', 'jogador']}
+            label="Jogador"
+            auto={ownerName || undefined}
+          />
           <NumberField
             path={['ficha', 'identidade', 'nivel']}
             label="Nível"
@@ -204,6 +209,32 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
       </footer>
     </>
   );
+}
+
+/** The sheet owner's account name: the default for the "Jogador" field. */
+function useOwnerName(): string {
+  const { profile } = useAuth();
+  const ownerId = useSheetSelect((s) => s.row?.owner_id ?? null);
+  const [fetched, setFetched] = useState<{ id: string; name: string } | null>(null);
+  const own = profile && ownerId === profile.id;
+  useEffect(() => {
+    if (!ownerId || own || !supabase) return;
+    let alive = true;
+    void supabase
+      .from('profiles')
+      .select('display_name, username')
+      .eq('id', ownerId)
+      .maybeSingle()
+      .then(({ data }) => {
+        const p = data as { display_name: string; username: string } | null;
+        if (alive && p) setFetched({ id: ownerId, name: p.display_name || p.username });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [ownerId, own]);
+  if (own) return profile.display_name || profile.username;
+  return fetched && fetched.id === ownerId ? fetched.name : '';
 }
 
 /** Load error message when the sheet couldn't be opened at all, else null. */

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { outcomeOf, rollTitle, type RollKind, type RollRow } from '../../rules/dice';
+import { Icon } from '../../ui';
 import { useDice } from './diceContext';
 import { DieFace } from './DieFace';
 
@@ -115,7 +116,7 @@ export function RollCard({ row }: { row: RollRow }) {
         {canLuck && (
           <button
             type="button"
-            className="btn-ghost btn-xs"
+            className="vg-btn vg-btn-secondary vg-btn-sm"
             disabled={busy}
             onClick={() => void luck()}
             title={
@@ -124,7 +125,7 @@ export function RollCard({ row }: { row: RollRow }) {
                 : 'Gastar 1 Carga de Sorte: +1'
             }
           >
-            + Carga de Sorte
+            <Icon name="dice" size={16} />+ Carga de Sorte
           </button>
         )}
         {error && <span className="form-error">{error}</span>}

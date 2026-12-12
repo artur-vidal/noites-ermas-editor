@@ -404,13 +404,17 @@ function ListTable({
                 <td className="list-detail">{it.detail}</td>
                 <td className="table-actions">
                   {row && (
-                    <button type="button" className="btn-ghost" onClick={() => onEdit(row)}>
+                    <button
+                      type="button"
+                      className="vg-btn vg-btn-secondary vg-btn-sm"
+                      onClick={() => onEdit(row)}
+                    >
                       Editar
                     </button>
                   )}
                   <button
                     type="button"
-                    className="btn-ghost"
+                    className="vg-btn vg-btn-secondary vg-btn-sm"
                     onClick={() =>
                       run(() => setHidden(kind, it.key, it.source === 'mesa', !it.hidden))
                     }
@@ -420,7 +424,7 @@ function ListTable({
                   {row && (
                     <button
                       type="button"
-                      className="btn-ghost danger"
+                      className="vg-btn vg-btn-ghost is-danger vg-btn-sm"
                       aria-label={`Apagar ${it.name}`}
                       onClick={async () => {
                         if (
@@ -716,11 +720,11 @@ function ItemForm({
       )}
 
       <div className="row-actions">
-        <button type="submit" className="btn">
+        <button type="submit" className="vg-btn vg-btn-primary vg-btn-md">
           {editing ? 'Salvar' : 'Adicionar'}
         </button>
         {editing && (
-          <button type="button" className="btn-ghost" onClick={onDone}>
+          <button type="button" className="vg-btn vg-btn-secondary vg-btn-sm" onClick={onDone}>
             Cancelar
           </button>
         )}

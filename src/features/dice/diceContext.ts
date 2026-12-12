@@ -19,6 +19,8 @@ export interface RollRequest {
   meta?: RollMeta;
   /** Use the open sheet's character (default: yes when there is one). */
   withCharacter?: boolean;
+  /** Roll for this character instead of the open sheet's (e.g. initiative from the banner). */
+  characterId?: string;
 }
 
 export interface DiceState {

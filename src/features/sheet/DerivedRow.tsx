@@ -1,4 +1,5 @@
 import { sidesOf } from '../../rules/dice';
+import { Icon } from '../../ui';
 import { useDice } from '../dice/diceContext';
 import { formatPool, withModifier, type Derived } from './derived';
 
@@ -34,6 +35,7 @@ export function DerivedRow({ d }: { d: Derived }) {
             aria-label={`Rolar ${label.toLowerCase()}: ${formatPool(p)}`}
             onClick={() => rollPool(key)}
           >
+            <Icon name="dice" size={16} className="roll-btn-icon" />
             <span>{label}</span> <b>{formatPool(p)}</b>
           </button>
         );
@@ -53,6 +55,7 @@ export function DerivedRow({ d }: { d: Derived }) {
           });
         }}
       >
+        <Icon name="dice" size={16} className="roll-btn-icon" />
         <span>Iniciativa</span> <b>{withModifier('1d12', d.iniciativa)}</b>
       </button>
     </div>

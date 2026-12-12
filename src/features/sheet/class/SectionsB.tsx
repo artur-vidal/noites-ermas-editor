@@ -1,4 +1,4 @@
-import { Button } from '../../../ui';
+import { Button, Icon } from '../../../ui';
 import {
   BERSERK_BONUSES,
   NAVI_SPELLS,
@@ -178,7 +178,7 @@ export function BanqueteSection() {
           );
         })}
       </div>
-      <button type="button" className="btn-ghost add-btn" onClick={add}>
+      <button type="button" className="vg-btn vg-btn-secondary vg-btn-sm add-btn" onClick={add}>
         + Adicionar Sombra devorada
       </button>
       <CheckboxField path={['ficha', 'classe', 'inibidorHoje']} label="Tomei o Inibidor hoje" />
@@ -286,9 +286,10 @@ export function NaviSection() {
           <p className="hint">Role 1d100 e aplique o resultado. Depois, a magia fica Reprimida.</p>
           <button
             type="button"
-            className="btn"
+            className="vg-btn vg-btn-secondary vg-btn-md"
             onClick={() => set(['ficha', 'classe', 'oraculo'], Math.floor(Math.random() * 100))}
           >
+            <Icon name="dice" size={18} />
             Rolar Oráculo
           </button>
           {result && (

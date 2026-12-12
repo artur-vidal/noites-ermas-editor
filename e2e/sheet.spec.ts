@@ -316,7 +316,7 @@ test('work income comes from the job skill Grau', async ({ browser }) => {
   await ana.getByRole('link', { name: 'Minha ficha' }).click();
   await saved(ana);
   await ana.getByLabel('Charme pontos').fill('30');
-  await expect(ana.getByLabel('Charme título')).toHaveAttribute('placeholder', 'Suave');
+  await expect(ana.getByLabel('Charme título')).toHaveText('Suave');
 
   await ana.getByRole('tab', { name: 'Informações' }).click();
   await ana.getByLabel('Ocupação / Trabalho').fill('Café');
