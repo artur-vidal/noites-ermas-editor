@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/auth/context';
 import { ARCANAS } from '../sheet/schema';
-import { RANK_MAX, useConfidants } from './confidants';
+import { RANK_MAX, rankOf, useConfidants } from './confidants';
 
 /** The small glowing ruler of a bond (0–99); brighter past half. */
 export function BondRuler({ rank }: { rank: number }) {
@@ -16,18 +16,27 @@ export function BondRuler({ rank }: { rank: number }) {
   );
 }
 
-/** One character's confidants, read-only (on the sheet). Only the GM edits, on the GM page. */
+/**
+ * The party's confidants with this character's bond, read-only (on the sheet). Only the GM
+ * edits, on the GM page.
+ */
 export function ConfidantsCard({ characterId }: { characterId: string }) {
   const isGm = useAuth().profile?.role === 'gm';
-  const { confidants, error } = useConfidants();
-  const rows = confidants?.filter((c) => c.character_id === characterId) ?? null;
+  const { confidants, bonds, error } = useConfidants();
+  const rows =
+    confidants && bonds
+      ? confidants.map((c) => ({ ...c, rank: rankOf(bonds, characterId, c.arcana) }))
+      : null;
 
   return (
     <section className="card">
       <div>
         <h2 className="card-title card-title-tip">
           Confidentes
-          <Tip label="Ajuda: sobre os vínculos">Um confidente por arcano. Só o mestre altera.</Tip>
+          <Tip label="Ajuda: sobre os vínculos">
+            Os confidentes são do grupo todo, um por arcano; o vínculo é deste personagem. Só o
+            mestre altera.
+          </Tip>
         </h2>
         {isGm && (
           <p className="hint">

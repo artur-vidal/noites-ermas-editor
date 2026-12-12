@@ -99,6 +99,7 @@ export async function resetPlayerSheet() {
   await fetch(`${url}/rest/v1/list_items?kind=neq.__none__`, { method: 'DELETE', headers });
   // Compendium entries made by the table in earlier tests.
   await fetch(`${url}/rest/v1/compendium?id=like.*:mesa:*`, { method: 'DELETE', headers });
-  // No confidants for anyone.
-  await fetch(`${url}/rest/v1/character_confidants?id=not.is.null`, { method: 'DELETE', headers });
+  // No confidants (their bonds go with them) and no social activity log.
+  await fetch(`${url}/rest/v1/confidants?id=not.is.null`, { method: 'DELETE', headers });
+  await fetch(`${url}/rest/v1/social_activities?id=not.is.null`, { method: 'DELETE', headers });
 }

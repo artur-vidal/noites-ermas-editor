@@ -46,6 +46,9 @@ export interface CalendarMark {
   descricao: string;
   cor: MarkColor;
   oculta: boolean;
+  /** Who made it (null: older marks, all the GM's). Players change only their own. */
+  autor: string | null;
+  autor_nome: string;
 }
 
 export const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];

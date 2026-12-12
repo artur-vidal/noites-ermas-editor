@@ -201,6 +201,11 @@ function Stepper({
   );
 }
 
+const ROLL_TABS = [
+  { id: 'combate', label: 'Combate' },
+  { id: 'habilidades', label: 'Habilidades' },
+];
+
 const signed = (v: number) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0');
 
 function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) {
@@ -261,10 +266,7 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
       <div className="dice-char-head">
         <h3 className="eyebrow dice-eyebrow">Rolagens de {c.name}</h3>
         <SubTabs
-          items={[
-            { id: 'combate', label: 'Combate' },
-            { id: 'habilidades', label: 'Habilidades' },
-          ]}
+          items={ROLL_TABS}
           value={tab}
           onChange={(t) => setTab(t as 'combate' | 'habilidades')}
           label="Tipo de rolagem"

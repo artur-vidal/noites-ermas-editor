@@ -243,6 +243,8 @@ function useMonthNotes(isGm: boolean, y: number, m: number) {
 
 function DayPanel({ day, marks, isGm }: { day: string; marks: CalendarMark[]; isGm: boolean }) {
   const confirm = useConfirm();
+  const me = useAuth().profile?.id ?? null;
+  const canEdit = (m: CalendarMark) => isGm || (me !== null && m.autor === me);
   const { state, patchState, patchMarks } = useCalendar();
   const isToday = state?.hoje === day;
 
@@ -295,17 +297,20 @@ function DayPanel({ day, marks, isGm }: { day: string; marks: CalendarMark[]; is
               <div className="cal-mark-head">
                 <strong>{m.titulo}</strong>
                 {m.oculta && <span className="hint"> · oculta dos jogadores</span>}
+                {m.autor_nome && <span className="hint"> · por {m.autor_nome}</span>}
               </div>
               {m.descricao && <p className="cal-mark-desc">{m.descricao}</p>}
-              {isGm && (
+              {canEdit(m) && (
                 <div className="row-wrap">
-                  <button
-                    type="button"
-                    className="vg-btn vg-btn-secondary vg-btn-sm"
-                    onClick={() => void toggleHidden(m)}
-                  >
-                    {m.oculta ? 'Mostrar aos jogadores' : 'Ocultar dos jogadores'}
-                  </button>
+                  {isGm && (
+                    <button
+                      type="button"
+                      className="vg-btn vg-btn-secondary vg-btn-sm"
+                      onClick={() => void toggleHidden(m)}
+                    >
+                      {m.oculta ? 'Mostrar aos jogadores' : 'Ocultar dos jogadores'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="vg-btn vg-btn-ghost is-danger vg-btn-sm"
@@ -321,12 +326,13 @@ function DayPanel({ day, marks, isGm }: { day: string; marks: CalendarMark[]; is
         </ul>
       )}
 
-      {isGm && <MarkForm day={day} />}
+      <MarkForm day={day} isGm={isGm} />
     </Card>
   );
 }
 
-function MarkForm({ day }: { day: string }) {
+/** Everyone marks days; the GM can also hide a mark from the players. */
+function MarkForm({ day, isGm }: { day: string; isGm: boolean }) {
   const { patchMarks } = useCalendar();
   const [titulo, setTitulo] = useState('');
   const [descricao, setDescricao] = useState('');
@@ -337,7 +343,13 @@ function MarkForm({ day }: { day: string }) {
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!supabase || !titulo.trim()) return;
-    const mark = { dia: day, titulo: titulo.trim(), descricao: descricao.trim(), cor, oculta };
+    const mark = {
+      dia: day,
+      titulo: titulo.trim(),
+      descricao: descricao.trim(),
+      cor,
+      oculta: isGm && oculta,
+    };
     // Clear right away so the next mark can be typed while this one saves.
     setTitulo('');
     setDescricao('');
@@ -346,7 +358,7 @@ function MarkForm({ day }: { day: string }) {
     const { data, error: err } = await supabase
       .from('calendar_marks')
       .insert(mark)
-      .select('id, dia, titulo, descricao, cor, oculta')
+      .select('id, dia, titulo, descricao, cor, oculta, autor, autor_nome')
       .single();
     if (err || !data) {
       setError(err?.message ?? 'Erro ao salvar');
@@ -392,10 +404,14 @@ function MarkForm({ day }: { day: string }) {
           />
         ))}
       </div>
-      <label className="dice-check">
-        <input type="checkbox" checked={oculta} onChange={(e) => setOculta(e.target.checked)} />
-        Oculta dos jogadores
-      </label>
+      {isGm ? (
+        <label className="dice-check">
+          <input type="checkbox" checked={oculta} onChange={(e) => setOculta(e.target.checked)} />
+          Oculta dos jogadores
+        </label>
+      ) : (
+        <p className="hint">Todos na mesa veem as marcações.</p>
+      )}
       {error && <p className="form-error">{error}</p>}
       <button type="submit" className="vg-btn vg-btn-primary vg-btn-md" disabled={!titulo.trim()}>
         Marcar

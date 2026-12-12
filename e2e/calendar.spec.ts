@@ -78,7 +78,16 @@ test('GM marks days, sets today and writes notes; players see only what is their
   await expect(day15).not.toContainText('Emboscada');
   await day15.click();
   await expect(ana.getByRole('region', { name: 'Anotações do mestre' })).toHaveCount(0);
-  await expect(ana.getByRole('form', { name: 'Nova marcação' })).toHaveCount(0);
+
+  // The player marks the day too (always public); the GM sees it live, with its author, and
+  // the player can't remove the GM's mark.
+  const anaForm = ana.getByRole('form', { name: 'Nova marcação' });
+  await expect(anaForm.getByLabel('Oculta dos jogadores')).toHaveCount(0);
+  await anaForm.getByLabel('Título').fill('Treino de vôlei');
+  await anaForm.getByRole('button', { name: 'Marcar' }).click();
+  await expect(gm.getByRole('button', { name: /15 de abril/ })).toContainText('Treino de vôlei');
+  await expect(ana.getByRole('button', { name: 'Apagar Prova de meio de ano' })).toHaveCount(0);
+  await expect(ana.getByRole('button', { name: 'Apagar Treino de vôlei' })).toBeVisible();
 
   // The note is still there for the GM after a reload.
   await gm.reload();

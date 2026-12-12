@@ -10,9 +10,8 @@ update public.profiles set role = 'gm' where username = 'mestre';
 delete from public.npcs; -- leftovers from e2e runs
 insert into public.characters (id, owner_id, name) values
   ('00000000-0000-0000-0000-00000000aaaa', '00000000-0000-0000-0000-0000000000b1', 'Personagem da Ana');
-insert into public.character_confidants (character_id, arcana, nome) values
-  ('00000000-0000-0000-0000-00000000aaaa', 6, ''),
-  ('00000000-0000-0000-0000-00000000aaaa', 7, 'Outro nome');
+delete from public.confidants;
+insert into public.confidants (arcana, nome) values (6, ''), (7, 'Outro nome');
 
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
@@ -23,9 +22,8 @@ select lives_ok($$
   insert into public.npc_secrets (npc_id, notas) values
     ('00000000-0000-0000-0000-00000000c001', 'É a irmã do vilão.');
 $$, 'the GM adds a revealed Confidant and a hidden NPC');
-select is((select nome from public.character_confidants where arcana = 6
-  and character_id = '00000000-0000-0000-0000-00000000aaaa'), 'Hana',
-  'the Confidant names the empty rows of its Arcana');
+select is((select nome from public.confidants where arcana = 6), 'Hana',
+  'the Confidant names its Arcana''s confidant when empty');
 select throws_ok($$insert into public.npcs (nome, arcana, confidente) values ('Outra', 6, true)$$,
   '23505', null, 'one Confidant per Arcana');
 select throws_ok($$insert into public.npcs (nome, confidente) values ('Sem arcana', true)$$,

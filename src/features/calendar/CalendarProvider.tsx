@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase';
 import type { CalendarMark, CalendarState } from './calendar';
 import { CalendarContext } from './calendarContext';
 
-const MARK_COLUMNS = 'id, dia, titulo, descricao, cor, oculta';
+const MARK_COLUMNS = 'id, dia, titulo, descricao, cor, oculta, autor, autor_nome';
 
 /** Today in the game and the marked days, live for everyone (hidden marks: GM only, by RLS). */
 export function CalendarProvider({ children }: { children: ReactNode }) {

@@ -2210,3 +2210,46 @@ a.attr-bonus:hover {
   flex: none;
   color: var(--pencil);
 }
+
+/* GM's social activity log (Informações → Atividades). */
+.social-log-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+.social-log-what {
+  flex: 3 1 220px;
+}
+.social-log-pts {
+  flex: 0 0 80px;
+}
+.social-log-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 14px 0 0;
+  color: var(--pencil);
+}
+.social-log-totals b {
+  color: var(--glow-ink);
+  font-family: var(--font-mono);
+}
+.social-log-list {
+  margin-top: 10px;
+}
+.social-log-item {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--rule);
+}
+.social-log-day {
+  color: var(--pencil);
+}
+.social-log-gain b {
+  font-family: var(--font-mono);
+  color: var(--glow-ink);
+}

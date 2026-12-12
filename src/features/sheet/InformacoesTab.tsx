@@ -1,6 +1,6 @@
 import { CompendiumPicker } from '../compendium/CompendiumPicker';
 import { toItem, toWeapon } from '../compendium/compendium';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { ConfidantsCard } from '../campaign/ConfidantsCard';
 import { useDerived, useSheetActions, useSheet, useGmOnlyLock } from './context';
@@ -8,6 +8,8 @@ import { FEAT_LEVELS } from '../../rules/tables';
 import { NumberField, SelectField, TextArea, TextField } from './fields';
 import { BIO_SECTIONS, SOCIAL_SKILLS, emptyItem, WEEKDAYS } from './schema';
 import { Button, Card, SubTabs, useConfirm } from '../../ui';
+import { useAuth } from '../../app/auth/context';
+import { SocialActivities } from './SocialActivities';
 
 const SUBTABS = [
   { key: 'progresso', label: 'Progresso' },
@@ -15,14 +17,24 @@ const SUBTABS = [
   { key: 'vinculos', label: 'Vínculos' },
   { key: 'biografia', label: 'Biografia' },
 ] as const;
-type SubTab = (typeof SUBTABS)[number]['key'];
+type SubTab = (typeof SUBTABS)[number]['key'] | 'atividades';
 
 export function InformacoesTab() {
   const [tab, setTab] = useState<SubTab>('progresso');
+  const isGm = useAuth().profile?.role === 'gm';
+  const { id } = useParams();
+  // The GM also gets the social activity log (players never see it).
+  const items = useMemo(
+    () => [
+      ...SUBTABS.map((t) => ({ id: t.key, label: t.label })),
+      ...(isGm ? [{ id: 'atividades', label: 'Atividades' }] : []),
+    ],
+    [isGm],
+  );
   return (
     <Card>
       <SubTabs
-        items={SUBTABS.map((t) => ({ id: t.key, label: t.label }))}
+        items={items}
         value={tab}
         onChange={(t) => setTab(t as SubTab)}
         label="Seções de informações"
@@ -32,6 +44,7 @@ export function InformacoesTab() {
         {tab === 'inventario' && <Inventario />}
         {tab === 'vinculos' && <Vinculos />}
         {tab === 'biografia' && <Biografia />}
+        {tab === 'atividades' && isGm && id && <SocialActivities characterId={id} />}
       </div>
     </Card>
   );

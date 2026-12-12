@@ -181,7 +181,7 @@ test('social buffs raise the Grau, not the points', async ({ browser }) => {
   await expect(ana.getByLabel('Charme pontos')).toHaveValue('5');
 });
 
-test('confidants are per character: the GM edits on the GM page, the player sees hers live', async ({
+test('confidants are shared, bonds per character: the GM edits, the player sees hers live', async ({
   browser,
 }) => {
   const ana = await login(browser, E2E_USERS.player);
@@ -210,13 +210,41 @@ test('confidants are per character: the GM edits on the GM page, the player sees
   // Moving it to another Arcana, then removing it.
   await gm.getByLabel('Arcano de Igor').selectOption({ label: 'I · O Mago' });
   await expect(ana.getByLabel('Confidente de O Mago')).toHaveText('Igor');
-  await gm.getByRole('button', { name: 'Remover vínculo de O Mago' }).click();
+  await gm.getByRole('button', { name: 'Tirar O Mago da lista' }).click();
   await gm.getByRole('alertdialog').getByRole('button', { name: 'Remover' }).click();
   await expect(ana.getByText('Nenhum confidente ainda.')).toBeVisible();
 
   // Relationships stay per character and editable by the player.
   await ana.getByLabel('Fama').fill('Conhecida na escola');
   await saved(ana);
+});
+
+test('the GM logs social activities and the points land on the sheet', async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  const gm = await login(browser, E2E_USERS.gm);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await gm.getByRole('link', { name: 'Ficha da Ana' }).click();
+  await gm.getByRole('tab', { name: 'Informações' }).click();
+  await gm.getByRole('tab', { name: 'Atividades' }).click();
+
+  const form = gm.getByRole('form', { name: 'Nova atividade' });
+  await form.getByLabel('Atividade').fill('Estudou na biblioteca');
+  await form.getByLabel('Habilidade').selectOption('conhecimento');
+  await form.getByLabel('Pontos').fill('2');
+  await form.getByRole('button', { name: 'Registrar' }).click();
+  await expect(gm.getByLabel('Total por habilidade')).toContainText('Conhecimento +2');
+  await expect(ana.getByLabel('Conhecimento pontos')).toHaveValue('2');
+
+  // Players never see the log.
+  await ana.getByRole('tab', { name: 'Informações' }).click();
+  await expect(ana.getByRole('tab', { name: 'Atividades' })).toHaveCount(0);
+
+  // Removing the activity takes the points back.
+  await gm.getByRole('button', { name: 'Apagar atividade Estudou na biblioteca' }).click();
+  await gm.getByRole('alertdialog').getByRole('button', { name: 'Apagar' }).click();
+  await ana.getByRole('tab', { name: 'Ficha', exact: true }).click();
+  await expect(ana.getByLabel('Conhecimento pontos')).toHaveValue('0');
 });
 
 test('level goes up automatically from EXP and shows the gains', async ({ browser }) => {
