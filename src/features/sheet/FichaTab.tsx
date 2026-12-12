@@ -1,15 +1,22 @@
 import { Link, useParams } from 'react-router';
-import { Card, Icon, Meter, Note, Stamp, StampList, Tip } from '../../ui';
+import { useState, type FormEvent } from 'react';
+import { Button, Card, Icon, Meter, Note, Stamp, StampList, Tip } from '../../ui';
 import { useAnimatedNumber } from '../../ui/motion';
 import { useGameLists } from '../campaign/gameListsContext';
 import { markersLeft } from '../combat/combat';
-import { useDerived, useField, useSheet } from './context';
+import { useDerived, useField, useSheet, useSheetActions } from './context';
 import { DerivedRow } from './DerivedRow';
 import { explain, TIER_LABELS, type Derived } from './derived';
 import { EquipmentTools } from './EquipmentTools';
 import { CheckboxField, NumberField, TextField } from './fields';
 import { LevelUpNotice, RuleWarnings } from './LevelNotices';
-import { buffTargetLabel, COMBAT_ATTRS, SOCIAL_SKILLS, type CombatAttr } from './schema';
+import {
+  buffTargetLabel,
+  COMBAT_ATTRS,
+  newIncrease,
+  SOCIAL_SKILLS,
+  type CombatAttr,
+} from './schema';
 import { SocialIcon } from './SocialIcon';
 import { useRemoteFlash } from './useRemoteFlash';
 
@@ -38,7 +45,10 @@ export function FichaTab() {
       </Card>
 
       <div className="ficha-pair">
-        <ActiveEffects />
+        <div className="ficha-col">
+          <ActiveEffects />
+          <FixedIncreasesCard />
+        </div>
         <SocialCard />
       </div>
     </>
@@ -307,18 +317,16 @@ function SocialCard() {
           <span role="columnheader" aria-label="Ícone" />
           <span role="columnheader">Habilidade</span>
           <span role="columnheader" className="vg-field-label social-pts-head">
-            base
-          </span>
-          <span role="columnheader" className="vg-field-label social-pts-head">
-            adic.
-            <Tip label="Ajuda: pontos adicionais">
-              Pontos ganhos em jogo (atividades, conversões). Não contam na distribuição por nível.
+            pontos
+            <Tip label="Ajuda: pontos sociais">
+              Total à esquerda. À direita, em cima, os pontos de base (distribuídos por nível); em
+              baixo, o bônus: atividades, aumentos fixos, Persona e equipamento.
             </Tip>
           </span>
           <span role="columnheader" className="social-grau-head">
             <span className="vg-field-label">grau</span>
             <Tip label="Ajuda: como o grau é calculado">
-              Vem dos pontos (com a Persona ativa); buffs sociais somam Grau.
+              Vem do total de pontos; buffs sociais somam Grau.
             </Tip>
           </span>
           <span role="columnheader" className="vg-field-label">
@@ -336,24 +344,23 @@ function SocialCard() {
                 {label}
               </span>
               <span role="cell" className="social-pts">
-                <NumberField
-                  path={['ficha', 'social', key, 'pontos']}
-                  srLabel={`${label} pontos`}
-                  inputClassName="input-sm"
-                />
-              </span>
-              <span role="cell" className="social-pts">
-                <NumberField
-                  path={['ficha', 'social', key, 'adicionais']}
-                  srLabel={`${label} adicionais`}
-                  inputClassName="input-sm"
-                />
-                {s.persona !== 0 && (
-                  <span className="mini-bonus" title="Pontos da Persona ativa">
-                    {s.persona > 0 ? '+' : ''}
-                    {s.persona}
+                <span className="social-total" aria-label={`${label} total`}>
+                  {s.total}
+                </span>
+                <span className="social-pts-stack">
+                  <NumberField
+                    path={['ficha', 'social', key, 'pontos']}
+                    srLabel={`${label} pontos`}
+                    inputClassName="input-xs"
+                  />
+                  <span
+                    className="social-bonus"
+                    aria-label={`${label} bônus`}
+                    title="Atividades, aumentos fixos, Persona e equipamento"
+                  >
+                    {s.bonus > 0 ? `+${s.bonus}` : s.bonus}
                   </span>
-                )}
+                </span>
               </span>
               <span
                 role="cell"
@@ -380,6 +387,117 @@ function SocialCard() {
           );
         })}
       </div>
+    </Card>
+  );
+}
+
+const INCREASE_TARGETS: { group: string; items: { key: string; label: string }[] }[] = [
+  { group: 'Combate', items: COMBAT_ATTRS.map((a) => ({ key: a.key, label: a.label })) },
+  { group: 'Social (pontos)', items: SOCIAL_SKILLS.map((s) => ({ key: s.key, label: s.label })) },
+];
+const increaseLabel = (key: string) =>
+  INCREASE_TARGETS.flatMap((g) => g.items).find((t) => t.key === key)?.label ?? key;
+
+/**
+ * Plain, permanent increases (an item, training, a blessing): origin, attribute and value.
+ * They add to the attribute's bonus like buffs, but never show up as active effects.
+ */
+function FixedIncreasesCard() {
+  const sheet = useSheet();
+  const { set } = useSheetActions();
+  const list = sheet.ficha.aumentos ?? [];
+  const [alvo, setAlvo] = useState<string>('FOR');
+  const [valor, setValor] = useState('1');
+  const [origem, setOrigem] = useState('');
+
+  function add(e: FormEvent) {
+    e.preventDefault();
+    const v = Number(valor.replace(',', '.'));
+    if (!Number.isFinite(v) || v === 0) return;
+    set(['ficha', 'aumentos'], [...list, newIncrease(alvo, v, origem.trim())]);
+    setOrigem('');
+    setValor('1');
+  }
+
+  return (
+    <Card
+      title="Aumentos fixos"
+      actions={
+        <Tip label="Ajuda: aumentos fixos">
+          Aumentos simples e permanentes. Somam no bônus do atributo (como os buffs), mas não
+          aparecem como efeitos ativos.
+        </Tip>
+      }
+    >
+      <form className="fixed-add" onSubmit={add} aria-label="Novo aumento fixo">
+        <label className="vg-field fixed-add-origin">
+          <span className="vg-field-label">Origem</span>
+          <input
+            className="vg-input"
+            placeholder="ex.: Treino com o mestre"
+            value={origem}
+            maxLength={80}
+            onChange={(e) => setOrigem(e.target.value)}
+          />
+        </label>
+        <label className="vg-field">
+          <span className="vg-field-label">Alvo</span>
+          <span className="vg-select">
+            <select className="vg-input" value={alvo} onChange={(e) => setAlvo(e.target.value)}>
+              {INCREASE_TARGETS.map((g) => (
+                <optgroup key={g.group} label={g.group}>
+                  {g.items.map((t) => (
+                    <option key={t.key} value={t.key}>
+                      {t.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+            <Icon name="chevron-right" size={16} className="vg-select-caret" />
+          </span>
+        </label>
+        <label className="vg-field fixed-add-num">
+          <span className="vg-field-label">Valor</span>
+          <input
+            className="vg-input vg-input-num"
+            inputMode="numeric"
+            value={valor}
+            onChange={(e) => setValor(e.target.value.replace(/[^\d,.-]/g, ''))}
+          />
+        </label>
+        <Button type="submit" variant="secondary" size="sm" icon="plus">
+          Adicionar
+        </Button>
+      </form>
+      {list.length === 0 ? (
+        <Note tone="pencil">nenhum aumento</Note>
+      ) : (
+        <ul className="plain-list fixed-list" aria-label="Aumentos fixos">
+          {list.map((a, i) => (
+            <li key={a.id} className="fixed-row">
+              <span className="fixed-origin">{a.origem || 'Aumento fixo'}</span>
+              <span className="fixed-target">{increaseLabel(a.alvo)}</span>
+              <span className={`fixed-value ${(a.valor ?? 0) < 0 ? 'is-neg' : ''}`}>
+                {(a.valor ?? 0) > 0 ? '+' : ''}
+                {a.valor}
+              </span>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon="trash"
+                aria-label={`Tirar aumento ${a.origem || increaseLabel(a.alvo)}`}
+                onClick={() =>
+                  set(
+                    ['ficha', 'aumentos'],
+                    list.filter((_, j) => j !== i),
+                  )
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
     </Card>
   );
 }

@@ -273,6 +273,17 @@ export interface Buff {
   duracao: Num;
 }
 
+/**
+ * A permanent, plain increase of a combat attribute or of a social skill's points (an item,
+ * training, a blessing). Adds to the attribute's bonus like a buff; never shown as an effect.
+ */
+export interface FixedIncrease {
+  id: string;
+  origem: string;
+  alvo: string; // a CombatAttr or SocialSkill key
+  valor: Num;
+}
+
 /** Generic named entry used by class sections (spell cards, shards, essences…). */
 export interface ClassEntry {
   id: string;
@@ -352,6 +363,7 @@ export interface Sheet {
     };
     combate: Record<CombatAttr, { base: Num }>;
     buffs: Buff[];
+    aumentos: FixedIncrease[];
     status: StatusEntry[];
     equipamento: {
       arma: Weapon;
@@ -460,6 +472,10 @@ export function newBuff(alvo: string, valor: Num, nome = ''): Buff {
   return { id: crypto.randomUUID(), nome, alvo, valor, ativo: true, duracao: null };
 }
 
+export function newIncrease(alvo: string, valor: Num, origem = ''): FixedIncrease {
+  return { id: crypto.randomUUID(), origem, alvo, valor };
+}
+
 export function emptyClassEntry(nome = '', valor: Num = null): ClassEntry {
   return { id: crypto.randomUUID(), nome, nota: '', valor, usada: false };
 }
@@ -510,6 +526,7 @@ export function emptySheet(): Sheet {
       },
       combate: record(combatKeys, () => ({ base: null })),
       buffs: [],
+      aumentos: [],
       status: [],
       equipamento: {
         arma: weapon(),

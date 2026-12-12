@@ -82,6 +82,7 @@ export interface Derived {
       points: number;
       base: number;
       extra: number;
+      bonus: number;
       persona: number;
       total: number;
       baseTier: number;
@@ -158,6 +159,13 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
     buffTotals[b.alvo] = (buffTotals[b.alvo] ?? 0) + b.valor;
   }
   const buff = (key: string) => buffTotals[key] ?? 0;
+  // Fixed increases: plain, permanent additions, counted with the buffs.
+  const increases: Record<string, Part[]> = {};
+  for (const a of f.aumentos ?? []) {
+    if (typeof a.valor !== 'number' || !a.valor) continue;
+    (increases[a.alvo] ??= []).push({ source: a.origem.trim() || 'Aumento fixo', value: a.valor });
+  }
+  const increase = (key: string) => (increases[key] ?? []).reduce((s, x) => s + x.value, 0);
 
   // ----- statuses -----
   const defs = new Map(statusDefs.map((d) => [d.key, d]));
@@ -243,22 +251,23 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   const attr = Object.fromEntries(
     COMBAT_ATTRS.map(({ key }) => {
       const base = n(f.combate[key].base);
-      const buffs = buff(key);
+      const buffs = buff(key) + increase(key);
       const p = n(persona?.bonusCombate[key]);
       const parts: Part[] = [];
-      if (buffs) parts.push({ source: 'Buffs', value: buffs });
+      if (buff(key)) parts.push({ source: 'Buffs', value: buff(key) });
+      parts.push(...(increases[key] ?? []));
       if (p) parts.push({ source: 'Persona', value: p });
+      const otherParts: Part[] = [];
       for (const s of statuses) {
         const v = s.def.efeitos.attr?.[key];
-        if (v) parts.push({ source: s.def.nome, value: v });
+        if (v) otherParts.push({ source: s.def.nome, value: v });
       }
-      for (const part of classAttr[key] ?? []) parts.push(part);
+      for (const part of classAttr[key] ?? []) otherParts.push(part);
       if (energyPenalty && (key === 'VIT' || key === 'AGI')) {
-        parts.push({ source: 'Energia negativa', value: -energyPenalty });
+        otherParts.push({ source: 'Energia negativa', value: -energyPenalty });
       }
-      const other = parts
-        .filter((x) => x.source !== 'Buffs' && x.source !== 'Persona')
-        .reduce((a, x) => a + x.value, 0);
+      parts.push(...otherParts);
+      const other = otherParts.reduce((a, x) => a + x.value, 0);
       return [key, { base, buffs, persona: p, other, total: base + buffs + p + other, parts }];
     }),
   ) as Derived['attr'];
@@ -267,11 +276,14 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
   const social = Object.fromEntries(
     SOCIAL_SKILLS.map(({ key }) => {
       const base = n(f.social[key].pontos);
-      const extra = n(f.social[key].adicionais);
+      // Earned in play (activities, PM conversion) plus fixed increases.
+      const extra = n(f.social[key].adicionais) + increase(key);
       const points = base + extra;
       const p =
         n(persona?.bonusSocial[key]) + (classSocialPoints[key] ?? 0) + (equipSocial[key] ?? 0);
       const total = points + p;
+      /** Everything on top of the base points (shown in the "bônus" box). */
+      const bonus = total - base;
       const baseTier = socialTier(total);
       const buffs = buff(key) + (classSocialTier[key] ?? 0);
       const tier = Math.min(MAX_TIER, Math.max(0, baseTier + buffs));
@@ -281,6 +293,7 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
           points,
           base,
           extra,
+          bonus,
           persona: p,
           total,
           baseTier,

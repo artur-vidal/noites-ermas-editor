@@ -54,6 +54,23 @@ describe('derive with buffs', () => {
     expect(d.points.socialSpent).toBe(3);
   });
 
+  it('fixed increases count with the buffs (combat) and as bonus points (social)', () => {
+    const sheet = normalizeSheet({
+      ficha: {
+        combate: { FOR: { base: 2 } },
+        social: { charme: { pontos: 3, adicionais: 1 } },
+        aumentos: [
+          { id: 'a', origem: 'Treino', alvo: 'FOR', valor: 1 },
+          { id: 'b', origem: 'Anel', alvo: 'charme', valor: 2 },
+        ],
+      },
+    });
+    const d = derive(sheet);
+    expect(d.attr.FOR).toMatchObject({ base: 2, buffs: 1, total: 3 });
+    expect(d.social.charme).toMatchObject({ base: 3, bonus: 3, total: 6 });
+    expect(d.points.socialSpent).toBe(3);
+  });
+
   it('Persona social bonuses still add points', () => {
     const sheet = normalizeSheet({ ficha: { social: { charme: { pontos: 3 } } } });
     sheet.personas = [

@@ -234,7 +234,8 @@ test('the GM logs social activities and the points land on the sheet', async ({ 
   await form.getByLabel('Pontos').fill('2');
   await form.getByRole('button', { name: 'Registrar' }).click();
   await expect(gm.getByLabel('Total por habilidade')).toContainText('Conhecimento +2');
-  await expect(ana.getByLabel('Conhecimento adicionais')).toHaveValue('2');
+  await expect(ana.getByLabel('Conhecimento bônus')).toHaveText('+2');
+  await expect(ana.getByLabel('Conhecimento total')).toHaveText('2');
 
   // Players never see the log.
   await ana.getByRole('tab', { name: 'Informações' }).click();
@@ -244,7 +245,32 @@ test('the GM logs social activities and the points land on the sheet', async ({ 
   await gm.getByRole('button', { name: 'Apagar atividade Estudou na biblioteca' }).click();
   await gm.getByRole('alertdialog').getByRole('button', { name: 'Apagar' }).click();
   await ana.getByRole('tab', { name: 'Ficha', exact: true }).click();
-  await expect(ana.getByLabel('Conhecimento adicionais')).toHaveValue('0');
+  await expect(ana.getByLabel('Conhecimento bônus')).toHaveText('0');
+});
+
+test('fixed increases add to the attribute bonus without showing as effects', async ({
+  browser,
+}) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('Força base').fill('2');
+  const form = ana.getByRole('form', { name: 'Novo aumento fixo' });
+  await form.getByLabel('Origem').fill('Treino de boxe');
+  await form.getByLabel('Alvo').selectOption('FOR');
+  await form.getByLabel('Valor').fill('1');
+  await form.getByRole('button', { name: 'Adicionar' }).click();
+  await expect(ana.getByLabel('Força total')).toHaveText('3');
+  await expect(ana.getByLabel('Força bônus')).toHaveText('+1');
+  await expect(ana.getByText('nada ativo agora')).toBeVisible();
+
+  // On a social skill it adds points.
+  await form.getByLabel('Alvo').selectOption('charme');
+  await form.getByLabel('Valor').fill('4');
+  await form.getByRole('button', { name: 'Adicionar' }).click();
+  await expect(ana.getByLabel('Charme bônus')).toHaveText('+4');
+  await ana.getByRole('button', { name: 'Tirar aumento Treino de boxe' }).click();
+  await expect(ana.getByLabel('Força total')).toHaveText('2');
 });
 
 test('level goes up automatically from EXP and shows the gains', async ({ browser }) => {

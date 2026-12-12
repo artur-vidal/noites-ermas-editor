@@ -258,10 +258,11 @@ function PageInput({
   };
   return (
     <input
-      className="input comp-pager-input"
+      className="comp-pager-input"
       inputMode="numeric"
       aria-label="Página atual"
       value={draft ?? String(page + 1)}
+      style={{ width: `${Math.max(1, String(pages).length)}ch` }}
       onFocus={(e) => e.target.select()}
       onChange={(e) => setDraft(e.target.value.replace(/[^\d-]/g, ''))}
       onKeyDown={(e) => {
