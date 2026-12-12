@@ -27,9 +27,7 @@ export function ConfidantsCard({ characterId }: { characterId: string }) {
       <div>
         <h2 className="card-title card-title-tip">
           Confidentes
-          <Tip label="Ajuda: sobre os vínculos">
-            Um confidente por arcano. Só o mestre altera.
-          </Tip>
+          <Tip label="Ajuda: sobre os vínculos">Um confidente por arcano. Só o mestre altera.</Tip>
         </h2>
         {isGm && (
           <p className="hint">
