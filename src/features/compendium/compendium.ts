@@ -92,6 +92,8 @@ export interface SearchOptions {
   tier?: string;
   /** 0-based page of `PAGE_SIZE` entries. */
   page?: number;
+  /** Every match at once (the browser filters and pages them itself). */
+  all?: boolean;
 }
 
 export const PAGE_SIZE = 30;
@@ -111,10 +113,10 @@ export async function searchCompendium(
   if (o.tipo) query = query.eq('dados->>tipo', o.tipo);
   if (o.tier) query = query.eq('dados->>tier', o.tier);
   const from = (o.page ?? 0) * PAGE_SIZE;
-  const { data, error, count } = await query
-    .order('nome')
-    .order('id')
-    .range(from, from + PAGE_SIZE - 1);
+  const ordered = query.order('nome').order('id');
+  const { data, error, count } = await (o.all
+    ? ordered.limit(5000)
+    : ordered.range(from, from + PAGE_SIZE - 1));
   if (error) throw new Error(error.message);
   return { entries: (data ?? []) as CompendiumEntry[], total: count ?? 0 };
 }

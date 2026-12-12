@@ -11,12 +11,21 @@ import {
   Tabs,
   useConfirm,
 } from '../../ui';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { equipmentIconUrl, RESISTANCE_ICONS, TYPE_ICONS } from '../sheet/elements';
 import { ElementIcon } from '../sheet/ElementIcon';
 import { RESISTANCE_KEYS } from '../sheet/schema';
 import { NewEntryForm } from './NewEntryForm';
-import { NEW_LABEL, SPELL_TYPES, TIERS } from './newEntry';
+import { NEW_LABEL } from './newEntry';
+import {
+  applyFilters,
+  emptyFilters,
+  KIND_FILTERS,
+  optionsFor,
+  typeOptions,
+  type FilterState,
+  type SortKey,
+} from './filters';
 import { useAuth } from '../../app/auth/context';
 import {
   deleteTableEntry,
@@ -320,10 +329,9 @@ export function CompendiumBrowser({
   const asPage = layout === 'page';
   const [kind, setKind] = useState<CompendiumKind>(kinds[0]!);
   const [q, setQ] = useState('');
-  const [tipo, setTipo] = useState('');
-  const [tier, setTier] = useState('');
-  const [results, setResults] = useState<CompendiumEntry[] | null>(null);
-  const [total, setTotal] = useState(0);
+  const [filters, setFilters] = useState<FilterState>(() => emptyFilters(kinds[0]!));
+  /** Every entry of the tab matching the search; filters, order and pages apply on top. */
+  const [all, setAll] = useState<CompendiumEntry[] | null>(null);
   const [page, setPage] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -339,17 +347,10 @@ export function CompendiumBrowser({
   useEffect(() => {
     let cancelled = false;
     const t = setTimeout(() => {
-      searchCompendium({
-        kinds: [kind],
-        q,
-        tipo: kind === 'magia' ? tipo : undefined,
-        tier: kind === 'magia' ? tier : undefined,
-        page,
-      })
+      searchCompendium({ kinds: [kind], q, all: true })
         .then((r) => {
           if (!cancelled) {
-            setResults(r.entries);
-            setTotal(r.total);
+            setAll(r.entries);
             setError(null);
           }
         })
@@ -359,9 +360,23 @@ export function CompendiumBrowser({
       cancelled = true;
       clearTimeout(t);
     };
-  }, [kind, q, tipo, tier, page, reload]);
+  }, [kind, q, reload]);
 
+  const filtered = useMemo(() => (all ? applyFilters(all, filters) : null), [all, filters]);
+  const total = filtered?.length ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const results = filtered ? filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE) : null;
+  const setField = (k: string, v: string) => {
+    setFilters((f) => ({ ...f, fields: { ...f.fields, [k]: v } }));
+    setPage(0);
+  };
+  const toggleTipo = (t: string) => {
+    setFilters((f) => ({
+      ...f,
+      tipos: f.tipos.includes(t) ? f.tipos.filter((x) => x !== t) : [...f.tipos, t],
+    }));
+    setPage(0);
+  };
   /** A new search or filter starts again from the first page. */
   function filter<T>(set: (v: T) => void) {
     return (v: T) => {
@@ -378,7 +393,8 @@ export function CompendiumBrowser({
   const chooseKind = (k: string) => {
     setKind(k as CompendiumKind);
     setPage(0);
-    setResults(null);
+    setAll(null);
+    setFilters(emptyFilters(k as CompendiumKind));
     setOpenEntry(null);
     setCreating(false);
   };
@@ -395,26 +411,67 @@ export function CompendiumBrowser({
     </Field>
   );
 
-  const filters = (
+  const spec = KIND_FILTERS[kind];
+  const kindTypes = spec.tipos && all ? typeOptions(all) : [];
+  const filterBar = (
     <div className="comp-filters">
       {!asPage && search}
-      {kind === 'magia' && (
-        <>
-          <Field label="Tipo" className="comp-filter">
-            <Select
-              value={tipo}
-              onChange={(e) => filter(setTipo)(e.target.value)}
-              options={[{ value: '', label: 'Todos' }, ...SPELL_TYPES]}
-            />
-          </Field>
-          <Field label="Tier" className="comp-filter">
-            <Select
-              value={tier}
-              onChange={(e) => filter(setTier)(e.target.value)}
-              options={[{ value: '', label: 'Todos' }, ...TIERS]}
-            />
-          </Field>
-        </>
+      {spec.selects.map((sf) => (
+        <Field key={sf.field} label={sf.label} className="comp-filter">
+          <Select
+            value={filters.fields[sf.field] ?? ''}
+            onChange={(e) => setField(sf.field, e.target.value)}
+            options={[
+              { value: '', label: 'Todos' },
+              ...optionsFor(all ?? [], sf.field).map((v) => ({ value: v, label: v })),
+            ]}
+          />
+        </Field>
+      ))}
+      {spec.sorts.length > 1 && (
+        <Field label="Ordenar por" className="comp-filter">
+          <Select
+            value={filters.sort}
+            onChange={(e) => {
+              setFilters((f) => ({ ...f, sort: e.target.value as SortKey }));
+              setPage(0);
+            }}
+            options={spec.sorts}
+          />
+        </Field>
+      )}
+      {kindTypes.length > 0 && (
+        <div className="comp-type-filter" role="group" aria-label="Filtrar por tipo">
+          <span className="vg-field-label">Tipos</span>
+          <div className="comp-type-toggles">
+            {kindTypes.map((t) => {
+              const on = filters.tipos.includes(t);
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  className={`comp-type-toggle ${on ? 'is-on' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => toggleTipo(t)}
+                >
+                  <ElementIcon icon={TYPE_ICONS[t]} label={t} showLabel />
+                </button>
+              );
+            })}
+            {filters.tipos.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setFilters((f) => ({ ...f, tipos: [] }));
+                  setPage(0);
+                }}
+              >
+                Limpar tipos
+              </Button>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -554,7 +611,7 @@ export function CompendiumBrowser({
                       </Button>
                     </div>
                   )}
-                  {kind === 'magia' && filters}
+                  {filterBar}
                   {error && <p className="form-error">{error}</p>}
                   {list}
                   {pager}
@@ -631,7 +688,7 @@ export function CompendiumBrowser({
           ))}
         </div>
       )}
-      {filters}
+      {filterBar}
       {error && <p className="form-error">{error}</p>}
       {list}
       {pager}
