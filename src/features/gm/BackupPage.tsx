@@ -22,15 +22,14 @@ async function fullBackup() {
     if (error) throw new Error(`${table}: ${error.message}`);
     return (data ?? []) as T[];
   };
-  const [characters, profiles, lists, confidants, bonds, notes, media] = await Promise.all([
+  const [characters, profiles, lists, confidants, notes, media] = await Promise.all([
     q<{ id: string; name: string; owner_id: string; data: unknown; updated_at: string }>(
       'characters',
       'id, name, owner_id, data, updated_at',
     ),
     q<{ id: string; username: string }>('profiles', 'id, username, display_name, role'),
     q('list_items', 'kind, key, custom, hidden, data, updated_at'),
-    q('confidants', 'arcana, nome, updated_at'),
-    q('character_confidants', 'character_id, arcana, rank, updated_at'),
+    q('confidants', 'arcana, nome, rank, updated_at'),
     q('gm_notes', 'character_id, body, updated_at'),
     q('media_assets', 'id, kind, title, storage_path, duration_ms, size_bytes'),
   ]);
@@ -48,7 +47,6 @@ async function fullBackup() {
     contas: profiles,
     listas: lists,
     confidentes: confidants,
-    vinculos: bonds,
     notasDoMestre: notes,
     midia: media,
   };

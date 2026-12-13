@@ -2,36 +2,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 
 /**
- * The party's confidants: one shared list (at most one per Major Arcana, 0–21), and each
- * character's own bond rank (0–100) with each of them. Everyone reads the list; players read
- * their own characters' bonds; only the GM changes either (RLS).
+ * The party's confidants: one shared list (at most one per Major Arcana, 0–21), each with the
+ * party's bond rank (0–100). Everyone reads it; only the GM changes it (RLS).
  */
 export interface Confidant {
   id: string;
   arcana: number;
   nome: string;
-  updated_at: string;
-}
-
-/** A character's bond with the confidant of an Arcana. No row = rank 0. */
-export interface Bond {
-  id: string;
-  character_id: string;
-  arcana: number;
   rank: number;
   updated_at: string;
 }
 
 export const RANK_MAX = 100;
 
-type Row = { id: string; updated_at: string };
+const order = (a: Confidant, b: Confidant) => a.arcana - b.arcana;
 
 /** Merge rows by id, keeping whichever version of each row is newest (loads can arrive late). */
-export function mergeNewest<T extends Row>(
-  prev: T[] | null,
-  incoming: T[],
-  order: (a: T, b: T) => number,
-): T[] {
+export function mergeNewest(prev: Confidant[] | null, incoming: Confidant[]): Confidant[] {
   if (!prev) return [...incoming].sort(order);
   const byId = new Map(prev.map((c) => [c.id, c]));
   for (const row of incoming) {
@@ -42,20 +29,10 @@ export function mergeNewest<T extends Row>(
 }
 
 /** A fresh load decides which rows exist; rows seen live since then keep their newer version. */
-export function mergeLoad<T extends Row>(
-  prev: T[] | null,
-  loaded: T[],
-  order: (a: T, b: T) => number,
-): T[] {
+export function mergeLoad(prev: Confidant[] | null, loaded: Confidant[]): Confidant[] {
   const ids = new Set(loaded.map((r) => r.id));
-  return mergeNewest(prev?.filter((r) => ids.has(r.id)) ?? null, loaded, order);
+  return mergeNewest(prev?.filter((r) => ids.has(r.id)) ?? null, loaded);
 }
-
-export const byArcana = (a: { arcana: number }, b: { arcana: number }) => a.arcana - b.arcana;
-const byBond = (a: Bond, b: Bond) =>
-  a.character_id === b.character_id
-    ? a.arcana - b.arcana
-    : a.character_id.localeCompare(b.character_id);
 
 /** The first Arcana without a confidant yet (null when all 22 are taken). */
 export function freeArcana(list: Confidant[]): number | null {
@@ -64,21 +41,11 @@ export function freeArcana(list: Confidant[]): number | null {
   return null;
 }
 
-/** A character's rank with the confidant of an Arcana (0 without a bond row). */
-export function rankOf(bonds: Bond[], characterId: string, arcana: number): number {
-  return bonds.find((b) => b.character_id === characterId && b.arcana === arcana)?.rank ?? 0;
-}
+const COLUMNS = 'id, arcana, nome, rank, updated_at';
 
-const CONFIDANT_COLUMNS = 'id, arcana, nome, updated_at';
-const BOND_COLUMNS = 'id, character_id, arcana, rank, updated_at';
-
-/** A table kept live: loaded, then merged with realtime changes. */
-function useLiveTable<T extends Row>(
-  table: string,
-  columns: string,
-  order: (a: T, b: T) => number,
-) {
-  const [rows, setRows] = useState<T[] | null>(null);
+/** The party's confidants, kept live. */
+export function useConfidants() {
+  const [confidants, setConfidants] = useState<Confidant[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -88,23 +55,23 @@ function useLiveTable<T extends Row>(
 
     const load = () =>
       client
-        .from(table)
-        .select(columns)
+        .from('confidants')
+        .select(COLUMNS)
         .then(({ data, error: err }) => {
           if (cancelled) return;
           if (err) setError(err.message);
-          else setRows((prev) => mergeLoad(prev, data as unknown as T[], order));
+          else setConfidants((prev) => mergeLoad(prev, data as Confidant[]));
         });
 
     const channel = client
-      .channel(`live-${table}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table }, (payload) => {
+      .channel('confidants')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'confidants' }, (payload) => {
         if (payload.eventType === 'DELETE') {
-          const id = (payload.old as Partial<T>).id;
-          setRows((prev) => prev?.filter((r) => r.id !== id) ?? prev);
+          const id = (payload.old as Partial<Confidant>).id;
+          setConfidants((prev) => prev?.filter((r) => r.id !== id) ?? prev);
         } else {
-          const row = payload.new as T;
-          setRows((prev) => (prev ? mergeNewest(prev, [row], order) : prev));
+          const row = payload.new as Confidant;
+          setConfidants((prev) => (prev ? mergeNewest(prev, [row]) : prev));
         }
       })
       .subscribe((status) => {
@@ -118,48 +85,22 @@ function useLiveTable<T extends Row>(
       cancelled = true;
       void client.removeChannel(channel);
     };
-  }, [table, columns, order]);
+  }, []);
 
-  /** Show a row just added or changed, before the live update arrives. */
-  const put = useCallback((row: T) => setRows((prev) => mergeNewest(prev, [row], order)), [order]);
-  const drop = useCallback(
-    (id: string) => setRows((prev) => prev?.filter((r) => r.id !== id) ?? prev),
+  /** Show a row the GM just added or changed, before the live update arrives. */
+  const put = useCallback(
+    (row: Confidant) => setConfidants((prev) => mergeNewest(prev, [row])),
     [],
   );
-  return { rows, error, put, drop, setRows };
-}
-
-/** The shared list and the bonds the user can read (the GM: all; a player: her own), live. */
-export function useConfidants() {
-  const list = useLiveTable<Confidant>('confidants', CONFIDANT_COLUMNS, byArcana);
-  const bonds = useLiveTable<Bond>('character_confidants', BOND_COLUMNS, byBond);
-  const { setRows: setBonds } = bonds;
-
-  // Moving or removing a confidant cascades to the bonds in the database; mirror it here.
-  const moveBonds = useCallback(
-    (from: number, to: number | null) =>
-      setBonds(
-        (prev) =>
-          prev &&
-          (to === null
-            ? prev.filter((b) => b.arcana !== from)
-            : prev.map((b) => (b.arcana === from ? { ...b, arcana: to } : b))),
-      ),
-    [setBonds],
+  const drop = useCallback(
+    (id: string) => setConfidants((prev) => prev?.filter((r) => r.id !== id) ?? prev),
+    [],
   );
 
-  return {
-    confidants: list.rows,
-    bonds: bonds.rows,
-    error: list.error ?? bonds.error,
-    putConfidant: list.put,
-    dropConfidant: list.drop,
-    putBond: bonds.put,
-    moveBonds,
-  };
+  return { confidants, error, put, drop };
 }
 
-export type ConfidantChanges = Partial<Pick<Confidant, 'arcana' | 'nome'>>;
+export type ConfidantChanges = Partial<Pick<Confidant, 'arcana' | 'nome' | 'rank'>>;
 
 const readable = (message: string) =>
   message.includes('confidants_arcana_key') ? 'Já existe um confidente nesse arcano.' : message;
@@ -174,7 +115,7 @@ export async function addConfidant(arcana: number, nome: string): Promise<Confid
   const { data, error } = await client()
     .from('confidants')
     .insert({ arcana, nome })
-    .select(CONFIDANT_COLUMNS)
+    .select(COLUMNS)
     .single();
   if (error) throw new Error(readable(error.message));
   return data as Confidant;
@@ -186,19 +127,8 @@ export async function updateConfidant(id: string, changes: ConfidantChanges): Pr
   if (error) throw new Error(readable(error.message));
 }
 
-/** GM only. The bonds with it go too. */
+/** GM only. */
 export async function removeConfidant(id: string): Promise<void> {
   const { error } = await client().from('confidants').delete().eq('id', id);
   if (error) throw new Error(error.message);
-}
-
-/** GM only: a character's rank with the confidant of an Arcana (creates the bond if needed). */
-export async function setBond(characterId: string, arcana: number, rank: number): Promise<Bond> {
-  const { data, error } = await client()
-    .from('character_confidants')
-    .upsert({ character_id: characterId, arcana, rank }, { onConflict: 'character_id,arcana' })
-    .select(BOND_COLUMNS)
-    .single();
-  if (error) throw new Error(error.message);
-  return data as Bond;
 }

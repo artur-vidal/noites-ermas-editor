@@ -70,7 +70,6 @@ test('the GM writes an NPC in secret, then reveals it; an optional Confidant lin
 
   // A new confidant on that Arcana starts with the codex name (the GM's page).
   await gm.getByRole('link', { name: 'Confidentes' }).click();
-  await gm.getByRole('tab', { name: 'Ficha da Ana' }).click();
   await gm.getByRole('button', { name: 'Adicionar confidente' }).click();
   await gm.getByLabel(/^Arcano de/).selectOption({ label: 'VI · Os Enamorados' });
   await expect(gm.getByLabel('Confidente de Os Enamorados')).toHaveValue('Hana Mizuki');

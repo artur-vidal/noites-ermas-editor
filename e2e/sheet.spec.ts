@@ -181,7 +181,7 @@ test('social buffs raise the Grau, not the points', async ({ browser }) => {
   await expect(ana.getByLabel('Charme pontos')).toHaveValue('5');
 });
 
-test('confidants are shared, bonds per character: the GM edits, the player sees hers live', async ({
+test("confidants and bonds are the whole party's: the GM edits, the player sees them live", async ({
   browser,
 }) => {
   const ana = await login(browser, E2E_USERS.player);
@@ -198,8 +198,8 @@ test('confidants are shared, bonds per character: the GM edits, the player sees 
   await gm.getByRole('link', { name: 'Editar no painel do mestre →' }).click();
   await expect(gm.getByRole('heading', { name: 'Confidentes', level: 1 })).toBeVisible();
 
-  // The GM adds one on Ana's tab; the player sees it on her sheet without reloading.
-  await gm.getByRole('tab', { name: 'Ficha da Ana' }).click();
+  // The GM adds one (no per-character tabs); the player sees it without reloading.
+  await expect(gm.getByRole('tab', { name: 'Ficha da Ana' })).toHaveCount(0);
   await gm.getByRole('button', { name: 'Adicionar confidente' }).click();
   await gm.getByLabel('Confidente de O Louco').fill('Igor');
   await gm.getByLabel('Rank de O Louco').fill('3');

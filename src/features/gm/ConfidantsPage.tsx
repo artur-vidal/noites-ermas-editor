@@ -1,33 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import {
-  Button,
-  Card,
-  EmptyState,
-  Loading,
-  Meter,
-  Skeleton,
-  SkeletonRows,
-  Tabs,
-  Tip,
-  useConfirm,
-} from '../../ui';
+import { Button, Card, EmptyState, Loading, Meter, SkeletonRows, Tip, useConfirm } from '../../ui';
 import {
   addConfidant,
   freeArcana,
   RANK_MAX,
-  rankOf,
   removeConfidant,
-  setBond,
   updateConfidant,
   useConfidants,
-  type Bond,
   type Confidant,
   type ConfidantChanges,
 } from '../campaign/confidants';
 import { ARCANAS } from '../sheet/schema';
 import { supabase } from '../../lib/supabase';
-import { useParty } from './useParty';
 import '../sheet/sheet.css';
 
 const SAVE_DELAY_MS = 500;
@@ -53,25 +38,18 @@ function useCodexConfidants(): Map<number, string> {
   return byArcana;
 }
 
-/**
- * GM page: the party's confidants (one shared list) and each character's bond with them. The
- * tabs pick whose bond the rank column shows; names and Arcanas are the same for everyone.
- */
+/** GM page: the party's confidants, one per Arcana, each with the party's bond rank. */
 export function ConfidantsPage() {
-  const { rows: characters, error: partyError } = useParty();
-  const { confidants, bonds, error, putConfidant, dropConfidant, putBond, moveBonds } =
-    useConfidants();
+  const { confidants, error, put, drop } = useConfidants();
   const codex = useCodexConfidants();
-  const [picked, setPicked] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const current = characters?.find((c) => c.id === picked)?.id ?? characters?.[0]?.id ?? null;
   const next = confidants ? freeArcana(confidants) : null;
 
   async function add() {
     if (next === null) return;
     setFailed(null);
     try {
-      putConfidant(await addConfidant(next, codex.get(next) ?? ''));
+      put(await addConfidant(next, codex.get(next) ?? ''));
     } catch (e) {
       setFailed((e as Error).message);
     }
@@ -85,9 +63,8 @@ export function ConfidantsPage() {
           <h1 className="page-title page-title-tip">
             Confidentes
             <Tip label="Ajuda: sobre esta página">
-              Uma lista só para o grupo, um confidente por arcano. Cada personagem tem o próprio
-              vínculo com cada um: escolha o personagem nas abas. Os jogadores veem a lista e os
-              próprios vínculos em Vínculos.
+              Uma lista só para o grupo, um confidente por arcano, com o vínculo do grupo. Os
+              jogadores veem tudo em Vínculos, na ficha.
             </Tip>
           </h1>
         </div>
@@ -102,74 +79,47 @@ export function ConfidantsPage() {
           </Button>
         </div>
       </header>
-      {(error || partyError || failed) && (
+      {(error || failed) && (
         <p className="form-error" role="alert">
-          {failed ?? error ?? partyError}
+          {failed ?? error}
         </p>
       )}
-      {!characters || !confidants || !bonds ? (
+      {!confidants ? (
         <Loading>
-          <div className="vg-sk-tabs">
-            {[120, 120, 120].map((w, i) => (
-              <Skeleton key={i} width={w} height={34} />
-            ))}
-          </div>
           <SkeletonRows rows={4} trail lines={1} />
         </Loading>
-      ) : characters.length === 0 ? (
-        <EmptyState icon="confidants" title="Nenhuma ficha ainda." />
       ) : (
-        <div>
-          <Tabs
-            items={characters.map((c) => ({ id: c.id, label: c.name || 'Sem nome' }))}
-            value={current ?? ''}
-            onChange={setPicked}
-            label="Personagens"
-          >
-            <Card className="cf-panel">
-              {confidants.length === 0 ? (
-                <EmptyState icon="confidants" title="Nenhum confidente ainda.">
-                  Use “Adicionar confidente” para criar o primeiro.
-                </EmptyState>
-              ) : (
-                <div className="cf-rows">
-                  <div className="cf-row cf-row-head">
-                    <span>arcano</span>
-                    <span>confidente</span>
-                    <span className="cf-head-tip">
-                      vínculo
-                      <Tip label="Ajuda: vínculo">
-                        Deste personagem, de 0 a 100. Passando de 50 a relação já é próxima e a
-                        régua brilha mais.
-                      </Tip>
-                    </span>
-                    <span />
-                  </div>
-                  {current &&
-                    confidants.map((row) => (
-                      <ConfidantRow
-                        key={`${row.id}:${current}`}
-                        row={row}
-                        characterId={current}
-                        rank={rankOf(bonds, current, row.arcana)}
-                        taken={confidants.filter((r) => r.id !== row.id).map((r) => r.arcana)}
-                        codex={codex}
-                        onRemoved={() => {
-                          dropConfidant(row.id);
-                          moveBonds(row.arcana, null);
-                        }}
-                        onSaved={(saved) => {
-                          if (saved.arcana !== row.arcana) moveBonds(row.arcana, saved.arcana);
-                          putConfidant(saved);
-                        }}
-                        onBond={putBond}
-                      />
-                    ))}
-                </div>
-              )}
-            </Card>
-          </Tabs>
-        </div>
+        <Card className="cf-panel">
+          {confidants.length === 0 ? (
+            <EmptyState icon="confidants" title="Nenhum confidente ainda.">
+              Use “Adicionar confidente” para criar o primeiro.
+            </EmptyState>
+          ) : (
+            <div className="cf-rows">
+              <div className="cf-row cf-row-head">
+                <span>arcano</span>
+                <span>confidente</span>
+                <span className="cf-head-tip">
+                  vínculo
+                  <Tip label="Ajuda: vínculo">
+                    De 0 a 100. Passando de 50 a relação já é próxima e a régua brilha mais.
+                  </Tip>
+                </span>
+                <span />
+              </div>
+              {confidants.map((row) => (
+                <ConfidantRow
+                  key={row.id}
+                  row={row}
+                  taken={confidants.filter((r) => r.id !== row.id).map((r) => r.arcana)}
+                  codex={codex}
+                  onRemoved={() => drop(row.id)}
+                  onSaved={put}
+                />
+              ))}
+            </div>
+          )}
+        </Card>
       )}
     </>
   );
@@ -182,29 +132,21 @@ function parseRank(text: string): number | undefined {
   return Number.isInteger(n) && n >= 0 && n <= RANK_MAX ? n : undefined;
 }
 
-/**
- * One confidant: Arcana and name (shared) and the chosen character's rank, each with a local
- * draft saved shortly after typing stops (or on blur).
- */
+/** One confidant: Arcana, name and rank, each with a local draft saved shortly after typing. */
 function ConfidantRow({
   row,
-  characterId,
-  rank: storedRank,
   taken,
   codex,
   onRemoved,
   onSaved,
-  onBond,
 }: {
   row: Confidant;
-  characterId: string;
-  rank: number;
   taken: number[];
   codex: Map<number, string>;
   onRemoved: () => void;
   onSaved: (row: Confidant) => void;
-  onBond: (bond: Bond) => void;
 }) {
+  const storedRank = row.rank;
   const confirm = useConfirm();
   const [nome, setNome] = useState<string | null>(null);
   const [rank, setRank] = useState<string | null>(null);
@@ -215,7 +157,6 @@ function ConfidantRow({
   const pendingName = useRef<string | null>(null);
   const pendingRank = useRef<number | null>(null);
   const id = row.id;
-  const arcana = row.arcana;
   const arcanaName = (ARCANAS[row.arcana] ?? '').split(' · ')[1] ?? '';
 
   const flushName = useCallback(() => {
@@ -236,16 +177,13 @@ function ConfidantRow({
     const v = pendingRank.current;
     pendingRank.current = null;
     if (v === null) return;
-    setBond(characterId, arcana, v)
-      .then((b) => {
-        setFailed(null);
-        onBond(b);
-      })
+    updateConfidant(id, { rank: v })
+      .then(() => setFailed(null))
       .catch((e: Error) => {
         setFailed(e.message);
         setRank(null);
       });
-  }, [characterId, arcana, onBond]);
+  }, [id]);
 
   // Send whatever is left when the row unmounts (e.g. switching characters).
   useEffect(
@@ -359,7 +297,7 @@ function ConfidantRow({
         onClick={async () => {
           const ok = await confirm({
             title: `Remover ${shownName || 'este confidente'} (${arcanaName})?`,
-            body: 'Ele sai da lista do grupo, e os vínculos de todos os personagens com ele somem.',
+            body: 'Ele sai da lista do grupo, com o vínculo.',
             tone: 'danger',
             confirmLabel: 'Remover',
           });

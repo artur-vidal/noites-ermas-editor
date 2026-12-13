@@ -319,10 +319,9 @@ function Inventario() {
 const V = ['informacoes', 'vinculos'];
 
 function Vinculos() {
-  const { id } = useParams();
   return (
     <>
-      {id && <ConfidantsCard characterId={id} />}
+      <ConfidantsCard />
       <section className="card">
         <h2 className="card-title">Relações</h2>
         <div className="row-wrap">

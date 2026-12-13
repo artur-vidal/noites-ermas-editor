@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../../app/auth/context';
-import { useConfidants, type Bond } from '../campaign/confidants';
+import { useConfidants, type Confidant } from '../campaign/confidants';
 import { ARCANAS } from '../sheet/schema';
 import {
   createNpc,
@@ -38,7 +38,7 @@ const arcanaName = (i: number | null) => (i === null ? '' : (ARCANAS[i] ?? ''));
 export function CodexPage() {
   const isGm = useAuth().profile?.role === 'gm';
   const { npcs, setNpcs } = useNpcs();
-  const { bonds } = useConfidants();
+  const { confidants } = useConfidants();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [grupo, setGrupo] = useState('');
@@ -131,7 +131,7 @@ export function CodexPage() {
                 <li key={n.id}>
                   <NpcCard
                     npc={n}
-                    rank={rankOf(bonds, n, isGm)}
+                    rank={rankOf(confidants, n, isGm)}
                     selected={n.id === selectedId}
                     onClick={() => setSelectedId(n.id)}
                   />
@@ -147,7 +147,7 @@ export function CodexPage() {
               key={selected.id}
               npc={selected}
               groups={groups}
-              rank={rankOf(bonds, selected, isGm)}
+              rank={rankOf(confidants, selected, isGm)}
               onPatch={(c) => patch(selected.id, c)}
               onDeleted={() => {
                 setNpcs((l) => l?.filter((n) => n.id !== selected.id) ?? l);
@@ -155,7 +155,7 @@ export function CodexPage() {
               }}
             />
           ) : (
-            <NpcView npc={selected} rank={rankOf(bonds, selected, isGm)} />
+            <NpcView npc={selected} rank={rankOf(confidants, selected, isGm)} />
           )
         ) : (
           <section className="card codex-detail codex-detail-empty">
@@ -167,14 +167,10 @@ export function CodexPage() {
   );
 }
 
-/**
- * A player's bond with this Confidant (her own characters' rows are the only ones she can read).
- * The GM sees every character, so no single rank.
- */
-function rankOf(bonds: Bond[] | null, n: Npc, isGm: boolean): number | null {
+/** The party's bond with this Confidant (players only; the GM edits it on the GM page). */
+function rankOf(confidants: Confidant[] | null, n: Npc, isGm: boolean): number | null {
   if (isGm || !n.confidente || n.arcana === null) return null;
-  const ranks = (bonds ?? []).filter((c) => c.arcana === n.arcana).map((c) => c.rank);
-  return ranks.length ? Math.max(...ranks) : null;
+  return confidants?.find((c) => c.arcana === n.arcana)?.rank ?? null;
 }
 
 function Portrait({ path, name, size }: { path: string | null; name: string; size: 'sm' | 'lg' }) {
