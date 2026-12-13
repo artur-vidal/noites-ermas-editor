@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { Button, Card, Icon, Meter, Note, Stamp, StampList, Tip } from '../../ui';
 import { useAnimatedNumber } from '../../ui/motion';
 import { useGameLists } from '../campaign/gameListsContext';
-import { markersLeft } from '../combat/combat';
+import { markersLeft, toggleMarker } from '../combat/combat';
 import { useDerived, useField, useSheet, useSheetActions } from './context';
 import { DerivedRow } from './DerivedRow';
 import { explain, TIER_LABELS, type Derived } from './derived';
@@ -81,7 +81,7 @@ function Vitals({ d }: { d: Derived }) {
           max={d.pvMax}
           marks={markersLeft(v.marcadores)}
           lostMarks={v.marcadores}
-          onMarker={(i) => set(['ficha', 'vitais', 'marcadores', String(i)], !v.marcadores[i])}
+          onMarker={(i) => set(['ficha', 'vitais', 'marcadores'], toggleMarker(v.marcadores, i))}
         />
         <div className="vital-edit">
           <NumberField

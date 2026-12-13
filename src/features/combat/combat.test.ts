@@ -9,6 +9,7 @@ import {
   enemyNames,
   loseMarker,
   markersLeft,
+  toggleMarker,
   nextTurn,
   previousTurn,
   sortEntries,
@@ -123,6 +124,19 @@ describe('helpers', () => {
     expect(loseMarker([true, true, true])).toEqual([true, true, true]);
     expect(markersLeft([false, false, false])).toBe(3);
     expect(markersLeft([true, false, false])).toBe(2);
+  });
+});
+
+describe('toggleMarker', () => {
+  it('strikes progressively from the left', () => {
+    expect(toggleMarker([false, false, false], 0)).toEqual([true, false, false]);
+    expect(toggleMarker([false, false, false], 1)).toEqual([true, true, false]);
+    expect(toggleMarker([false, false, false], 2)).toEqual([true, true, true]);
+  });
+  it('restores the clicked marker and everything after it', () => {
+    expect(toggleMarker([true, true, true], 0)).toEqual([false, false, false]);
+    expect(toggleMarker([true, true, true], 1)).toEqual([true, false, false]);
+    expect(toggleMarker([true, true, true], 2)).toEqual([true, true, false]);
   });
 });
 

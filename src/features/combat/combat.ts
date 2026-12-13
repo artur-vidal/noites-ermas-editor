@@ -201,6 +201,18 @@ export function loseMarker(marcadores: [boolean, boolean, boolean]): [boolean, b
 }
 
 /**
+ * Click on marker `i` (progressive, left to right): an intact one strikes it and every marker
+ * before it; a lost one restores it and every marker after it.
+ */
+export function toggleMarker(
+  marcadores: readonly boolean[],
+  i: number,
+): [boolean, boolean, boolean] {
+  const lost = Boolean(marcadores[i]);
+  return [0, 1, 2].map((j) => (lost ? j < i : j <= i)) as [boolean, boolean, boolean];
+}
+
+/**
  * Damage after the target's Damage Reduction (RD), never below 0. Healing (negative) and
  * damage that ignores resistance pass through unchanged.
  */

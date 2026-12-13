@@ -273,6 +273,28 @@ test('fixed increases add to the attribute bonus without showing as effects', as
   await expect(ana.getByLabel('Força total')).toHaveText('2');
 });
 
+test("Death's Door markers strike and restore progressively", async ({ browser }) => {
+  const ana = await login(browser, E2E_USERS.player);
+  await ana.getByRole('link', { name: 'Minha ficha' }).click();
+  await saved(ana);
+  await ana.getByLabel('PV atuais').fill('0');
+  await ana.getByLabel('PV atuais').blur();
+  const states = () =>
+    ana
+      .getByRole('group', { name: /^Marcadores/ })
+      .getByRole('button')
+      .evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-pressed')));
+
+  await ana.getByRole('button', { name: 'Marcador 2: intacto' }).click();
+  await expect.poll(states).toEqual(['true', 'true', 'false']);
+  await ana.getByRole('button', { name: 'Marcador 3: intacto' }).click();
+  await expect.poll(states).toEqual(['true', 'true', 'true']);
+  await ana.getByRole('button', { name: 'Marcador 2: perdido' }).click();
+  await expect.poll(states).toEqual(['true', 'false', 'false']);
+  await ana.getByRole('button', { name: 'Marcador 1: perdido' }).click();
+  await expect.poll(states).toEqual(['false', 'false', 'false']);
+});
+
 test('level goes up automatically from EXP and shows the gains', async ({ browser }) => {
   const ana = await login(browser, E2E_USERS.player);
   const gm = await login(browser, E2E_USERS.gm);
