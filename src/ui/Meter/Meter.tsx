@@ -20,6 +20,8 @@ export function Meter({
   max,
   tone = 'blood',
   marks,
+  lostMarks,
+  onMarker,
   compact = false,
   className,
 }: {
@@ -29,6 +31,12 @@ export function Meter({
   tone?: MeterTone;
   /** Portas da Morte left (0–3). Shown when the value is 0 or less. */
   marks?: number;
+  /**
+   * Which of the three markers are lost (struck). With `onMarker`, each marker is a button
+   * that toggles its own state.
+   */
+  lostMarks?: readonly boolean[];
+  onMarker?: (index: number) => void;
   compact?: boolean;
   className?: string;
 }) {
@@ -82,11 +90,30 @@ export function Meter({
       {down && (
         <div className="vg-meter-doors">
           <Note tone="blood">portas da morte</Note>
-          <span className="vg-doors" role="img" aria-label={`${marks} de 3 restantes`}>
-            {[0, 1, 2].map((i) => (
-              <span key={i} className={cx('vg-door', i < marks ? 'is-left' : 'is-lost')} />
-            ))}
-          </span>
+          {onMarker ? (
+            <span className="vg-doors" role="group" aria-label={`Marcadores: ${marks} de 3`}>
+              {[0, 1, 2].map((i) => {
+                const lost = lostMarks?.[i] ?? i >= marks;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    className={cx('vg-door', 'is-button', lost ? 'is-lost' : 'is-left')}
+                    aria-pressed={lost}
+                    aria-label={`Marcador ${i + 1}: ${lost ? 'perdido' : 'intacto'}`}
+                    title={lost ? 'Perdido. Clique para desfazer.' : 'Intacto. Clique para riscar.'}
+                    onClick={() => onMarker(i)}
+                  />
+                );
+              })}
+            </span>
+          ) : (
+            <span className="vg-doors" role="img" aria-label={`${marks} de 3 restantes`}>
+              {[0, 1, 2].map((i) => (
+                <span key={i} className={cx('vg-door', i < marks ? 'is-left' : 'is-lost')} />
+              ))}
+            </span>
+          )}
         </div>
       )}
     </div>

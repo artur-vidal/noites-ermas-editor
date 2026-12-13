@@ -1091,41 +1091,6 @@ a.attr-bonus:hover {
   color: var(--ink);
 }
 .sheet-check input,
-/* Death's Door markers: filled while intact, struck through once lost. */
-.marker-circle {
-  position: relative;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 1.5px solid var(--blood);
-  border-radius: 50%;
-  background: var(--blood);
-  cursor: pointer;
-  transition:
-    background-color var(--dur-fast),
-    opacity var(--dur-fast);
-}
-.marker-circle:hover {
-  opacity: 0.8;
-}
-.marker-circle:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.marker-circle.is-lost {
-  background: transparent;
-  opacity: 0.6;
-}
-.marker-circle.is-lost::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: -4px;
-  right: -4px;
-  height: 2px;
-  background: var(--ink);
-  transform: rotate(-45deg);
-}
 
 /* Changed by someone else (usually the GM): a soft green glow that fades (~2s). Under
    reduced motion it stays as a static mark until the field is focused. */
@@ -2339,7 +2304,7 @@ a.attr-bonus:hover {
 }
 
 /* Ficha: Buffs e condições with Aumentos fixos under it. */
-.ficha-col {
+.ficha-stack {
   display: flex;
   flex-direction: column;
   gap: 24px;

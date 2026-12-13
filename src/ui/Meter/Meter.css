@@ -180,6 +180,18 @@
   border-radius: var(--radius-pill);
   transition: background-color var(--dur-base);
 }
+.vg-door.is-button {
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.vg-door.is-button:hover {
+  box-shadow: 0 0 0 3px var(--blood-soft);
+}
+.vg-door.is-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 .vg-door.is-left {
   background: var(--blood-fill);
 }

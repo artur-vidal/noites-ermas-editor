@@ -45,7 +45,7 @@ export function FichaTab() {
       </Card>
 
       <div className="ficha-pair">
-        <div className="ficha-col">
+        <div className="ficha-stack">
           <ActiveEffects />
           <FixedIncreasesCard />
         </div>
@@ -59,6 +59,7 @@ export function FichaTab() {
 function Vitals({ d }: { d: Derived }) {
   const sheet = useSheet();
   const v = sheet.ficha.vitais;
+  const { set } = useSheetActions();
   const pv = v.pvAtual ?? d.pvMax;
   const energia = v.energiaAtual ?? d.energiaMax;
   const pvFlash = useRemoteFlash(['ficha', 'vitais', 'pvAtual'], ['ficha', 'vitais', 'pvMax']);
@@ -74,7 +75,14 @@ function Vitals({ d }: { d: Derived }) {
       </h2>
 
       <div className={`vital ${pvFlash.flash ? 'is-remote' : ''}`}>
-        <Meter label="Pontos de Vida" value={pv} max={d.pvMax} marks={markersLeft(v.marcadores)} />
+        <Meter
+          label="Pontos de Vida"
+          value={pv}
+          max={d.pvMax}
+          marks={markersLeft(v.marcadores)}
+          lostMarks={v.marcadores}
+          onMarker={(i) => set(['ficha', 'vitais', 'marcadores', String(i)], !v.marcadores[i])}
+        />
         <div className="vital-edit">
           <NumberField
             path={['ficha', 'vitais', 'pvAtual']}
@@ -142,35 +150,7 @@ function Vitals({ d }: { d: Derived }) {
           Redução de dano total: <strong>{d.reducaoDano}</strong> ({explain(d.reducaoDanoParts)})
         </p>
       )}
-
-      <div className="vital-markers">
-        <span className="vg-field-label">Marcadores · Portas da Morte</span>
-        <Tip label="Ajuda: Portas da Morte">
-          Com PV em 0 ou menos, role 1d12; se passar da sua VIT ({d.attr.VIT.total}), perca um
-          marcador. Clique num círculo para riscá-lo (marcador perdido) ou desfazer.
-        </Tip>
-        <div className="markers" role="group" aria-label="Marcadores">
-          {[0, 1, 2].map((i) => (
-            <MarkerCircle key={i} index={i} />
-          ))}
-        </div>
-      </div>
     </section>
-  );
-}
-
-/** One Death's Door marker: a filled circle while intact, struck through once lost. */
-function MarkerCircle({ index }: { index: number }) {
-  const [lost, setLost] = useField<boolean>(['ficha', 'vitais', 'marcadores', String(index)]);
-  return (
-    <button
-      type="button"
-      className={`marker-circle ${lost ? 'is-lost' : ''}`}
-      aria-pressed={lost}
-      aria-label={`Marcador ${index + 1}: ${lost ? 'perdido' : 'intacto'}`}
-      title={lost ? 'Perdido. Clique para desfazer.' : 'Intacto. Clique para riscar.'}
-      onClick={() => setLost(!lost, 0)}
-    />
   );
 }
 
