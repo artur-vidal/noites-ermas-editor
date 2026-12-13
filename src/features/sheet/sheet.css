@@ -1090,7 +1090,11 @@ a.attr-bonus:hover {
   font: 600 21px var(--font-mono);
   color: var(--ink);
 }
-.sheet-check input,
+.sheet-check input {
+  accent-color: var(--glow);
+  width: 16px;
+  height: 16px;
+}
 
 /* Changed by someone else (usually the GM): a soft green glow that fades (~2s). Under
    reduced motion it stays as a static mark until the field is focused. */
