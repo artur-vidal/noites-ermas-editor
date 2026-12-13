@@ -187,16 +187,16 @@ export function enemyNames(name: string, count: number): string[] {
   return Array.from({ length: count }, (_, i) => `${base} ${String.fromCharCode(65 + i)}`);
 }
 
-/** Death's Door markers left (the sheet's three boxes; checked = still there). */
+/** Death's Door markers left: the sheet's three circles (false = intact, true = already lost). */
 export function markersLeft(marcadores: boolean[]): number {
-  return marcadores.filter(Boolean).length;
+  return 3 - marcadores.slice(0, 3).filter(Boolean).length;
 }
 
-/** Remove one marker: the last checked box is cleared. */
+/** Lose one marker: the first intact circle gets struck. */
 export function loseMarker(marcadores: [boolean, boolean, boolean]): [boolean, boolean, boolean] {
   const out = [...marcadores] as [boolean, boolean, boolean];
-  const i = out.lastIndexOf(true);
-  if (i >= 0) out[i] = false;
+  const i = out.indexOf(false);
+  if (i >= 0) out[i] = true;
   return out;
 }
 

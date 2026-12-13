@@ -129,7 +129,7 @@ test('temporary Luck, buffs counting down, and Death’s Door', async ({ browser
         ficha: {
           identidade: { personagem: 'Akira' },
           combate: { SOR: { base: 3 } },
-          vitais: { cargasSorte: 1, pvAtual: 0, marcadores: [true, true, true] },
+          vitais: { cargasSorte: 1, pvAtual: 0, marcadores: [false, false, false] },
           buffs: [{ id: 'b1', nome: 'Tarukaja', alvo: 'FOR', valor: 2, ativo: true, duracao: 2 }],
         },
       },

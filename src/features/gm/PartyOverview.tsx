@@ -8,6 +8,7 @@ import { useCalendar } from '../calendar/calendarContext';
 import { useDice } from '../dice/diceContext';
 import { describePath, useOnline } from '../../app/presence';
 import { useGameLists } from '../campaign/gameListsContext';
+import { markersLeft } from '../combat/combat';
 import { derive } from '../sheet/derived';
 import { normalizeSheet } from '../sheet/schema';
 import { useParty, type PartyProfile, type PartyRow } from './useParty';
@@ -143,9 +144,7 @@ function PartyCard({
         <Meter label="Energia" value={en} max={d.energiaMax} tone="tide" compact />
         <p className="small party-effects">
           {d.inDeathsDoor && (
-            <span className="is-blood">
-              Portas da Morte · {v.marcadores.filter(Boolean).length}/3
-            </span>
+            <span className="is-blood">Portas da Morte · {markersLeft(v.marcadores)}/3</span>
           )}
           {d.statuses.map((s) => (
             <span key={s.id} className="is-blood">

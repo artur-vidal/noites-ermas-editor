@@ -8,6 +8,7 @@ import {
   endOfTurnPatches,
   enemyNames,
   loseMarker,
+  markersLeft,
   nextTurn,
   previousTurn,
   sortEntries,
@@ -117,9 +118,11 @@ describe('helpers', () => {
   });
 
   it('loses the last marker', () => {
-    expect(loseMarker([true, true, true])).toEqual([true, true, false]);
-    expect(loseMarker([true, false, false])).toEqual([false, false, false]);
-    expect(loseMarker([false, false, false])).toEqual([false, false, false]);
+    expect(loseMarker([false, false, false])).toEqual([true, false, false]);
+    expect(loseMarker([true, true, false])).toEqual([true, true, true]);
+    expect(loseMarker([true, true, true])).toEqual([true, true, true]);
+    expect(markersLeft([false, false, false])).toBe(3);
+    expect(markersLeft([true, false, false])).toBe(2);
   });
 });
 

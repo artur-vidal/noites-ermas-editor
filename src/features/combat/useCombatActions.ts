@@ -13,6 +13,7 @@ import {
   endOfTurnPatches,
   enemyNames,
   loseMarker,
+  markersLeft,
   nextTurn,
   previousTurn,
   sortEntries,
@@ -282,7 +283,7 @@ export function useCombatActions(party: PartyRow[] | null) {
     ];
     if (pv > 0 && now <= 0) {
       lines.push(
-        `${name} entrou em Portas da Morte: perde até 5 de Energia e todos os buffs/condições; marque os 3 marcadores.`,
+        `${name} entrou em Portas da Morte: perde até 5 de Energia e todos os buffs/condições.`,
       );
     }
     return lines;
@@ -317,7 +318,7 @@ export function useCombatActions(party: PartyRow[] | null) {
     if (total <= vit) return [`${name}: Portas da Morte, 1d12 = ${total} (VIT ${vit}) → resistiu`];
     const marks = loseMarker(sheet.ficha.vitais.marcadores);
     await patchCharacter(row.id, [{ path: ['ficha', 'vitais', 'marcadores'], value: marks }]);
-    const left = marks.filter(Boolean).length;
+    const left = markersLeft(marks);
     return [
       `${name}: Portas da Morte, 1d12 = ${total} (VIT ${vit}) → perde um marcador (${left} restante${left === 1 ? '' : 's'})`,
       ...(left === 0 ? [`${name} perdeu todos os marcadores.`] : []),

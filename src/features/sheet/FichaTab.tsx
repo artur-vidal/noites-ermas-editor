@@ -8,7 +8,7 @@ import { useDerived, useField, useSheet, useSheetActions } from './context';
 import { DerivedRow } from './DerivedRow';
 import { explain, TIER_LABELS, type Derived } from './derived';
 import { EquipmentTools } from './EquipmentTools';
-import { CheckboxField, NumberField, TextField } from './fields';
+import { NumberField, TextField } from './fields';
 import { LevelUpNotice, RuleWarnings } from './LevelNotices';
 import {
   buffTargetLabel,
@@ -147,19 +147,30 @@ function Vitals({ d }: { d: Derived }) {
         <span className="vg-field-label">Marcadores · Portas da Morte</span>
         <Tip label="Ajuda: Portas da Morte">
           Com PV em 0 ou menos, role 1d12; se passar da sua VIT ({d.attr.VIT.total}), perca um
-          marcador.
+          marcador. Clique num círculo para riscá-lo (marcador perdido) ou desfazer.
         </Tip>
-        <div className="markers">
+        <div className="markers" role="group" aria-label="Marcadores">
           {[0, 1, 2].map((i) => (
-            <CheckboxField
-              key={i}
-              path={['ficha', 'vitais', 'marcadores', String(i)]}
-              label={`${i + 1}`}
-            />
+            <MarkerCircle key={i} index={i} />
           ))}
         </div>
       </div>
     </section>
+  );
+}
+
+/** One Death's Door marker: a filled circle while intact, struck through once lost. */
+function MarkerCircle({ index }: { index: number }) {
+  const [lost, setLost] = useField<boolean>(['ficha', 'vitais', 'marcadores', String(index)]);
+  return (
+    <button
+      type="button"
+      className={`marker-circle ${lost ? 'is-lost' : ''}`}
+      aria-pressed={lost}
+      aria-label={`Marcador ${index + 1}: ${lost ? 'perdido' : 'intacto'}`}
+      title={lost ? 'Perdido. Clique para desfazer.' : 'Intacto. Clique para riscar.'}
+      onClick={() => setLost(!lost, 0)}
+    />
   );
 }
 
