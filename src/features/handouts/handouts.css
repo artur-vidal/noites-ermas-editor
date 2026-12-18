@@ -5,6 +5,9 @@
  */
 
 .handout-overlay {
+  /* Cubic curves (no overshoot), the same length both ways. */
+  --handout-ease-in: cubic-bezier(0.33, 1, 0.68, 1);
+  --handout-ease-out: cubic-bezier(0.32, 0, 0.67, 0);
   --handout-pad-y: 40px;
   --handout-hint-h: 56px;
   position: fixed;
@@ -27,7 +30,7 @@
   background: rgba(3, 8, 14, 0.9);
   /* The app behind must not compete with the white text. */
   backdrop-filter: blur(10px);
-  animation: vg-fade var(--dur-slow) var(--ease-out) both;
+  animation: handout-fade-in var(--dur-moment) var(--handout-ease-in) both;
 }
 
 /* What the stage may use: the viewport minus the paddings and the hint line. */
@@ -36,7 +39,7 @@
   position: relative;
   min-width: 0;
   max-height: var(--handout-room);
-  animation: handout-in var(--dur-moment) var(--ease-paper) both;
+  animation: handout-in var(--dur-moment) var(--handout-ease-in) both;
 }
 .handout-art {
   min-width: 0;
@@ -88,16 +91,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(32px, 6vw, 88px);
+  gap: clamp(20px, 3vw, 44px);
 }
 .handout-item .handout-art {
   max-height: var(--handout-room);
+  justify-content: flex-end;
   perspective: 1400px;
 }
 .handout-item .handout-art img {
   max-height: min(68dvh, var(--handout-room));
-  transform: rotateY(-16deg) rotateX(9deg) rotate(-1.5deg);
-  transform-origin: 60% 50%;
+  transform: rotateY(16deg) rotateX(9deg) rotate(-1.5deg);
+  transform-origin: 40% 50%;
 }
 .handout-item .handout-text {
   max-height: var(--handout-room);
@@ -152,17 +156,29 @@
   animation: vg-fade var(--dur-slow) var(--ease-out) both;
 }
 
-/* Leaving: out to the right, the scrim fades. */
+/*
+ * Leaving: out to the right while the scrim fades with it. The scrim needs its own keyframes:
+ * reusing the entry fade (with `reverse`) keeps the same animation name, which the browser
+ * doesn't restart, and the scrim just vanished at the end.
+ */
 .handout-overlay.is-leaving .handout-stage {
-  animation: handout-out var(--dur-moment) var(--ease-in) forwards;
+  animation: handout-out var(--dur-moment) var(--handout-ease-out) forwards;
 }
-.handout-overlay.is-leaving .handout-scrim {
-  animation: vg-fade var(--dur-moment) var(--ease-in) reverse forwards;
-}
-.is-leaving .handout-hint {
-  visibility: hidden;
+.handout-overlay.is-leaving .handout-scrim,
+.handout-overlay.is-leaving .handout-hint {
+  animation: handout-fade-out var(--dur-moment) var(--handout-ease-out) forwards;
 }
 
+@keyframes handout-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes handout-fade-out {
+  to {
+    opacity: 0;
+  }
+}
 @keyframes handout-in {
   from {
     opacity: 0;
@@ -190,10 +206,11 @@
   }
   .handout-item .handout-art {
     flex: none;
+    justify-content: center;
   }
   .handout-item .handout-art img {
     max-height: 40dvh;
-    transform: rotateY(-10deg) rotateX(6deg) rotate(-1deg);
+    transform: rotateY(10deg) rotateX(6deg) rotate(-1deg);
   }
   .handout-item .handout-text {
     flex: 0 1 auto;
