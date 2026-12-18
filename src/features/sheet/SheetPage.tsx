@@ -32,6 +32,7 @@ import { ClasseTab } from './class/ClasseTab';
 import { CombateTab } from './CombateTab';
 import { FichaTab } from './FichaTab';
 import { ImageDrop } from './ImageDrop';
+import { prefetchSheetImages } from './images';
 import { InformacoesTab } from './InformacoesTab';
 import { PersonaTab } from './PersonaTab';
 import { supabaseTransport } from './supabaseTransport';
@@ -109,6 +110,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
   const lists = useGameLists();
   const gmOnly = useGmOnlyLock();
   useFillPlayerName();
+  usePrefetchSheetArt();
 
   const unavailable = useUnavailable();
   // Quick rolls in the dice panel use this sheet while it is open.
@@ -218,6 +220,15 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
  * A sheet whose "Jogador" is empty when it opens gets the owner's account name written in
  * (once per opening, so clearing the field on purpose sticks until the next visit).
  */
+/** Downloads every persona's art when the sheet opens, so switching personas shows it at once. */
+function usePrefetchSheetArt() {
+  const sheet = useSheet();
+  const key = [sheet.ficha.identidade.retrato, ...sheet.personas.map((p) => p.arte)].join('|');
+  useEffect(() => {
+    prefetchSheetImages(key.split('|'));
+  }, [key]);
+}
+
 function useFillPlayerName() {
   const ownerName = useOwnerName();
   const ready = useSheetSelect((s) => s.row !== null && s.status !== 'loading');

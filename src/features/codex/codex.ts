@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { supabase } from '../../lib/supabase';
+import { useSignedUrl } from '../../lib/signedUrls';
 import { shrink } from '../sheet/images';
 
 /** An NPC of the campaign. `arcana` is 0–21 (optional); `confidente` makes it that Arcana's Confidant. */
@@ -140,21 +141,7 @@ export async function removePortrait(path: string): Promise<void> {
   await supabase?.storage.from(BUCKET).remove([path]);
 }
 
-/** Signed URL for a portrait (the bucket is private). */
+/** Signed URL for a portrait (the bucket is private), cached across screens. */
 export function usePortraitUrl(path: string | null): string | null {
-  const [state, setState] = useState<{ path: string; url: string } | null>(null);
-  useEffect(() => {
-    if (!path || !supabase) return;
-    let cancelled = false;
-    void supabase.storage
-      .from(BUCKET)
-      .createSignedUrl(path, 60 * 60)
-      .then(({ data }) => {
-        if (!cancelled && data) setState({ path, url: data.signedUrl });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [path]);
-  return path && state?.path === path ? state.url : null;
+  return useSignedUrl(BUCKET, path);
 }

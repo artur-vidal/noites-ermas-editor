@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { prefetchImages, useSignedUrl } from '../../lib/signedUrls';
 
 const BUCKET = 'sheet-images';
 const MAX_SIDE = 768;
@@ -43,23 +43,12 @@ export async function deleteSheetImage(path: string): Promise<void> {
   await supabase?.storage.from(BUCKET).remove([path]);
 }
 
-/** Temporary URL for a private image (the bucket isn't public). */
+/** Signed URL for a private sheet image (the bucket isn't public), cached across screens. */
 export function useSheetImageUrl(path: string | null): string | null {
-  const [state, setState] = useState<{ path: string; url: string } | null>(null);
+  return useSignedUrl(BUCKET, path);
+}
 
-  useEffect(() => {
-    if (!path || !supabase) return;
-    let cancelled = false;
-    void supabase.storage
-      .from(BUCKET)
-      .createSignedUrl(path, 60 * 60)
-      .then(({ data }) => {
-        if (!cancelled && data) setState({ path, url: data.signedUrl });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [path]);
-
-  return path && state?.path === path ? state.url : null;
+/** Warms the cache for images that are about to be shown (e.g. every persona's art). */
+export function prefetchSheetImages(paths: (string | null | undefined)[]): void {
+  prefetchImages(BUCKET, paths);
 }

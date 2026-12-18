@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { signedUrl } from '../../lib/signedUrls';
 import { shrink } from '../sheet/images';
 
 export interface Handout {
@@ -115,10 +116,8 @@ export async function deleteHandout(h: Handout): Promise<void> {
   await supabase.from('handouts').delete().eq('id', h.id);
 }
 
-export async function signedImageUrl(path: string): Promise<string | null> {
-  if (!supabase) return null;
-  const { data } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
-  return data?.signedUrl ?? null;
+export function signedImageUrl(path: string): Promise<string | null> {
+  return signedUrl(BUCKET, path);
 }
 
 /** Waits until the image is downloaded (so it slides in complete), at most `ms`. */
