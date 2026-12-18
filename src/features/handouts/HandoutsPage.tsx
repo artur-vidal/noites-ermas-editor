@@ -6,7 +6,6 @@ import {
   listPlayers,
   recipientsLabel,
   sendHandout,
-  setHandoutMode,
   signedImageUrl,
   type Handout,
   type HandoutMode,
@@ -105,19 +104,6 @@ export function HandoutsPage() {
     }
   }
 
-  /** Optimistic: the choice shows at once and is undone if saving fails. */
-  async function changeMode(h: Handout, m: HandoutMode) {
-    const put = (modo: HandoutMode) =>
-      setList((l) => l?.map((x) => (x.id === h.id ? { ...x, modo } : x)) ?? l);
-    put(m);
-    try {
-      await setHandoutMode(h.id, m);
-    } catch (e) {
-      put(h.modo);
-      setError((e as Error).message);
-    }
-  }
-
   async function resend(h: Handout, to: string[] | null) {
     try {
       const updated = await sendHandout(h.id, to);
@@ -162,7 +148,6 @@ export function HandoutsPage() {
                   h={h}
                   players={players}
                   onSend={(to) => void resend(h, to)}
-                  onMode={(m) => void changeMode(h, m)}
                   onPreview={() => preview(h)}
                   onDelete={async () => {
                     if (
@@ -268,14 +253,12 @@ function HandoutRow({
   h,
   players,
   onSend,
-  onMode,
   onPreview,
   onDelete,
 }: {
   h: Handout;
   players: Player[];
   onSend: (to: string[] | null) => void;
-  onMode: (m: HandoutMode) => void;
   onPreview: () => void;
   onDelete: () => void;
 }) {
@@ -336,7 +319,6 @@ function HandoutRow({
       </div>
       {choosing && (
         <div className="handout-resend">
-          <ModePicker value={h.modo} onChange={onMode} />
           <RecipientPicker players={players} value={to} onChange={setTo} />
           <div className="handout-actions">
             <Button

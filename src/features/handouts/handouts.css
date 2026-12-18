@@ -98,10 +98,18 @@
   justify-content: flex-end;
   perspective: 1400px;
 }
+.handout-item .handout-art {
+  /* Set by the pointer (-1…1); the paper leans a few degrees towards the mouse. */
+  --tilt-x: 0;
+  --tilt-y: 0;
+  --tilt-reach: calc(4deg * var(--motion-distance));
+}
 .handout-item .handout-art img {
   max-height: min(68dvh, var(--handout-room));
-  transform: rotateY(16deg) rotateX(9deg) rotate(-1.5deg);
+  transform: rotateY(calc(16deg - var(--tilt-x) * var(--tilt-reach)))
+    rotateX(calc(9deg - var(--tilt-y) * var(--tilt-reach))) rotate(-1.5deg);
   transform-origin: 40% 50%;
+  transition: transform 600ms cubic-bezier(0.33, 1, 0.68, 1);
 }
 .handout-item .handout-text {
   max-height: var(--handout-room);
@@ -210,7 +218,8 @@
   }
   .handout-item .handout-art img {
     max-height: 40dvh;
-    transform: rotateY(10deg) rotateX(6deg) rotate(-1deg);
+    transform: rotateY(calc(10deg - var(--tilt-x) * var(--tilt-reach)))
+      rotateX(calc(6deg - var(--tilt-y) * var(--tilt-reach))) rotate(-1deg);
   }
   .handout-item .handout-text {
     flex: 0 1 auto;

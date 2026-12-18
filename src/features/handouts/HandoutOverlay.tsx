@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { DURATION, ms } from '../../ui/motion';
 import { CLOSE_AFTER_MS, type Handout } from './handouts';
 import './handouts.css';
@@ -19,7 +19,10 @@ export function HandoutOverlay({ shown, onDone }: { shown: Shown; onDone: () => 
   const [canClose, setCanClose] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const art = useRef<HTMLDivElement>(null);
   const h = shown.handout;
+  const isItem = h.modo !== 'ser';
+  usePointerTilt(ref, art, isItem && !!shown.url);
 
   useEffect(() => {
     ref.current?.focus();
@@ -58,7 +61,7 @@ export function HandoutOverlay({ shown, onDone }: { shown: Shown; onDone: () => 
         className={`handout-stage handout-${h.modo === 'ser' ? 'ser' : 'item'} ${shown.url ? '' : 'no-image'}`}
       >
         {shown.url && (
-          <div className="handout-art">
+          <div ref={art} className="handout-art">
             <img src={shown.url} alt="" />
           </div>
         )}
@@ -72,4 +75,37 @@ export function HandoutOverlay({ shown, onDone }: { shown: Shown; onDone: () => 
       </p>
     </div>
   );
+}
+
+/**
+ * Items lean a little towards the mouse. The pointer's offset from the centre (-1…1 on each
+ * axis) goes to CSS variables on the art, so moving the mouse never re-renders. Only for a
+ * real hovering pointer; reduced motion zeroes the effect in CSS.
+ */
+function usePointerTilt(
+  area: RefObject<HTMLElement | null>,
+  target: RefObject<HTMLElement | null>,
+  enabled: boolean,
+) {
+  useEffect(() => {
+    const el = area.current;
+    if (!enabled || !el || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    let frame = 0;
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const t = target.current;
+        if (!t) return;
+        const x = (e.clientX / window.innerWidth) * 2 - 1;
+        const y = (e.clientY / window.innerHeight) * 2 - 1;
+        t.style.setProperty('--tilt-x', x.toFixed(3));
+        t.style.setProperty('--tilt-y', y.toFixed(3));
+      });
+    };
+    el.addEventListener('pointermove', onMove);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener('pointermove', onMove);
+    };
+  }, [area, target, enabled]);
 }

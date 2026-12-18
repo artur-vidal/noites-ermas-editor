@@ -127,10 +127,10 @@ test('a "ser" handout shows its image above the text; items are the default', as
   const title = await dialog.getByRole('heading', { name: 'A Dama da Neblina' }).boundingBox();
   expect(image!.y + image!.height).toBeLessThanOrEqual(title!.y);
 
-  // The saved row says which kind it is, and the mode can change before resending.
+  // The kind is saved with the handout; resending doesn't ask for it again.
   const row = gm.getByRole('listitem', { name: 'A Dama da Neblina' });
   await expect(row).toContainText('Ser ·');
   await row.getByRole('button', { name: 'Reenviar' }).click();
-  await row.getByRole('radio', { name: /^Item/ }).check();
-  await expect(row).toContainText('Item ·');
+  await expect(row.getByRole('button', { name: 'Enviar para todos' })).toBeVisible();
+  await expect(row.getByRole('radio', { name: /^Item|^Ser/ })).toHaveCount(0);
 });

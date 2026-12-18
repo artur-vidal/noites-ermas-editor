@@ -99,19 +99,6 @@ export async function createHandout(
   return updated as Handout;
 }
 
-/** Switches between the item and ser layouts. */
-export async function setHandoutMode(id: string, modo: HandoutMode): Promise<Handout> {
-  if (!supabase) throw new Error('Sem conexão');
-  const { data, error } = await supabase
-    .from('handouts')
-    .update({ modo })
-    .eq('id', id)
-    .select(HANDOUT_COLUMNS)
-    .single();
-  if (error || !data) throw new Error(error?.message ?? 'Erro ao salvar');
-  return data as Handout;
-}
-
 /** Shows it (again) on every player's screen. */
 export async function sendHandout(
   id: string,
