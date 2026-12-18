@@ -105,11 +105,11 @@
   /* Set by the pointer (-1…1); the paper leans a few degrees towards the mouse. */
   --tilt-x: 0;
   --tilt-y: 0;
-  --tilt-reach: calc(6deg * var(--motion-distance));
+  --tilt-reach: calc(10deg * var(--motion-distance));
 }
 .handout-item .handout-art img {
   max-height: min(68dvh, var(--handout-room));
-  transform: rotateY(calc(16deg - var(--tilt-x) * var(--tilt-reach)))
+  transform: rotateY(calc(16deg + var(--tilt-x) * var(--tilt-reach)))
     rotateX(calc(9deg - var(--tilt-y) * var(--tilt-reach))) rotate(-1.5deg);
   transform-origin: 40% 50%;
   transition: transform 600ms cubic-bezier(0.33, 1, 0.68, 1);
@@ -222,7 +222,7 @@
   }
   .handout-item .handout-art img {
     max-height: 40dvh;
-    transform: rotateY(calc(10deg - var(--tilt-x) * var(--tilt-reach)))
+    transform: rotateY(calc(10deg + var(--tilt-x) * var(--tilt-reach)))
       rotateX(calc(6deg - var(--tilt-y) * var(--tilt-reach))) rotate(-1deg);
   }
   .handout-item .handout-text {
