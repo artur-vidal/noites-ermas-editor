@@ -44,14 +44,6 @@
     opacity: 0.95;
   }
 }
-@keyframes vg-shimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
 
 /* First appearance of a list of cards: fade + rise, staggered by --i (max 8). */
 .vg-appear {

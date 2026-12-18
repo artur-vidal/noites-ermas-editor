@@ -66,14 +66,27 @@
   background: var(--tide-soft);
   color: var(--tide);
 }
+/* Playing: the disc breathes out by 5px. The disc is drawn by a layer that scales (transform
+   only): at rest it is exactly the 36px icon, at the peak 46px (the old 5px ring). */
 .media-dock-toggle.is-playing .media-dock-icon {
-  box-shadow: 0 0 0 0 var(--tide-soft);
+  position: relative;
+  isolation: isolate;
+  background: none;
+}
+.media-dock-toggle.is-playing .media-dock-icon::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  z-index: -1;
+  border-radius: var(--radius-pill);
+  background: var(--tide-soft);
+  transform: scale(calc(36 / 46));
   animation: media-playing 2.4s var(--ease-glow) infinite;
   animation-play-state: var(--motion-loops);
 }
 @keyframes media-playing {
   50% {
-    box-shadow: 0 0 0 5px var(--tide-soft);
+    transform: scale(1);
   }
 }
 .media-dock-title {

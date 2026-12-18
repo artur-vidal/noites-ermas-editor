@@ -131,6 +131,20 @@
   box-shadow: 0 0 18px -4px var(--glow-halo);
 }
 .vg-meter.is-strong .vg-meter-fill {
+  overflow: hidden;
+  background: var(--glow);
+  box-shadow: 0 0 16px var(--glow-halo);
+}
+/* The light running along a strong bond. The gradient lives on a wider layer that slides
+   (transform only, so the compositor runs it without a repaint per frame). The pattern repeats
+   every fill-width, so sliding one width per 2 s matches the old 4 s background-position loop. */
+.vg-meter.is-strong .vg-meter-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -100%;
+  width: 200%;
   background: linear-gradient(
     90deg,
     var(--glow) 0%,
@@ -139,10 +153,16 @@
     var(--glow-core) 75%,
     var(--glow) 100%
   );
-  background-size: 200% 100%;
-  box-shadow: 0 0 16px var(--glow-halo);
-  animation: vg-shimmer 4s linear infinite;
+  animation: vg-meter-shimmer 2s linear infinite;
   animation-play-state: var(--motion-loops);
+}
+@keyframes vg-meter-shimmer {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
+  }
 }
 .vg-meter.is-strong .vg-meter-label,
 .vg-meter.is-strong .vg-meter-value strong {

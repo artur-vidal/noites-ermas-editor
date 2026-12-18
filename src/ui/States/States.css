@@ -1,17 +1,38 @@
 /* Skeleton: shimmers slowly. */
 .vg-skeleton {
+  position: relative;
   display: block;
   max-width: 100%;
+  overflow: hidden;
   border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+}
+/* The shimmer slides on its own layer (transform only, no repaint per frame). Each 2-width
+   tile is the old 200% background; sliding one tile per loop matches the old animation. */
+.vg-skeleton::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -300%;
+  width: 400%;
   background: linear-gradient(
-    90deg,
-    var(--paper-sunken) 0%,
-    var(--rule) 50%,
-    var(--paper-sunken) 100%
-  );
-  background-size: 200% 100%;
-  animation: vg-shimmer 1.6s linear infinite;
+      90deg,
+      var(--paper-sunken) 0%,
+      var(--rule) 50%,
+      var(--paper-sunken) 100%
+    )
+    0 0 / 50% 100% repeat-x;
+  animation: vg-skeleton-shimmer 1.6s linear infinite;
   animation-play-state: var(--motion-loops);
+}
+@keyframes vg-skeleton-shimmer {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
+  }
 }
 
 .vg-empty {
