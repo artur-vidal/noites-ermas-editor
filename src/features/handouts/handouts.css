@@ -105,7 +105,7 @@
   /* Set by the pointer (-1…1); the paper leans a few degrees towards the mouse. */
   --tilt-x: 0;
   --tilt-y: 0;
-  --tilt-reach: calc(4deg * var(--motion-distance));
+  --tilt-reach: calc(6deg * var(--motion-distance));
 }
 .handout-item .handout-art img {
   max-height: min(68dvh, var(--handout-room));
