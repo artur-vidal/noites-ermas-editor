@@ -2,10 +2,14 @@ import { supabase } from '../../lib/supabase';
 import { signedUrl } from '../../lib/signedUrls';
 import { shrink } from '../sheet/images';
 
+/** "item": tilted image beside the text; "ser" (a being): image on top, text below. */
+export type HandoutMode = 'item' | 'ser';
+
 export interface Handout {
   id: string;
   titulo: string;
   descricao: string;
+  modo: HandoutMode;
   imagem: string | null;
   sent_at: string | null;
   /** Player ids it was sent to; null = everyone. */
@@ -18,7 +22,8 @@ export interface Player {
   nome: string;
 }
 
-export const HANDOUT_COLUMNS = 'id, titulo, descricao, imagem, sent_at, destinatarios, created_at';
+export const HANDOUT_COLUMNS =
+  'id, titulo, descricao, modo, imagem, sent_at, destinatarios, created_at';
 const BUCKET = 'handout-images';
 /** Handouts are read on screen, so they keep more detail than portraits. */
 const MAX_SIDE = 1600;
@@ -57,7 +62,7 @@ export function recipientsLabel(ids: string[] | null, players: Player[]): string
 }
 
 export async function createHandout(
-  h: { titulo: string; descricao: string },
+  h: { titulo: string; descricao: string; modo: HandoutMode },
   image: File | null,
   send: boolean,
   destinatarios: string[] | null = null,
@@ -65,7 +70,7 @@ export async function createHandout(
   if (!supabase) throw new Error('Sem conexão');
   const { data, error } = await supabase
     .from('handouts')
-    .insert({ titulo: h.titulo, descricao: h.descricao })
+    .insert({ titulo: h.titulo, descricao: h.descricao, modo: h.modo })
     .select(HANDOUT_COLUMNS)
     .single();
   if (error || !data) throw new Error(error?.message ?? 'Erro ao salvar');
@@ -92,6 +97,19 @@ export async function createHandout(
     .single();
   if (err || !updated) throw new Error(err?.message ?? 'Erro ao salvar');
   return updated as Handout;
+}
+
+/** Switches between the item and ser layouts. */
+export async function setHandoutMode(id: string, modo: HandoutMode): Promise<Handout> {
+  if (!supabase) throw new Error('Sem conexão');
+  const { data, error } = await supabase
+    .from('handouts')
+    .update({ modo })
+    .eq('id', id)
+    .select(HANDOUT_COLUMNS)
+    .single();
+  if (error || !data) throw new Error(error?.message ?? 'Erro ao salvar');
+  return data as Handout;
 }
 
 /** Shows it (again) on every player's screen. */

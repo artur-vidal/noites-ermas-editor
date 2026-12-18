@@ -103,3 +103,34 @@ test('a handout can go to chosen players only', async ({ browser }) => {
   await row.getByRole('button', { name: 'Enviar para todos' }).click();
   await expect(bia.getByRole('dialog', { name: 'Handout: Bilhete para a Ana' })).toBeVisible();
 });
+
+test('a "ser" handout shows its image above the text; items are the default', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await gm.getByRole('link', { name: 'Handouts' }).click();
+  await expect(gm.getByRole('radio', { name: /^Item/ })).toBeChecked();
+
+  await gm.locator('input[type=file]').setInputFiles({
+    name: 'retrato.png',
+    mimeType: 'image/png',
+    buffer: PNG,
+  });
+  await gm.getByLabel('Título').fill('A Dama da Neblina');
+  await gm.getByRole('radio', { name: /^Ser/ }).check();
+  await gm.getByRole('button', { name: 'Enviar agora' }).click();
+
+  const dialog = ana.getByRole('dialog', { name: 'Handout: A Dama da Neblina' });
+  await expect(dialog.locator('.handout-ser')).toBeVisible();
+  const image = await dialog.locator('img').boundingBox();
+  const title = await dialog.getByRole('heading', { name: 'A Dama da Neblina' }).boundingBox();
+  expect(image!.y + image!.height).toBeLessThanOrEqual(title!.y);
+
+  // The saved row says which kind it is, and the mode can change before resending.
+  const row = gm.getByRole('listitem', { name: 'A Dama da Neblina' });
+  await expect(row).toContainText('Ser ·');
+  await row.getByRole('button', { name: 'Reenviar' }).click();
+  await row.getByRole('radio', { name: /^Item/ }).check();
+  await expect(row).toContainText('Item ·');
+});

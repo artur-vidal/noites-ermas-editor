@@ -6,10 +6,13 @@ import {
   listPlayers,
   recipientsLabel,
   sendHandout,
+  setHandoutMode,
   signedImageUrl,
   type Handout,
+  type HandoutMode,
   type Player,
 } from './handouts';
+import { ModePicker } from './ModePicker';
 import { RecipientPicker } from './RecipientPicker';
 import { useHandoutPreview } from './handoutContext';
 import './handouts.css';
@@ -42,6 +45,7 @@ export function HandoutsPage() {
   const [list, setList] = useState<Handout[] | null>(null);
   const [titulo, setTitulo] = useState('');
   const [descricao, setDescricao] = useState('');
+  const [modo, setModo] = useState<HandoutMode>('item');
   const [file, setFile] = useState<File | null>(null);
   const [localUrl, setLocalUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -67,6 +71,7 @@ export function HandoutsPage() {
     id: 'rascunho',
     titulo: titulo.trim() || 'Sem título',
     descricao: descricao.trim(),
+    modo,
     imagem: null,
     sent_at: null,
     destinatarios: para,
@@ -79,7 +84,7 @@ export function HandoutsPage() {
     setError(null);
     try {
       const h = await createHandout(
-        { titulo: titulo.trim(), descricao: descricao.trim() },
+        { titulo: titulo.trim(), descricao: descricao.trim(), modo },
         file,
         send,
         para,
@@ -97,6 +102,19 @@ export function HandoutsPage() {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** Optimistic: the choice shows at once and is undone if saving fails. */
+  async function changeMode(h: Handout, m: HandoutMode) {
+    const put = (modo: HandoutMode) =>
+      setList((l) => l?.map((x) => (x.id === h.id ? { ...x, modo } : x)) ?? l);
+    put(m);
+    try {
+      await setHandoutMode(h.id, m);
+    } catch (e) {
+      put(h.modo);
+      setError((e as Error).message);
     }
   }
 
@@ -144,6 +162,7 @@ export function HandoutsPage() {
                   h={h}
                   players={players}
                   onSend={(to) => void resend(h, to)}
+                  onMode={(m) => void changeMode(h, m)}
                   onPreview={() => preview(h)}
                   onDelete={async () => {
                     if (
@@ -176,7 +195,7 @@ export function HandoutsPage() {
             </Field>
             <Field
               label="Descrição"
-              hint="Aparece para os jogadores na fonte das histórias, numa folha sobre a tela."
+              hint="Aparece para os jogadores embaixo do título, na fonte das histórias."
             >
               <TextArea
                 className="lore"
@@ -210,6 +229,7 @@ export function HandoutsPage() {
                 </Button>
               )}
             </div>
+            <ModePicker value={modo} onChange={setModo} />
             <RecipientPicker players={players} value={para} onChange={setPara} />
             <div className="handout-actions">
               <Button type="submit" icon="handouts" disabled={busy || !titulo.trim() || nobody}>
@@ -248,12 +268,14 @@ function HandoutRow({
   h,
   players,
   onSend,
+  onMode,
   onPreview,
   onDelete,
 }: {
   h: Handout;
   players: Player[];
   onSend: (to: string[] | null) => void;
+  onMode: (m: HandoutMode) => void;
   onPreview: () => void;
   onDelete: () => void;
 }) {
@@ -280,6 +302,7 @@ function HandoutRow({
         <div className="handout-row-text">
           <strong>{h.titulo}</strong>
           <span className="small">
+            {h.modo === 'ser' ? 'Ser · ' : 'Item · '}
             {h.sent_at
               ? `Enviado ${time(h.sent_at)} para ${recipientsLabel(h.destinatarios, players)}`
               : 'Rascunho'}
@@ -313,6 +336,7 @@ function HandoutRow({
       </div>
       {choosing && (
         <div className="handout-resend">
+          <ModePicker value={h.modo} onChange={onMode} />
           <RecipientPicker players={players} value={to} onChange={setTo} />
           <div className="handout-actions">
             <Button

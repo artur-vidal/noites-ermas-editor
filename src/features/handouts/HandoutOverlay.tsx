@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Card } from '../../ui';
 import { DURATION, ms } from '../../ui/motion';
 import { CLOSE_AFTER_MS, type Handout } from './handouts';
 import './handouts.css';
@@ -11,8 +10,10 @@ export interface Shown {
 }
 
 /**
- * The scrim dims the app; the taped handout slides up and settles with a slight tilt.
- * After 3 s a click (or Esc/Enter) sends it away and the scrim fades.
+ * The scrim darkens the app and the handout slides in from the left to the centre. After 3 s
+ * a click (or Esc/Enter) sends it out to the right and the scrim fades.
+ * "item": the image tilted like a paper, the white title and description beside it.
+ * "ser": the image on top, the title and description below.
  */
 export function HandoutOverlay({ shown, onDone }: { shown: Shown; onDone: () => void }) {
   const [canClose, setCanClose] = useState(false);
@@ -28,7 +29,7 @@ export function HandoutOverlay({ shown, onDone }: { shown: Shown; onDone: () => 
 
   useEffect(() => {
     if (!leaving) return;
-    const t = setTimeout(onDone, ms(DURATION.slow));
+    const t = setTimeout(onDone, ms(DURATION.moment));
     return () => clearTimeout(t);
   }, [leaving, onDone]);
 
@@ -53,18 +54,18 @@ export function HandoutOverlay({ shown, onDone }: { shown: Shown; onDone: () => 
       }}
     >
       <div className="handout-scrim" aria-hidden="true" />
-      <div className="handout-sheet">
-        <Card tape className={`handout-card ${shown.url ? '' : 'no-image'}`} as="article">
-          {shown.url && (
-            <div className="handout-image">
-              <img src={shown.url} alt="" />
-            </div>
-          )}
-          <div className="handout-text">
-            <h2 className="display-l handout-title">{h.titulo}</h2>
-            {h.descricao && <p className="lore handout-desc">{h.descricao}</p>}
+      <div
+        className={`handout-stage handout-${h.modo === 'ser' ? 'ser' : 'item'} ${shown.url ? '' : 'no-image'}`}
+      >
+        {shown.url && (
+          <div className="handout-art">
+            <img src={shown.url} alt="" />
           </div>
-        </Card>
+        )}
+        <div className="handout-text">
+          <h2 className="handout-title">{h.titulo}</h2>
+          {h.descricao && <p className="lore handout-desc">{h.descricao}</p>}
+        </div>
       </div>
       <p className="note handout-hint" aria-live="polite">
         {canClose ? 'Clique para fechar' : ''}
