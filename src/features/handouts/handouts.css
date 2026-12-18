@@ -8,6 +8,9 @@
   /* Cubic curves (no overshoot), the same length both ways. */
   --handout-ease-in: cubic-bezier(0.33, 1, 0.68, 1);
   --handout-ease-out: cubic-bezier(0.32, 0, 0.67, 0);
+  /* On the way out the scrim stays this much longer than the handout (keep in sync with
+     SCRIM_LINGER_MS in HandoutOverlay.tsx). */
+  --handout-linger: calc(500ms * var(--motion-distance));
   --handout-pad-y: 40px;
   --handout-hint-h: 56px;
   position: fixed;
@@ -165,7 +168,7 @@
 }
 
 /*
- * Leaving: out to the right while the scrim fades with it. The scrim needs its own keyframes:
+ * Leaving: out to the right while the scrim fades with it, finishing half a second later. The scrim needs its own keyframes:
  * reusing the entry fade (with `reverse`) keeps the same animation name, which the browser
  * doesn't restart, and the scrim just vanished at the end.
  */
@@ -174,7 +177,8 @@
 }
 .handout-overlay.is-leaving .handout-scrim,
 .handout-overlay.is-leaving .handout-hint {
-  animation: handout-fade-out var(--dur-moment) var(--handout-ease-out) forwards;
+  animation: handout-fade-out calc(var(--dur-moment) + var(--handout-linger))
+    var(--handout-ease-out) forwards;
 }
 
 @keyframes handout-fade-in {

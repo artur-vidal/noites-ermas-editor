@@ -3,6 +3,9 @@ import { DURATION, ms } from '../../ui/motion';
 import { CLOSE_AFTER_MS, type Handout } from './handouts';
 import './handouts.css';
 
+/** The scrim finishes fading this long after the handout has left (see handouts.css). */
+const SCRIM_LINGER_MS = 500;
+
 export interface Shown {
   key: string;
   handout: Handout;
@@ -32,7 +35,7 @@ export function HandoutOverlay({ shown, onDone }: { shown: Shown; onDone: () => 
 
   useEffect(() => {
     if (!leaving) return;
-    const t = setTimeout(onDone, ms(DURATION.moment));
+    const t = setTimeout(onDone, ms(DURATION.moment + SCRIM_LINGER_MS));
     return () => clearTimeout(t);
   }, [leaving, onDone]);
 
