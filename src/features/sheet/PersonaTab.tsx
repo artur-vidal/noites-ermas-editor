@@ -1,6 +1,6 @@
 import { CompendiumPicker } from '../compendium/CompendiumPicker';
 import { spellsFor, toPersona, toSpell } from '../compendium/compendium';
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import {
   isBonusLevel,
   parseTier,
@@ -27,7 +27,7 @@ import {
 import { Button, Card, EmptyState, Icon, Note, Stamp, Tip, useConfirm } from '../../ui';
 import { useFlipChildren } from '../../ui/motion';
 
-export function PersonaTab({ characterId }: { characterId: string }) {
+export const PersonaTab = memo(function PersonaTab({ characterId }: { characterId: string }) {
   const confirm = useConfirm();
   const sheet = useSheet();
   const { set } = useSheetActions();
@@ -155,7 +155,7 @@ export function PersonaTab({ characterId }: { characterId: string }) {
       </div>
     </Card>
   );
-}
+});
 
 function PersonaEditor({
   index,

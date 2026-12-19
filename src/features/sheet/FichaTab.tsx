@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router';
-import { useState, type FormEvent } from 'react';
+import { memo, useState, type FormEvent } from 'react';
 import { Button, Card, Icon, Meter, Note, Stamp, StampList, Tip } from '../../ui';
 import { useAnimatedNumber } from '../../ui/motion';
 import { useGameLists } from '../campaign/gameListsContext';
@@ -20,7 +20,7 @@ import {
 import { SocialIcon } from './SocialIcon';
 import { useRemoteFlash } from './useRemoteFlash';
 
-export function FichaTab() {
+export const FichaTab = memo(function FichaTab() {
   const sheet = useSheet();
   const d = useDerived();
 
@@ -53,7 +53,7 @@ export function FichaTab() {
       </div>
     </>
   );
-}
+});
 
 /** PV, Energia and Luck as rulers, with the exact numbers editable underneath. */
 function Vitals({ d }: { d: Derived }) {

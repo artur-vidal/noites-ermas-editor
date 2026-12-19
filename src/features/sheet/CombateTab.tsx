@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Card, Tip } from '../../ui';
 import { useAnimatedNumber } from '../../ui/motion';
 import { useGameLists } from '../campaign/gameListsContext';
@@ -11,7 +12,7 @@ import { COMBAT_ATTRS, SOCIAL_SKILLS, type CombatAttr } from './schema';
 import { StatusCard } from './StatusCard';
 
 /** Everything that changes turn to turn: conditions, buffs, totals, rolls, the active Persona. */
-export function CombateTab() {
+export const CombateTab = memo(function CombateTab() {
   const d = useDerived();
   const lists = useGameLists();
 
@@ -57,7 +58,7 @@ export function CombateTab() {
       </div>
     </Card>
   );
-}
+});
 
 function TotalBox({ attr, d }: { attr: CombatAttr; d: Derived }) {
   const a = d.attr[attr];

@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { memo, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { useField, useSheetActions } from './context';
 import type { Path } from './path';
 import type { Num } from './schema';
@@ -16,6 +16,45 @@ interface BaseProps {
   className?: string;
   style?: CSSProperties;
   inputClassName?: string;
+}
+
+/** One prop, compared by content when it's a plain array or object (paths, options, styles). */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
+  }
+  if (
+    a !== null &&
+    b !== null &&
+    typeof a === 'object' &&
+    typeof b === 'object' &&
+    Object.getPrototypeOf(a) === Object.prototype &&
+    Object.getPrototypeOf(b) === Object.prototype &&
+    !('$$typeof' in a)
+  ) {
+    const ka = Object.keys(a);
+    const rb = b as Record<string, unknown>;
+    return (
+      ka.length === Object.keys(b).length &&
+      ka.every((k) => Object.is((a as Record<string, unknown>)[k], rb[k]))
+    );
+  }
+  return false;
+}
+
+/**
+ * Field props are equal when every prop is; call sites pass inline paths and option lists, so
+ * those are compared by content. Fields read their own value from the sheet, so a field whose
+ * props didn't change can skip its parent's re-render (a keystroke elsewhere, a dice roll).
+ */
+function sameFieldProps<P extends object>(a: P, b: P): boolean {
+  const ra = a as Record<string, unknown>;
+  const rb = b as Record<string, unknown>;
+  const keys = Object.keys(ra);
+  return (
+    keys.length === Object.keys(rb).length && keys.every((k) => k in rb && sameValue(ra[k], rb[k]))
+  );
 }
 
 function Label({ id, label, srLabel }: { id: string; label?: ReactNode; srLabel?: string }) {
@@ -77,7 +116,7 @@ function ResetButton({ auto, onReset }: { auto: string | number; onReset: () => 
  * Text input. If `auto` is given, an empty field shows the computed text (e.g. a social title)
  * and typing replaces it; the reset button clears the override.
  */
-export function TextField({
+export const TextField = memo(function TextField({
   path,
   label,
   srLabel,
@@ -115,9 +154,9 @@ export function TextField({
       )}
     </FieldShell>
   );
-}
+}, sameFieldProps);
 
-export function TextArea({
+export const TextArea = memo(function TextArea({
   path,
   label,
   srLabel,
@@ -148,7 +187,7 @@ export function TextArea({
       )}
     </FieldShell>
   );
-}
+}, sameFieldProps);
 
 function parseNum(text: string): Num | undefined {
   const t = text.trim().replace(',', '.');
@@ -161,7 +200,7 @@ function parseNum(text: string): Num | undefined {
  * Number in its own box. Tolerates partial typing ("-", "") and stores `null` when empty.
  * If `auto` is given, an empty field shows the computed value and a reset button restores it.
  */
-export function NumberField({
+export const NumberField = memo(function NumberField({
   path,
   label,
   srLabel,
@@ -230,9 +269,9 @@ export function NumberField({
       )}
     </FieldShell>
   );
-}
+}, sameFieldProps);
 
-export function SelectField({
+export const SelectField = memo(function SelectField({
   path,
   label,
   srLabel,
@@ -272,10 +311,10 @@ export function SelectField({
       )}
     </FieldShell>
   );
-}
+}, sameFieldProps);
 
 /** Free text with suggestions: pick from the list or type anything (homebrew-friendly). */
-export function ComboField({
+export const ComboField = memo(function ComboField({
   path,
   label,
   srLabel,
@@ -313,9 +352,15 @@ export function ComboField({
       )}
     </FieldShell>
   );
-}
+}, sameFieldProps);
 
-export function CheckboxField({ path, label }: { path: Path; label: string }) {
+export const CheckboxField = memo(function CheckboxField({
+  path,
+  label,
+}: {
+  path: Path;
+  label: string;
+}) {
   const [value, setValue] = useField<boolean>(path);
   return (
     <label className="check sheet-check">
@@ -323,4 +368,4 @@ export function CheckboxField({ path, label }: { path: Path; label: string }) {
       <span>{label}</span>
     </label>
   );
-}
+}, sameFieldProps);

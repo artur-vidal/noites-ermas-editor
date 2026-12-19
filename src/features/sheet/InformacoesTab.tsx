@@ -1,6 +1,6 @@
 import { CompendiumPicker } from '../compendium/CompendiumPicker';
 import { toItem, toWeapon } from '../compendium/compendium';
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { ConfidantsCard } from '../campaign/ConfidantsCard';
 import { useDerived, useSheetActions, useSheet, useGmOnlyLock } from './context';
@@ -19,7 +19,7 @@ const SUBTABS = [
 ] as const;
 type SubTab = (typeof SUBTABS)[number]['key'] | 'atividades';
 
-export function InformacoesTab() {
+export const InformacoesTab = memo(function InformacoesTab() {
   const [tab, setTab] = useState<SubTab>('progresso');
   const isGm = useAuth().profile?.role === 'gm';
   const { id } = useParams();
@@ -48,7 +48,7 @@ export function InformacoesTab() {
       </div>
     </Card>
   );
-}
+});
 
 const P = ['informacoes', 'progresso'];
 

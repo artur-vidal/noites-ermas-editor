@@ -15,16 +15,17 @@ import {
   type TabItem,
 } from '../../ui';
 import { GmNotes } from '../gm/GmNotes';
-import { useDice, useDiceCharacter } from '../dice/diceContext';
+import { useDiceActions, useDiceCharacter } from '../dice/diceContext';
 import { SheetFiles } from './SheetFiles';
 import {
   SheetContext,
   useDerived,
+  useDerivedSelect,
   useGmOnlyLock,
-  useSheet,
   useSheetActions,
   useSheetSelect,
 } from './context';
+import { whenIdle } from '../../lib/idle';
 import { ComboField, NumberField, TextField } from './fields';
 import { ARCANAS } from './schema';
 import { useGameLists } from '../campaign/gameListsContext';
@@ -100,27 +101,21 @@ export function SheetPage() {
   );
 }
 
+/**
+ * The page around the tabs. It reads only the few values it shows (not the whole sheet), so
+ * a keystroke re-renders the edited field and the tab that uses it, not the whole page.
+ */
 function SheetView({ id, tab }: { id: string; tab: Tab }) {
-  const sheet = useSheet();
-  const d = useDerived();
   const isGm = useAuth().profile?.role === 'gm';
   const navigate = useNavigate();
-  const dice = useDice();
-  const ident = sheet.ficha.identidade;
+  const dice = useDiceActions();
   const lists = useGameLists();
   const gmOnly = useGmOnlyLock();
+  const hasClass = useDerivedSelect((d) => d.classe.def !== undefined && d.classe.def !== null);
+  const levelFromExp = useDerivedSelect((d) => d.levelFromExp);
   useFillPlayerName();
-  usePrefetchSheetArt();
 
   const unavailable = useUnavailable();
-  // Quick rolls in the dice panel use this sheet while it is open.
-  const luck = sheet.ficha.vitais.cargasSorte ?? 0;
-  const name = ident.personagem || 'Novo personagem';
-  const diceCharacter = useMemo(
-    () => (unavailable === null ? { id, name, derived: d, luck } : null),
-    [unavailable, id, name, d, luck],
-  );
-  useDiceCharacter(diceCharacter);
 
   if (unavailable !== null) {
     return (
@@ -130,7 +125,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
     );
   }
 
-  const tabs: TabItem[] = TABS.filter((t) => t.key !== 'classe' || d.classe.def).map((t) => ({
+  const tabs: TabItem[] = TABS.filter((t) => t.key !== 'classe' || hasClass).map((t) => ({
     id: t.key,
     label: t.label,
     icon: t.icon,
@@ -138,6 +133,8 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
 
   return (
     <>
+      <DiceCharacterSync id={id} />
+      <PrefetchSheetArt />
       <header className="sheet-head">
         <div className="sheet-head-top">
           <div className="sheet-portrait">
@@ -176,7 +173,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
           <NumberField
             path={['ficha', 'identidade', 'nivel']}
             label="Nível"
-            auto={d.levelFromExp}
+            auto={levelFromExp}
             locked={gmOnly}
           />
         </div>
@@ -217,17 +214,38 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
 }
 
 /**
+ * Quick rolls in the dice panel use this sheet while it is open. Its own component: it
+ * follows every change of the derived numbers without re-rendering the page around it.
+ */
+function DiceCharacterSync({ id }: { id: string }) {
+  const d = useDerived();
+  const name = useSheetSelect((s) => s.sheet.ficha.identidade.personagem || 'Novo personagem');
+  const luck = useSheetSelect((s) => s.sheet.ficha.vitais.cargasSorte ?? 0);
+  const diceCharacter = useMemo(() => ({ id, name, derived: d, luck }), [id, name, d, luck]);
+  useDiceCharacter(diceCharacter);
+  return null;
+}
+
+/**
+ * Downloads the portrait now and every persona's art once the browser is idle, so switching
+ * personas shows it at once without competing with the sheet's first paint.
+ */
+function PrefetchSheetArt() {
+  const key = useSheetSelect((s) =>
+    [s.sheet.ficha.identidade.retrato, ...s.sheet.personas.map((p) => p.arte)].join('|'),
+  );
+  useEffect(() => {
+    const [portrait = '', ...art] = key.split('|');
+    prefetchSheetImages([portrait]);
+    return whenIdle(() => prefetchSheetImages(art, 'low'));
+  }, [key]);
+  return null;
+}
+
+/**
  * A sheet whose "Jogador" is empty when it opens gets the owner's account name written in
  * (once per opening, so clearing the field on purpose sticks until the next visit).
  */
-/** Downloads every persona's art when the sheet opens, so switching personas shows it at once. */
-function usePrefetchSheetArt() {
-  const sheet = useSheet();
-  const key = [sheet.ficha.identidade.retrato, ...sheet.personas.map((p) => p.arte)].join('|');
-  useEffect(() => {
-    prefetchSheetImages(key.split('|'));
-  }, [key]);
-}
 
 function useFillPlayerName() {
   const ownerName = useOwnerName();

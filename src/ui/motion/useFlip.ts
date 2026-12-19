@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { ms } from './reducedMotion';
 import { DURATION, EASING } from './tokens';
 
@@ -19,7 +19,29 @@ export function useFlip(version: unknown, { enter = true }: { enter?: boolean } 
   const nodes = useRef(new Map<string, HTMLElement>());
   const refs = useRef(new Map<string, (el: HTMLElement | null) => void>());
   const last = useRef(new Map<string, Pos>());
+  /** Positions recorded at least once (nothing animates before that). */
   const mounted = useRef(false);
+  const firstRead = useRef<{ frame: number; timer: ReturnType<typeof setTimeout> | null } | null>(
+    null,
+  );
+
+  const measureAll = useCallback(() => {
+    const next = new Map<string, Pos>();
+    for (const [key, el] of nodes.current)
+      next.set(key, { left: el.offsetLeft, top: el.offsetTop });
+    last.current = next;
+  }, []);
+
+  useEffect(
+    () => () => {
+      const f = firstRead.current;
+      if (!f) return;
+      firstRead.current = null;
+      cancelAnimationFrame(f.frame);
+      if (f.timer !== null) clearTimeout(f.timer);
+    },
+    [],
+  );
 
   const flipRef = useCallback((key: string) => {
     let ref = refs.current.get(key);
@@ -34,8 +56,26 @@ export function useFlip(version: unknown, { enter = true }: { enter?: boolean } 
   }, []);
 
   useLayoutEffect(() => {
+    if (!mounted.current) {
+      // First render: nothing to animate yet. Record the positions after the browser has
+      // painted (free then), instead of forcing a layout in the middle of the mount.
+      if (firstRead.current) return;
+      const f: { frame: number; timer: ReturnType<typeof setTimeout> | null } = {
+        frame: 0,
+        timer: null,
+      };
+      f.frame = requestAnimationFrame(() => {
+        f.timer = setTimeout(() => {
+          firstRead.current = null;
+          measureAll();
+          mounted.current = true;
+        }, 0);
+      });
+      firstRead.current = f;
+      return;
+    }
     const time = ms(DURATION.base);
-    const animate = mounted.current && time > 0;
+    const animate = time > 0;
     const next = new Map<string, Pos>();
     for (const [key, el] of nodes.current) {
       const pos = { left: el.offsetLeft, top: el.offsetTop };
@@ -64,8 +104,7 @@ export function useFlip(version: unknown, { enter = true }: { enter?: boolean } 
     }
     for (const key of refs.current.keys()) if (!nodes.current.has(key)) refs.current.delete(key);
     last.current = next;
-    mounted.current = true;
-  }, [version, enter]);
+  }, [version, enter, measureAll]);
 
   return flipRef;
 }

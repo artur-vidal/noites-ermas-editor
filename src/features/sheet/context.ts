@@ -58,13 +58,26 @@ export function useGmOnlyLock(): string | undefined {
   return useAuth().profile?.role === 'gm' ? undefined : 'Só o mestre altera este valor.';
 }
 
-/** Computed values for the current sheet, including the table's custom statuses. */
-export function useDerived(): Derived {
-  const sheet = useSheet();
-  const { statuses } = useGameLists();
+function derivedOf(sheet: Sheet, statuses: StatusDef[]): Derived {
   const hit = derivedCache.get(sheet);
   if (hit && hit.statuses === statuses) return hit.derived;
   const derived = derive(sheet, statuses);
   derivedCache.set(sheet, { statuses, derived });
   return derived;
+}
+
+/** Computed values for the current sheet, including the table's custom statuses. */
+export function useDerived(): Derived {
+  const sheet = useSheet();
+  const { statuses } = useGameLists();
+  return derivedOf(sheet, statuses);
+}
+
+/** One piece of the derived values; re-renders only when it changes (compare with Object.is). */
+export function useDerivedSelect<T>(select: (d: Derived) => T): T {
+  const sync = useSync();
+  const { statuses } = useGameLists();
+  return useSyncExternalStore(sync.subscribe, () =>
+    select(derivedOf(sync.getSnapshot().sheet, statuses)),
+  );
 }

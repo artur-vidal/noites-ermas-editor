@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { SectionKind } from '../../../rules/classes';
 import { Link } from 'react-router';
 import { Card, EmptyState, Icon } from '../../../ui';
@@ -39,7 +40,7 @@ const SECTION: Record<SectionKind, () => React.ReactNode> = {
 };
 
 /** Everything specific to the character's class. Shown only for classes with a definition. */
-export function ClasseTab() {
+export const ClasseTab = memo(function ClasseTab() {
   const d = useDerived();
   const def = d.classe.def;
   if (!def) {
@@ -95,4 +96,4 @@ export function ClasseTab() {
       </div>
     </Card>
   );
-}
+});
