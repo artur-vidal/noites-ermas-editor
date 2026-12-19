@@ -1,8 +1,14 @@
-import { Button, Icon } from '../../ui';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import type { CompendiumEntry, CompendiumKind } from './compendium';
-import { CompendiumBrowser } from './CompendiumBrowser';
+import { lazyPart } from '../../app/lazyPart';
+import { whenIdle } from '../../lib/idle';
+import { Button, Icon, Loading, SkeletonRows } from '../../ui';
 import './compendium.css';
+
+/** The search (and the "new entry" form) is fetched on idle or when a dialog first opens. */
+const CompendiumBrowser = lazyPart(() =>
+  import('./CompendiumBrowser').then((m) => m.CompendiumBrowser),
+);
 
 /** "Do compêndio" button that opens a search dialog; each pick calls `onPick`. */
 export function CompendiumPicker({
@@ -24,6 +30,7 @@ export function CompendiumPicker({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  useEffect(() => whenIdle(CompendiumBrowser.preload), []);
 
   useEffect(() => {
     const d = ref.current;
@@ -52,15 +59,23 @@ export function CompendiumPicker({
           <Button variant="ghost" icon="close" aria-label="Fechar" onClick={() => setOpen(false)} />
         </header>
         {open && (
-          <CompendiumBrowser
-            kinds={kinds}
-            pickLabel={pickLabel}
-            autoFocus
-            onPick={(e) => {
-              onPick(e);
-              if (closeOnPick) setOpen(false);
-            }}
-          />
+          <Suspense
+            fallback={
+              <Loading>
+                <SkeletonRows rows={4} />
+              </Loading>
+            }
+          >
+            <CompendiumBrowser
+              kinds={kinds}
+              pickLabel={pickLabel}
+              autoFocus
+              onPick={(e) => {
+                onPick(e);
+                if (closeOnPick) setOpen(false);
+              }}
+            />
+          </Suspense>
         )}
       </dialog>
     </>

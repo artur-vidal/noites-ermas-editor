@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../app/auth/context';
@@ -9,6 +9,7 @@ import {
   EmptyState,
   Icon,
   Note,
+  SkeletonSheet,
   Tabs,
   type IconName,
   type NoteTone,
@@ -29,16 +30,25 @@ import { whenIdle } from '../../lib/idle';
 import { ComboField, NumberField, TextField } from './fields';
 import { ARCANAS } from './schema';
 import { useGameLists } from '../campaign/gameListsContext';
-import { ClasseTab } from './class/ClasseTab';
 import { CombateTab } from './CombateTab';
 import { FichaTab } from './FichaTab';
 import { ImageDrop } from './ImageDrop';
 import { prefetchSheetImages } from './images';
-import { InformacoesTab } from './InformacoesTab';
-import { PersonaTab } from './PersonaTab';
 import { supabaseTransport } from './supabaseTransport';
 import { SheetSync, type SyncStatus } from './sync';
+import { lazyPart } from '../../app/lazyPart';
 import './sheet.css';
+
+// The less used tabs are fetched on demand (and preloaded while the browser is idle, so
+// switching to them is still instant): they are a quarter of the app's code.
+const ClasseTab = lazyPart(() => import('./class/ClasseTab').then((m) => m.ClasseTab));
+const InformacoesTab = lazyPart(() => import('./InformacoesTab').then((m) => m.InformacoesTab));
+const PersonaTab = lazyPart(() => import('./PersonaTab').then((m) => m.PersonaTab));
+const preloadTabs = () => {
+  ClasseTab.preload();
+  InformacoesTab.preload();
+  PersonaTab.preload();
+};
 
 const TABS = [
   { key: 'ficha', label: 'Ficha', icon: 'sheet' },
@@ -114,6 +124,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
   const hasClass = useDerivedSelect((d) => d.classe.def !== undefined && d.classe.def !== null);
   const levelFromExp = useDerivedSelect((d) => d.levelFromExp);
   useFillPlayerName();
+  useEffect(() => whenIdle(preloadTabs), []);
 
   const unavailable = useUnavailable();
 
@@ -186,11 +197,13 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
           label="Seções da ficha"
         >
           <div className="sheet-tab">
-            {tab === 'ficha' && <FichaTab />}
-            {tab === 'combate' && <CombateTab />}
-            {tab === 'classe' && <ClasseTab />}
-            {tab === 'informacoes' && <InformacoesTab />}
-            {tab === 'persona' && <PersonaTab characterId={id} />}
+            <Suspense fallback={<SkeletonSheet lines={5} />}>
+              {tab === 'ficha' && <FichaTab />}
+              {tab === 'combate' && <CombateTab />}
+              {tab === 'classe' && <ClasseTab />}
+              {tab === 'informacoes' && <InformacoesTab />}
+              {tab === 'persona' && <PersonaTab characterId={id} />}
+            </Suspense>
           </div>
         </Tabs>
       </div>

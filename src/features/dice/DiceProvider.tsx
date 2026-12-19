@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { supabase } from '../../lib/supabase';
 import type { RollRow } from '../../rules/dice';
@@ -13,11 +13,15 @@ import {
   type DiceView,
   type RollRequest,
 } from './diceContext';
-import { DicePanel } from './DicePanel';
 import { RollToast } from './DiceToasts';
 import { rollToastTone } from './rollTone';
 import { useToast } from '../../ui';
+import { lazyPart } from '../../app/lazyPart';
+import { whenIdle } from '../../lib/idle';
 import './dice.css';
+
+/** The drawer's code is fetched when the browser is idle after login (or on the first open). */
+const DicePanel = lazyPart(() => import('./DicePanel').then((m) => m.DicePanel));
 
 const KEEP = 80;
 /** The dice tumble at least this long, even when the server answers sooner. */
@@ -212,6 +216,8 @@ export function DiceProvider({ children }: { children: ReactNode }) {
   );
   const badge = useMemo(() => ({ open, unseen }), [open, unseen]);
   const busy = stage.pending !== null;
+  const signedIn = session !== null;
+  useEffect(() => (signedIn ? whenIdle(DicePanel.preload) : undefined), [signedIn]);
 
   return (
     <DiceActionsContext.Provider value={actions}>
@@ -220,7 +226,12 @@ export function DiceProvider({ children }: { children: ReactNode }) {
           <DiceBusyContext.Provider value={busy}>
             <DiceReadyContext.Provider value={character !== null && !busy}>
               {children}
-              {session && <DicePanel />}
+              {/* Closed, the drawer renders nothing: mount it (and fetch its code) only open. */}
+              {session && open && (
+                <Suspense fallback={null}>
+                  <DicePanel />
+                </Suspense>
+              )}
             </DiceReadyContext.Provider>
           </DiceBusyContext.Provider>
         </DiceBadgeContext.Provider>
