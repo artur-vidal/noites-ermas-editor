@@ -51,21 +51,33 @@ function readStored(): { owner: string; entries: Record<string, Entry> } | null 
 }
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
+
+function persistNow() {
+  if (persistTimer) clearTimeout(persistTimer);
+  persistTimer = null;
+  if (!owner) return;
+  const now = Date.now();
+  const live = [...cache].filter(([, e]) => e.expires - MARGIN > now);
+  // Newest last in the Map; keep the most recent ones.
+  const entries = Object.fromEntries(live.slice(-MAX_STORED));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ owner, entries }));
+  } catch {
+    // Storage full or blocked: the in-memory cache still works.
+  }
+}
+
+let listening = false;
 function persistSoon() {
   if (!owner || persistTimer) return;
-  persistTimer = setTimeout(() => {
-    persistTimer = null;
-    if (!owner) return;
-    const now = Date.now();
-    const live = [...cache].filter(([, e]) => e.expires - MARGIN > now);
-    // Newest last in the Map; keep the most recent ones.
-    const entries = Object.fromEntries(live.slice(-MAX_STORED));
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ owner, entries }));
-    } catch {
-      // Storage full or blocked: the in-memory cache still works.
-    }
-  }, 500);
+  persistTimer = setTimeout(persistNow, 500);
+  // Leaving (or reloading) before the timer fires: save right away.
+  if (!listening && typeof window !== 'undefined') {
+    listening = true;
+    window.addEventListener('pagehide', () => {
+      if (persistTimer) persistNow();
+    });
+  }
 }
 
 /**
