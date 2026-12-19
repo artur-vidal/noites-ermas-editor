@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { supabase } from '../../lib/supabase';
-import { useSignedUrl } from '../../lib/signedUrls';
+import { IMMUTABLE_CACHE, useSignedUrl } from '../../lib/signedUrls';
 import { shrink } from '../sheet/images';
 
 /** An NPC of the campaign. `arcana` is 0–21 (optional); `confidente` makes it that Arcana's Confidant. */
@@ -130,9 +130,11 @@ export async function uploadPortrait(npcId: string, file: File): Promise<string>
   if (!supabase) throw new Error('Sem conexão');
   if (!file.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem');
   const path = `${npcId}/retrato-${Date.now()}.webp`;
-  const { error } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, await shrink(file), { contentType: 'image/webp', upsert: false });
+  const { error } = await supabase.storage.from(BUCKET).upload(path, await shrink(file), {
+    contentType: 'image/webp',
+    upsert: false,
+    cacheControl: IMMUTABLE_CACHE,
+  });
   if (error) throw new Error(error.message);
   return path;
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
 import { usernameToEmail } from '../../lib/username';
+import { setSignedUrlOwner } from '../../lib/signedUrls';
 import { setTheme, storedTheme, isTheme } from '../../ui/theme';
 import { AuthContext, type AuthState, type Preferences, type Profile } from './context';
 
@@ -43,6 +44,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supabase) return;
     const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+      // Image URLs saved in this browser belong to one account.
+      setSignedUrlOwner(next?.user.id ?? null);
       setSession(next);
       if (!next) {
         setProfile(null);

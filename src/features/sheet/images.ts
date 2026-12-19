@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase';
-import { prefetchImages, useSignedUrl } from '../../lib/signedUrls';
+import { IMMUTABLE_CACHE, prefetchImages, useSignedUrl } from '../../lib/signedUrls';
 
 const BUCKET = 'sheet-images';
 const MAX_SIDE = 768;
@@ -32,9 +32,11 @@ export async function uploadSheetImage(
   if (!file.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem');
   const blob = await shrink(file);
   const path = `${characterId}/${name}-${Date.now()}.webp`;
-  const { error } = await supabase.storage
-    .from(BUCKET)
-    .upload(path, blob, { contentType: 'image/webp', upsert: false });
+  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
+    contentType: 'image/webp',
+    upsert: false,
+    cacheControl: IMMUTABLE_CACHE,
+  });
   if (error) throw new Error(error.message);
   return path;
 }
@@ -49,6 +51,9 @@ export function useSheetImageUrl(path: string | null): string | null {
 }
 
 /** Warms the cache for images that are about to be shown (e.g. every persona's art). */
-export function prefetchSheetImages(paths: (string | null | undefined)[]): void {
-  prefetchImages(BUCKET, paths);
+export function prefetchSheetImages(
+  paths: (string | null | undefined)[],
+  priority: 'auto' | 'low' = 'auto',
+): void {
+  prefetchImages(BUCKET, paths, priority);
 }

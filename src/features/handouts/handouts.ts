@@ -1,5 +1,5 @@
 import { supabase } from '../../lib/supabase';
-import { signedUrl } from '../../lib/signedUrls';
+import { IMMUTABLE_CACHE, signedUrl } from '../../lib/signedUrls';
 import { shrink } from '../sheet/images';
 
 /** "item": tilted image beside the text; "ser" (a being): image on top, text below. */
@@ -78,9 +78,10 @@ export async function createHandout(
   if (image) {
     if (!image.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem');
     const path = `${row.id}/imagem-${Date.now()}.webp`;
-    const up = await supabase.storage
-      .from(BUCKET)
-      .upload(path, await shrink(image, MAX_SIDE), { contentType: 'image/webp' });
+    const up = await supabase.storage.from(BUCKET).upload(path, await shrink(image, MAX_SIDE), {
+      contentType: 'image/webp',
+      cacheControl: IMMUTABLE_CACHE,
+    });
     if (up.error) throw new Error(up.error.message);
     row = { ...row, imagem: path };
   }

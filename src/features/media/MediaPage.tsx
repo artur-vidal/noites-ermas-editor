@@ -8,6 +8,7 @@ import { Slider, Toggle } from '../../ui/LocalFirstInputs';
 import { positionAt, readiness, type Channel, type PlaybackRow } from './timeline';
 import './media.css';
 import { useConfirm } from '../../ui';
+import { IMMUTABLE_CACHE } from '../../lib/signedUrls';
 
 const KINDS: { kind: MediaKind; label: string; accept: string }[] = [
   { kind: 'music', label: 'Música', accept: 'audio/*' },
@@ -547,7 +548,7 @@ function UploadCard() {
         const path = `${kind}/${crypto.randomUUID()}.${ext}`;
         const up = await supabase.storage
           .from('media')
-          .upload(path, file, { contentType: file.type });
+          .upload(path, file, { contentType: file.type, cacheControl: IMMUTABLE_CACHE });
         if (up.error) throw new Error(up.error.message);
         const title = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
         const ins = await supabase.from('media_assets').insert({
