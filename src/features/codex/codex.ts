@@ -26,6 +26,30 @@ const COLUMNS =
   'id, nome, grupo, arcana, confidente, retrato, retrato_thumb, descricao, oculto, updated_at';
 const BUCKET = 'npc-images';
 
+// Every NPC write bumps codex_state, which reloads the whole list. A reload that started
+// before (or overlaps) a write would bring back the old row and undo the editor's optimistic
+// change (e.g. a checkbox ticked right after another field was saved), so reloads are
+// discarded and retried until no write is in flight.
+let writeSeq = 0;
+let writesInFlight = 0;
+const afterWrites = new Set<() => void>();
+
+async function trackWrite<T>(write: () => PromiseLike<T>): Promise<T> {
+  writeSeq++;
+  writesInFlight++;
+  try {
+    return await write();
+  } finally {
+    writesInFlight--;
+    writeSeq++;
+    if (writesInFlight === 0) {
+      const waiting = [...afterWrites];
+      afterWrites.clear();
+      waiting.forEach((f) => f());
+    }
+  }
+}
+
 /** All NPCs this user may see (the GM: all; players: revealed ones), kept live. */
 export function useNpcs() {
   const { session, profile } = useAuth();
@@ -37,14 +61,22 @@ export function useNpcs() {
     const client = supabase;
     if (!client || !userId || !hasProfile) return;
     let cancelled = false;
-    const load = () =>
-      client
+    const load = (): void => {
+      const seq = writeSeq;
+      void client
         .from('npcs')
         .select(COLUMNS)
         .order('nome')
         .then(({ data }) => {
-          if (!cancelled && data) setNpcs(data as Npc[]);
+          if (cancelled || !data) return;
+          if (writesInFlight > 0) {
+            afterWrites.add(load);
+            return;
+          }
+          if (seq !== writeSeq) return load();
+          setNpcs(data as Npc[]);
         });
+    };
     const channel = client
       .channel('npcs')
       // Every NPC change bumps codex_state.rev (also when an NPC gets hidden, which players
@@ -55,6 +87,7 @@ export function useNpcs() {
     const stop = subscribeThenLoad(channel, () => void load());
     return () => {
       cancelled = true;
+      afterWrites.delete(load);
       stop();
       void client.removeChannel(channel);
     };
@@ -99,7 +132,8 @@ export async function createNpc(nome: string): Promise<Npc> {
 
 export async function updateNpc(id: string, changes: NpcChanges): Promise<string | null> {
   if (!supabase) return 'Sem conexão';
-  const { error } = await supabase.from('npcs').update(changes).eq('id', id);
+  const client = supabase;
+  const { error } = await trackWrite(() => client.from('npcs').update(changes).eq('id', id));
   return message(error);
 }
 
