@@ -1,7 +1,7 @@
 -- Dice are rolled by the database; Luck Charges are spent atomically; secret rolls stay hidden.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'mestre@noites-ermas.local', '{"username":"mestre"}'),
@@ -61,6 +61,15 @@ select lives_ok($$select public.roll_dice(null, 'livre', 'Emboscada', '[{"n":1,"
 select is((select count(*)::int from public.dice_rolls where user_id::text like '00000000-0000-0000-0000-0000000000%'), 3, 'the GM sees everything');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
 select is((select count(*)::int from public.dice_rolls where user_id::text like '00000000-0000-0000-0000-0000000000%'), 2, 'Bia does not see the secret roll');
+
+-- Size cap: what a roll carries along (meta) stays small.
+select throws_ok(
+  $$select public.roll_dice(null, 'livre', '', '[{"n":1,"sides":6}]', 0, 0,
+    jsonb_build_object('expr', repeat('x', 3000)))$$,
+  '22023', 'meta too large', 'a roll with over 2 kB of meta is refused');
+select lives_ok(
+  $$select public.roll_dice(null, 'livre', '', '[{"n":1,"sides":6}]', 0, 0, '{"expr":"1d6+2"}')$$,
+  'a normal meta is fine');
 
 select * from finish();
 rollback;
