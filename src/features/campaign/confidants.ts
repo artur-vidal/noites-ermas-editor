@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { subscribeThenLoad } from '../../lib/realtime';
 
 /**
  * The party's confidants: one shared list (at most one per Major Arcana, 0–21), each with the
@@ -73,16 +74,12 @@ export function useConfidants() {
           const row = payload.new as Confidant;
           setConfidants((prev) => (prev ? mergeNewest(prev, [row]) : prev));
         }
-      })
-      .subscribe((status) => {
-        // Reload once the live connection is ready (and after every reconnect), so changes
-        // made between the first load and the subscription aren't missed.
-        if (status === 'SUBSCRIBED') void load();
       });
-
-    void load();
+    // Loads once the live connection is ready (and after every reconnect).
+    const stop = subscribeThenLoad(channel, () => void load());
     return () => {
       cancelled = true;
+      stop();
       void client.removeChannel(channel);
     };
   }, []);

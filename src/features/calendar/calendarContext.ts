@@ -3,7 +3,9 @@ import type { CalendarMark, CalendarState } from './calendar';
 
 export interface CalendarValue {
   state: CalendarState | null;
+  /** Empty until someone calls loadMarks() (the calendar page); then kept live. */
   marks: CalendarMark[];
+  loadMarks: () => void;
   patchState: (change: Partial<CalendarState>) => void;
   patchMarks: (fn: (l: CalendarMark[]) => CalendarMark[]) => void;
 }

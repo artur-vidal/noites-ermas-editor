@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { supabase } from '../../lib/supabase';
+import { subscribeThenLoad } from '../../lib/realtime';
 import type { CombatEntry, CombatState } from './combat';
 import { CombatContext, type CombatContextValue } from './combatContext';
 
@@ -63,15 +64,10 @@ export function CombatProvider({ children }: { children: ReactNode }) {
         },
       );
     }
-    channel.subscribe((status) => {
-      if (status === 'SUBSCRIBED') {
-        void loadState();
-        void loadEntries();
-      }
+    const stop = subscribeThenLoad(channel, () => {
+      void loadState();
+      void loadEntries();
     });
-
-    void loadState();
-    void loadEntries();
     if (!isGm) {
       // RLS returns only the player's own sheets.
       void client
@@ -83,6 +79,7 @@ export function CombatProvider({ children }: { children: ReactNode }) {
     }
     return () => {
       cancelled = true;
+      stop();
       void client.removeChannel(channel);
     };
   }, [userId, isGm, hasProfile]);

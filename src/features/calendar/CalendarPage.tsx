@@ -39,7 +39,8 @@ const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** The in-game calendar. Everyone: today and marked days. GM: marks, today, private notes. */
 export function CalendarPage() {
   const isGm = useAuth().profile?.role === 'gm';
-  const { state, marks, patchState } = useCalendar();
+  const { state, marks, loadMarks, patchState } = useCalendar();
+  useEffect(loadMarks, [loadMarks]);
   const start = state?.hoje ? parts(state.hoje) : CAMPAIGN_START;
   const [view, setView] = useState<{ y: number; m: number } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);

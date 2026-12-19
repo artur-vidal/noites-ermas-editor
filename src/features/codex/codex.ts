@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { supabase } from '../../lib/supabase';
+import { subscribeThenLoad } from '../../lib/realtime';
 import { IMMUTABLE_CACHE, useSignedUrl } from '../../lib/signedUrls';
 import { shrink } from '../sheet/images';
 
@@ -47,13 +48,11 @@ export function useNpcs() {
       // would never hear about from the npcs table itself).
       .on('postgres_changes', { event: '*', schema: 'public', table: 'codex_state' }, () => {
         void load();
-      })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') void load();
       });
-    void load();
+    const stop = subscribeThenLoad(channel, () => void load());
     return () => {
       cancelled = true;
+      stop();
       void client.removeChannel(channel);
     };
   }, [userId, hasProfile]);
