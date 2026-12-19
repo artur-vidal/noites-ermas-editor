@@ -70,6 +70,11 @@
   animation: vg-flicker 3.4s ease-in-out infinite;
   animation-play-state: var(--motion-loops);
 }
+/* Nobody using the page (hidden, unfocused or 30 s without input): the firefly holds still,
+   so the compositor stops drawing a frame every 16 ms; it goes on at the next input. */
+:root[data-idle] .vg-brand-mark {
+  animation-play-state: paused;
+}
 .vg-brand-text {
   display: grid;
 }
