@@ -2,5 +2,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-stGVglRN2iIAWW/Oc2DNRrJwSJpZymm/SQvnhZJ70DU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://wmlbrznqikqekexajzlk.supabase.co; media-src 'self' blob: https://wmlbrznqikqekexajzlk.supabase.co; connect-src 'self' https://wmlbrznqikqekexajzlk.supabase.co wss://wmlbrznqikqekexajzlk.supabase.co; font-src 'self'; worker-src 'self'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
