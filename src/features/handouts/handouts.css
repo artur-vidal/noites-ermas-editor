@@ -30,9 +30,9 @@
 .handout-scrim {
   position: absolute;
   inset: 0;
+  /* Dark enough that the app behind doesn't compete with the white text. (No backdrop blur:
+     redrawn every frame of the animations, it was the whole cost of the overlay.) */
   background: rgba(3, 8, 14, 0.9);
-  /* The app behind must not compete with the white text. */
-  backdrop-filter: blur(10px);
   animation: handout-fade-in var(--dur-moment) var(--handout-ease-in) both;
 }
 
