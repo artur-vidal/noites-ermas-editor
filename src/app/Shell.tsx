@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { useAuth } from './auth/context';
-import { useDice } from '../features/dice/diceContext';
+import { useDiceActions, useDiceBadge } from '../features/dice/diceContext';
 import { CombatBanner } from '../features/combat/CombatBanner';
 import { CalendarBadge } from '../features/calendar/CalendarBadge';
 import {
@@ -50,7 +50,8 @@ export function Shell() {
   const { profile, signOut, preferences } = useAuth();
   const isGm = profile?.role === 'gm';
   const { pathname } = useLocation();
-  const dice = useDice();
+  const dice = useDiceBadge();
+  const { setOpen: setDiceOpen } = useDiceActions();
   const [local, setLocal] = useState(readCollapsed);
   // Order: this browser's last toggle → the account's "start collapsed" → open.
   const collapsed = local ?? preferences?.sidebarCollapsed ?? false;
@@ -87,7 +88,7 @@ export function Shell() {
     icon: 'dice',
     label: 'Dados',
     badge: !dice.open && dice.unseen > 0 ? dice.unseen : undefined,
-    onClick: () => dice.setOpen(!dice.open),
+    onClick: () => setDiceOpen(!dice.open),
   };
 
   const items: SidebarItem[] = isGm

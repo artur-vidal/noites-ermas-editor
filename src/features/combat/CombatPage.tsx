@@ -16,7 +16,7 @@ import {
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useGameLists } from '../campaign/gameListsContext';
-import { useDice } from '../dice/diceContext';
+import { useDiceActions } from '../dice/diceContext';
 import { derive } from '../sheet/derived';
 import { normalizeSheet } from '../sheet/schema';
 import { useParty, type PartyRow } from '../gm/useParty';
@@ -43,7 +43,7 @@ export function CombatPage() {
   const { rows } = useParty();
   const { state, entries } = useCombat();
   const actions = useCombatActions(rows);
-  const { setOpen: openDice } = useDice();
+  const { setOpen: openDice } = useDiceActions();
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [tick, setTick] = useState(true);

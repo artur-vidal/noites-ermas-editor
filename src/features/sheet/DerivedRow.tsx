@@ -1,12 +1,12 @@
 import { sidesOf } from '../../rules/dice';
 import { Icon } from '../../ui';
-import { useDice } from '../dice/diceContext';
+import { useDiceActions, useDiceReady } from '../dice/diceContext';
 import { formatPool, withModifier, type Derived } from './derived';
 
 /** Hit, dodge and initiative; click one to roll it (the dice panel shows the result). */
 export function DerivedRow({ d }: { d: Derived }) {
-  const { roll, setOpen, character, stage } = useDice();
-  const canRoll = character !== null && stage.pending === null;
+  const { roll, setOpen } = useDiceActions();
+  const canRoll = useDiceReady();
 
   function rollPool(kind: 'acerto' | 'esquiva') {
     const p = kind === 'acerto' ? d.acerto : d.esquiva;

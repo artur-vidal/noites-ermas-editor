@@ -8,6 +8,7 @@ import {
   riskTerms,
   sidesOf,
   type DiceTerm,
+  type RollRow,
 } from '../../rules/dice';
 import { shiftDie } from '../../rules/statuses';
 import { COMBAT_ATTRS, SOCIAL_SKILLS, type CombatAttr } from '../sheet/schema';
@@ -21,7 +22,7 @@ import { Button, Field, Icon, Input, Meter, SubTabs, Tip, useConfirm } from '../
 
 export function DicePanel() {
   const confirm = useConfirm();
-  const { open, setOpen, character, rolls, secret, setSecret, clear, stage } = useDice();
+  const { open, setOpen, character, rolls, secret, setSecret, clear, stage, loadLog } = useDice();
   const panelRef = useRef<HTMLElement>(null);
   const logRef = useRef<HTMLElement>(null);
   const rolling = stage.pending !== null;
@@ -37,6 +38,11 @@ export function DicePanel() {
     panel.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, [rolling]);
   const isGm = useAuth().profile?.role === 'gm';
+
+  // The log is fetched the first time the drawer opens (then kept live).
+  useEffect(() => {
+    if (open) loadLog();
+  }, [open, loadLog]);
 
   useEffect(() => {
     if (!open) return;
@@ -105,15 +111,37 @@ export function DicePanel() {
           {rolls.length === 0 ? (
             <p className="hint">Nenhuma rolagem ainda.</p>
           ) : (
-            <ul className="plain-list dice-log-list">
-              {rolls.map((r) => (
-                <RollCard key={r.id} row={r} />
-              ))}
-            </ul>
+            <RollList rolls={rolls} />
           )}
         </section>
       </aside>
     </>
+  );
+}
+
+/** Cards drawn while the drawer slides in; the rest follow in small batches after it. */
+const FIRST_CARDS = 12;
+const MORE_CARDS = 20;
+
+/**
+ * The table's log. Mounted with the drawer, so each opening starts with the first cards only:
+ * the slide-in stays smooth and the older rolls (below the fold) fill in right after.
+ */
+function RollList({ rolls }: { rolls: RollRow[] }) {
+  const [shown, setShown] = useState(FIRST_CARDS);
+  const more = shown < rolls.length;
+  useEffect(() => {
+    if (!more) return;
+    // The first batch waits for the slide-in (--dur-slow); then one batch per frame or so.
+    const t = setTimeout(() => setShown((n) => n + MORE_CARDS), shown === FIRST_CARDS ? 400 : 40);
+    return () => clearTimeout(t);
+  }, [more, shown]);
+  return (
+    <ul className="plain-list dice-log-list">
+      {rolls.slice(0, shown).map((r) => (
+        <RollCard key={r.id} row={r} />
+      ))}
+    </ul>
   );
 }
 

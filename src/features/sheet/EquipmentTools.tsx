@@ -1,7 +1,7 @@
 import { Icon } from '../../ui';
 import { CompendiumPicker } from '../compendium/CompendiumPicker';
 import { toAccessory, toArmor, toWeapon } from '../compendium/compendium';
-import { useDice } from '../dice/diceContext';
+import { useDiceActions, useDiceReady } from '../dice/diceContext';
 import { formatTerms } from '../../rules/dice';
 import { useDerived, useSheet, useSheetActions } from './context';
 
@@ -13,7 +13,8 @@ export function EquipmentTools() {
   const { set } = useSheetActions();
   const sheet = useSheet();
   const d = useDerived();
-  const dice = useDice();
+  const dice = useDiceActions();
+  const canRoll = useDiceReady();
   const arma = sheet.ficha.equipamento.arma;
   const armorPart = d.reducaoDanoParts.find((p) => p.source.startsWith('Armadura'));
   const applied = d.equipamento.flatMap(({ fonte, bonus }) => {
@@ -63,7 +64,7 @@ export function EquipmentTools() {
           <button
             type="button"
             className="vg-btn vg-btn-secondary vg-btn-sm"
-            disabled={dice.character === null || dice.stage.pending !== null}
+            disabled={!canRoll}
             aria-label={`Rolar dano: ${formatTerms(d.danoArma.terms, d.danoArma.modifier)}`}
             onClick={() => {
               dice.setOpen(true);

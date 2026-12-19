@@ -5,9 +5,11 @@ import { useAuth } from '../../app/auth/context';
 import { adminApi, type ManagedUser } from './adminApi';
 import './players.css';
 
+const WHEN = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
 function formatDate(iso: string | null): string {
   if (!iso) return 'nunca';
-  return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  return WHEN.format(new Date(iso));
 }
 
 export function PlayersPage() {

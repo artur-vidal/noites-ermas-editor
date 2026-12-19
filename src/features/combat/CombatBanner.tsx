@@ -7,7 +7,7 @@ import { derive } from '../sheet/derived';
 import { normalizeSheet } from '../sheet/schema';
 import { Button, Icon, Note, Tip } from '../../ui';
 import { useFlip } from '../../ui/motion';
-import { useDice } from '../dice/diceContext';
+import { useDiceActions, useDiceBusy } from '../dice/diceContext';
 import { useCombat } from './combatContext';
 import './combat.css';
 
@@ -18,7 +18,8 @@ import './combat.css';
 export function CombatBanner() {
   const { state, myCharacterIds } = useCombat();
   const isGm = useAuth().profile?.role === 'gm';
-  const dice = useDice();
+  const dice = useDiceActions();
+  const diceBusy = useDiceBusy();
   const { statuses } = useGameLists();
   const [busy, setBusy] = useState(false);
   const order = state?.active ? state.public_order : [];
@@ -42,7 +43,8 @@ export function CombatBanner() {
       for (const e of toRoll) {
         const id = e.character_id!;
         let mod: number;
-        if (dice.character?.id === id) mod = dice.character.derived.iniciativa;
+        const open = dice.getCharacter();
+        if (open?.id === id) mod = open.derived.iniciativa;
         else {
           const { data } = await supabase
             .from('characters')
@@ -128,7 +130,7 @@ export function CombatBanner() {
             <Button
               size="sm"
               icon="dice"
-              disabled={busy || dice.stage.pending !== null}
+              disabled={busy || diceBusy}
               onClick={() => void rollInitiative()}
             >
               Rolar iniciativa

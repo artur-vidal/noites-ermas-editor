@@ -29,13 +29,13 @@ import {
   useConfirm,
 } from '../../ui';
 
-const time = (iso: string) =>
-  new Date(iso).toLocaleString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+const WHEN = new Intl.DateTimeFormat('pt-BR', {
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const time = (iso: string) => WHEN.format(new Date(iso));
 
 /** GM: prepare a handout (image, title, description) and send it to every player's screen. */
 export function HandoutsPage() {

@@ -4,6 +4,8 @@ import { supabase } from '../../lib/supabase';
 import { pathLabel, valueLabel } from './historyLabels';
 import { Button, EmptyState, Loading, Note, SkeletonRows, Tip, useConfirm } from '../../ui';
 
+const WHEN = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
 interface LogRow {
   id: number;
   user_id: string | null;
@@ -129,12 +131,7 @@ export function HistoryPage() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className="nowrap">
-                    {new Date(r.at).toLocaleString('pt-BR', {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                    })}
-                  </td>
+                  <td className="nowrap">{WHEN.format(new Date(r.at))}</td>
                   <td>{r.user_id ? (names[r.user_id] ?? '—') : '—'}</td>
                   <td>{pathLabel(r.path)}</td>
                   <td className="hist-old">{valueLabel(r.old_value)}</td>

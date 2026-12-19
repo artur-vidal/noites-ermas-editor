@@ -1,15 +1,18 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { outcomeOf, rollTitle, type RollKind, type RollRow } from '../../rules/dice';
 import { Icon } from '../../ui';
-import { useDice } from './diceContext';
+import { useDiceActions } from './diceContext';
 import { DieFace } from './DieFace';
 
 const LUCK_AFTER: RollKind[] = ['acerto', 'esquiva', 'teste', 'livre'];
 const LUCK_WINDOW_MS = 15 * 60 * 1000;
 
+// One formatter for every card (building one per call is the slow part of toLocaleTimeString).
+const TIME = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
 function time(at: string): string {
-  return new Date(at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return TIME.format(new Date(at));
 }
 
 export function OutcomeBadge({ row }: { row: RollRow }) {
@@ -64,9 +67,10 @@ export function RollDice({ row, size = 'sm' }: { row: RollRow; size?: 'sm' | 'md
   );
 }
 
-export function RollCard({ row }: { row: RollRow }) {
+/** Memoized: the log re-renders on every roll, but a card only when its own row changes. */
+export const RollCard = memo(function RollCard({ row }: { row: RollRow }) {
   const { profile } = useAuth();
-  const { addLuck } = useDice();
+  const { addLuck } = useDiceActions();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const mine = row.user_id === profile?.id || profile?.role === 'gm';
@@ -132,4 +136,4 @@ export function RollCard({ row }: { row: RollRow }) {
       </div>
     </li>
   );
-}
+});

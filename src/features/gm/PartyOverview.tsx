@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { rollTitle } from '../../rules/dice';
 import { Card, EmptyState, Icon, Loading, Meter, SkeletonCards, Squiggle } from '../../ui';
@@ -22,7 +22,6 @@ export function PartyOverview() {
   const { rows, profiles, error } = useParty();
   const online = useOnline();
   const { state: cal } = useCalendar();
-  const { rolls } = useDice();
   return (
     <>
       <header className="page-head">
@@ -71,27 +70,37 @@ export function PartyOverview() {
       )}
       <div className="party-below">
         <TodayNotes />
-        <Card title="Últimas rolagens" className="party-rolls">
-          {rolls.length === 0 ? (
-            <p className="small sheet-muted">Ninguém rolou ainda.</p>
-          ) : (
-            <ul className="party-roll-list">
-              {rolls.slice(0, 6).map((r) => (
-                <li key={r.id}>
-                  <span className="body-strong">{r.character_name || r.who}</span>
-                  <span className="data party-roll-what">{rollTitle(r)}</span>
-                  <span className="party-roll-total">{r.total}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        <RecentRolls />
       </div>
     </>
   );
 }
 
-function PartyCard({
+/** Own component: a roll re-renders only this list, not the party cards. */
+function RecentRolls() {
+  const { rolls, loadLog } = useDice();
+  useEffect(loadLog, [loadLog]);
+  return (
+    <Card title="Últimas rolagens" className="party-rolls">
+      {rolls.length === 0 ? (
+        <p className="small sheet-muted">Ninguém rolou ainda.</p>
+      ) : (
+        <ul className="party-roll-list">
+          {rolls.slice(0, 6).map((r) => (
+            <li key={r.id}>
+              <span className="body-strong">{r.character_name || r.who}</span>
+              <span className="data party-roll-what">{rollTitle(r)}</span>
+              <span className="party-roll-total">{r.total}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/** Re-renders only when its row, owner or presence changes (not on rolls or calendar). */
+const PartyCard = memo(function PartyCard({
   row,
   index,
   owner,
@@ -103,8 +112,8 @@ function PartyCard({
   onlinePath: string | undefined;
 }) {
   const { statuses } = useGameLists();
-  const sheet = normalizeSheet(row.data);
-  const d = derive(sheet, statuses);
+  const sheet = useMemo(() => normalizeSheet(row.data), [row.data]);
+  const d = useMemo(() => derive(sheet, statuses), [sheet, statuses]);
   const v = sheet.ficha.vitais;
   const pv = v.pvAtual ?? d.pvMax;
   const en = v.energiaAtual ?? d.energiaMax;
@@ -161,7 +170,7 @@ function PartyCard({
       </div>
     </article>
   );
-}
+});
 
 /** Today's GM notes from the calendar (the whole day and the current part of it). */
 function TodayNotes() {
