@@ -1,13 +1,18 @@
 {
-  // Cloudflare Workers static-assets deployment (no server code yet).
+  // Cloudflare Workers static-assets deployment.
   // Cloudflare runs `npm run build`, then `npx wrangler deploy` uploads ./dist.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "noites-ermas",
   "compatibility_date": "2026-12-03",
+  // A tiny Worker in front of /assets/* only: a missing hashed file is a 404 that is never
+  // cached, instead of index.html cached for a year (see worker/index.js).
+  "main": "worker/index.js",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     // Serve index.html for unknown paths so client-side routes (/ficha, /gm, …) work on refresh.
     "not_found_handling": "single-page-application",
+    "run_worker_first": ["/assets/*"],
   },
   "observability": {
     "enabled": true,
