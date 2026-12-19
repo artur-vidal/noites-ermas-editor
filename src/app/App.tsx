@@ -6,6 +6,7 @@ import { MediaProvider } from '../features/media/MediaProvider';
 import { DiceProvider } from '../features/dice/DiceProvider';
 import { CombatProvider } from '../features/combat/CombatProvider';
 import { CalendarProvider } from '../features/calendar/CalendarProvider';
+import { PartyProvider } from '../features/gm/PartyProvider';
 import { HandoutProvider } from '../features/handouts/HandoutProvider';
 import { MySheetRedirect, SheetPage } from '../features/sheet/SheetPage';
 import { AuthProvider } from './auth/AuthProvider';
@@ -79,45 +80,47 @@ export function App() {
                 <DiceProvider>
                   <CombatProvider>
                     <CalendarProvider>
-                      <HandoutProvider>
-                        <Routes>
-                          <Route path="/entrar" element={<LoginPage />} />
-                          {DevUiPage && (
-                            <Route
-                              path="/dev/ui"
-                              element={
-                                <Suspense fallback={null}>
-                                  <DevUiPage />
-                                </Suspense>
-                              }
-                            />
-                          )}
-                          <Route element={<RequireAuth />}>
-                            <Route element={<Shell />}>
-                              <Route index element={<HomePage />} />
-                              <Route path="ficha" element={<MySheetRedirect />} />
-                              <Route path="ficha/:id/:tab?" element={<SheetPage />} />
-                              <Route path="conta" element={<AccountPage />} />
-                              <Route path="compendio" element={<CompendiumPage />} />
-                              <Route path="calendario" element={<CalendarPage />} />
-                              <Route path="npcs" element={<CodexPage />} />
-                              <Route path="classes/:key" element={<ClassDescriptionPage />} />
-                              <Route path="mestre" element={<RequireGm />}>
-                                <Route path="jogadores" element={<PlayersPage />} />
-                                <Route path="confidentes" element={<ConfidantsPage />} />
-                                <Route path="listas" element={<ListsPage />} />
-                                <Route path="acoes" element={<ActionsPage />} />
-                                <Route path="combate" element={<CombatPage />} />
-                                <Route path="handouts" element={<HandoutsPage />} />
-                                <Route path="midia" element={<MediaPage />} />
-                                <Route path="historico/:id" element={<HistoryPage />} />
-                                <Route path="backup" element={<BackupPage />} />
+                      <PartyProvider>
+                        <HandoutProvider>
+                          <Routes>
+                            <Route path="/entrar" element={<LoginPage />} />
+                            {DevUiPage && (
+                              <Route
+                                path="/dev/ui"
+                                element={
+                                  <Suspense fallback={null}>
+                                    <DevUiPage />
+                                  </Suspense>
+                                }
+                              />
+                            )}
+                            <Route element={<RequireAuth />}>
+                              <Route element={<Shell />}>
+                                <Route index element={<HomePage />} />
+                                <Route path="ficha" element={<MySheetRedirect />} />
+                                <Route path="ficha/:id/:tab?" element={<SheetPage />} />
+                                <Route path="conta" element={<AccountPage />} />
+                                <Route path="compendio" element={<CompendiumPage />} />
+                                <Route path="calendario" element={<CalendarPage />} />
+                                <Route path="npcs" element={<CodexPage />} />
+                                <Route path="classes/:key" element={<ClassDescriptionPage />} />
+                                <Route path="mestre" element={<RequireGm />}>
+                                  <Route path="jogadores" element={<PlayersPage />} />
+                                  <Route path="confidentes" element={<ConfidantsPage />} />
+                                  <Route path="listas" element={<ListsPage />} />
+                                  <Route path="acoes" element={<ActionsPage />} />
+                                  <Route path="combate" element={<CombatPage />} />
+                                  <Route path="handouts" element={<HandoutsPage />} />
+                                  <Route path="midia" element={<MediaPage />} />
+                                  <Route path="historico/:id" element={<HistoryPage />} />
+                                  <Route path="backup" element={<BackupPage />} />
+                                </Route>
+                                <Route path="*" element={<NotFoundPage />} />
                               </Route>
-                              <Route path="*" element={<NotFoundPage />} />
                             </Route>
-                          </Route>
-                        </Routes>
-                      </HandoutProvider>
+                          </Routes>
+                        </HandoutProvider>
+                      </PartyProvider>
                     </CalendarProvider>
                   </CombatProvider>
                 </DiceProvider>

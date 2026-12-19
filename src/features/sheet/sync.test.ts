@@ -4,6 +4,7 @@ import {
   SheetSync,
   type CharacterRow,
   type Patch,
+  type SheetChange,
   type Transport,
 } from './sync';
 
@@ -11,12 +12,19 @@ function row(data: unknown, version = 1): CharacterRow {
   return { id: 'c1', owner_id: 'u1', name: 'x', data, version, updated_by: null };
 }
 
+const settle = async () => {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+};
+
 function fakeTransport(initial: CharacterRow) {
-  let onRow: (r: CharacterRow) => void = () => {};
+  let onChange: (c: SheetChange) => void = () => {};
+  let onReconnect: () => void = () => {};
+  let stored = initial;
   const sent: Patch[][] = [];
   let failNext = 0;
   const transport: Transport = {
-    load: vi.fn(async () => initial),
+    load: vi.fn(async () => stored),
+    loadVersion: vi.fn(async () => stored.version),
     patch: vi.fn(async (_id, patches) => {
       if (failNext > 0) {
         failNext--;
@@ -25,15 +33,34 @@ function fakeTransport(initial: CharacterRow) {
       sent.push(patches);
       return 2;
     }),
-    subscribe: (_id, cb) => {
-      onRow = cb;
+    subscribe: (_id, change, reconnect) => {
+      onChange = change;
+      onReconnect = reconnect;
       return () => {};
     },
   };
   return {
     transport,
     sent,
-    push: (r: CharacterRow) => onRow(r),
+    /** Someone else saved: the server now holds `r`, and the live message says "reload". */
+    push: async (r: CharacterRow) => {
+      if (r.version >= stored.version) stored = r;
+      onChange({ version: r.version, by: r.updated_by, reload: true });
+      await settle();
+    },
+    /** A live batch message. */
+    change: async (c: SheetChange) => {
+      onChange(c);
+      await settle();
+    },
+    /** The server copy changed without a message reaching us (e.g. while disconnected). */
+    setStored: (r: CharacterRow) => {
+      stored = r;
+    },
+    reconnect: async () => {
+      onReconnect();
+      await settle();
+    },
     failTimes: (n: number) => {
       failNext = n;
     },
@@ -80,7 +107,7 @@ describe('SheetSync', () => {
     expect(sync.getSnapshot().status).toBe('saved');
     // Same content → same object: components reading the sheet don't re-render.
     expect(sync.getSnapshot().sheet).toBe(shown);
-    t.push(row({ ficha: { identidade: { personagem: 'Akira' } } }, 2)); // realtime echo
+    await t.push(row({ ficha: { identidade: { personagem: 'Akira' } } }, 2)); // realtime echo
     expect(sync.getSnapshot().sheet).toBe(shown);
   });
 
@@ -112,7 +139,7 @@ describe('SheetSync', () => {
     await sync.start();
 
     sync.set(['ficha', 'condicoes'], 'meu texto');
-    t.push(row({ ficha: { condicoes: 'do mestre', vitais: { pvAtual: 10 } } }, 2));
+    await t.push(row({ ficha: { condicoes: 'do mestre', vitais: { pvAtual: 10 } } }, 2));
 
     const sheet = sync.getSnapshot().sheet;
     expect(sheet.ficha.condicoes).toBe('meu texto');
@@ -123,7 +150,7 @@ describe('SheetSync', () => {
     const t = fakeTransport(row({ ficha: { condicoes: 'v3' } }, 3));
     const sync = new SheetSync('c1', t.transport);
     await sync.start();
-    t.push(row({ ficha: { condicoes: 'v2' } }, 2));
+    await t.push(row({ ficha: { condicoes: 'v2' } }, 2));
     expect(sync.getSnapshot().sheet.ficha.condicoes).toBe('v3');
   });
 
@@ -265,13 +292,51 @@ describe('SheetSync after a save is acknowledged', () => {
     await sync.start();
     expect(sync.getSnapshot().remote).toBeNull(); // the first load isn't a change
 
-    t.push({ ...row({ ficha: { vitais: { pvAtual: 22 } } }, 2), updated_by: 'gm' });
+    await t.push({ ...row({ ficha: { vitais: { pvAtual: 22 } } }, 2), updated_by: 'gm' });
     const remote = sync.getSnapshot().remote!;
     expect(remote.by).toBe('gm');
     expect(remote.before).toEqual({ ficha: { vitais: { pvAtual: 30 } } });
     expect(remote.after).toEqual({ ficha: { vitais: { pvAtual: 22 } } });
 
-    t.push(row({ ficha: { vitais: { pvAtual: 1 } } }, 1)); // stale: ignored
+    await t.push(row({ ficha: { vitais: { pvAtual: 1 } } }, 1)); // stale: ignored
     expect(sync.getSnapshot().remote!.seq).toBe(remote.seq);
+  });
+
+  it('applies a live batch on top of the version right before it', async () => {
+    const t = fakeTransport(row({ ficha: { vitais: { pvAtual: 30 } } }));
+    const sync = new SheetSync('c1', t.transport);
+    await sync.start();
+    await t.change({
+      version: 2,
+      by: 'gm',
+      patches: [{ path: ['ficha', 'vitais', 'pvAtual'], value: 12 }],
+    });
+    expect(sync.getSnapshot().sheet.ficha.vitais.pvAtual).toBe(12);
+    expect(sync.getSnapshot().row?.version).toBe(2);
+    expect(sync.getSnapshot().remote?.by).toBe('gm');
+    expect(t.transport.load).toHaveBeenCalledTimes(1); // no reload needed
+  });
+
+  it('reloads when a live batch skips a version', async () => {
+    const t = fakeTransport(row({ ficha: { vitais: { pvAtual: 30 } } }));
+    const sync = new SheetSync('c1', t.transport);
+    await sync.start();
+    t.setStored(row({ ficha: { vitais: { pvAtual: 5 } } }, 3));
+    await t.change({ version: 3, by: 'gm', patches: [{ path: ['x'], value: 1 }] });
+    expect(t.transport.load).toHaveBeenCalledTimes(2);
+    expect(sync.getSnapshot().sheet.ficha.vitais.pvAtual).toBe(5);
+  });
+
+  it('after a reconnect, checks the version and reloads only if it is newer', async () => {
+    const t = fakeTransport(row({ ficha: { vitais: { pvAtual: 30 } } }));
+    const sync = new SheetSync('c1', t.transport);
+    await sync.start();
+    await t.reconnect();
+    expect(t.transport.loadVersion).toHaveBeenCalledTimes(1);
+    expect(t.transport.load).toHaveBeenCalledTimes(1);
+    t.setStored(row({ ficha: { vitais: { pvAtual: 7 } } }, 2));
+    await t.reconnect();
+    expect(t.transport.load).toHaveBeenCalledTimes(2);
+    expect(sync.getSnapshot().sheet.ficha.vitais.pvAtual).toBe(7);
   });
 });

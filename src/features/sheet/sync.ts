@@ -15,12 +15,29 @@ export interface Patch {
   value: unknown;
 }
 
+/**
+ * A live change of the sheet: the batch saved (applied on top of version - 1), or `reload`
+ * when the change can't be described as a batch (the GM renamed it, a backup was restored).
+ */
+export interface SheetChange {
+  version: number;
+  by: string | null;
+  patches?: Patch[];
+  reload?: boolean;
+}
+
 /** Network operations, abstracted so the engine can be unit-tested without Supabase. */
 export interface Transport {
   load(id: string): Promise<CharacterRow>;
+  /** Just the stored version (a cheap check after a reconnect). Without it, reconnects reload. */
+  loadVersion?(id: string): Promise<number>;
   patch(id: string, patches: Patch[]): Promise<number>;
-  /** Calls `onRow` for every remote change and `onReconnect` whenever the live connection becomes ready. */
-  subscribe(id: string, onRow: (row: CharacterRow) => void, onReconnect: () => void): () => void;
+  /** Calls `onChange` for every remote change and `onReconnect` whenever the live connection becomes ready. */
+  subscribe(
+    id: string,
+    onChange: (change: SheetChange) => void,
+    onReconnect: () => void,
+  ): () => void;
 }
 
 /** The server refused the change itself (not allowed): retrying won't help. */
@@ -87,6 +104,8 @@ export class SheetSync {
   private disposed = false;
   private remote: RemoteChange | null = null;
   private remoteSeq = 0;
+  /** The load in flight, if any (changes and reconnects wait for it). */
+  private loading: Promise<void> | null = null;
 
   constructor(
     private readonly id: string,
@@ -109,10 +128,44 @@ export class SheetSync {
     this.unsubscribe?.();
     this.unsubscribe = this.transport.subscribe(
       this.id,
-      (row) => this.receive(row),
-      () => void this.reload(),
+      (change) => this.onChange(change),
+      () => void this.catchUp(),
     );
     await this.reload();
+  }
+
+  /**
+   * The live connection is (again) ready: anything saved before it took effect was missed.
+   * Asks for the stored version only and reloads the sheet only if it is newer.
+   */
+  private async catchUp(): Promise<void> {
+    await this.loading;
+    if (!this.server || !this.transport.loadVersion) return this.reload();
+    try {
+      const version = await this.transport.loadVersion(this.id);
+      if (this.server && version > this.server.version) await this.reload();
+    } catch {
+      await this.reload();
+    }
+  }
+
+  /** A live change: applied on top of our copy when it follows it, otherwise reload. */
+  private onChange(change: SheetChange): void {
+    if (this.loading) {
+      // Decide once the load in flight has landed (it may or may not include this change).
+      void this.loading.then(() => this.onChange(change));
+      return;
+    }
+    const server = this.server;
+    if (!server) return;
+    if (change.version <= server.version) return; // ours (already applied) or old
+    if (change.reload || !change.patches || change.version !== server.version + 1) {
+      void this.reload();
+      return;
+    }
+    let data = server.data;
+    for (const p of change.patches) data = setAt(data, p.path, p.value);
+    this.receive({ ...server, data, version: change.version, updated_by: change.by });
   }
 
   /** Stops listening for remote changes, but still sends anything that's queued. */
@@ -125,16 +178,23 @@ export class SheetSync {
     this.schedule();
   }
 
-  private async reload(): Promise<void> {
-    try {
-      const row = await this.transport.load(this.id);
-      this.loadError = false;
-      this.receive(row);
-    } catch (e) {
-      this.loadError = true;
-      this.error = (e as Error).message;
-      this.emit();
-    }
+  private reload(): Promise<void> {
+    const run = (async () => {
+      try {
+        const row = await this.transport.load(this.id);
+        this.loadError = false;
+        this.receive(row);
+      } catch (e) {
+        this.loadError = true;
+        this.error = (e as Error).message;
+        this.emit();
+      }
+    })();
+    const done = run.finally(() => {
+      if (this.loading === done) this.loading = null;
+    });
+    this.loading = done;
+    return done;
   }
 
   // ----- store interface (useSyncExternalStore) -----

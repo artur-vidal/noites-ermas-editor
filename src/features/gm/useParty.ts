@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { supabase } from '../../lib/supabase';
+import { createContext, useContext, useEffect } from 'react';
 
 export interface PartyRow {
   id: string;
@@ -16,58 +15,28 @@ export interface PartyProfile {
   display_name: string;
 }
 
-/** All characters (the GM sees every row via RLS) plus their owners, kept live. */
-export function useParty() {
-  const [rows, setRows] = useState<PartyRow[] | null>(null);
-  const [profiles, setProfiles] = useState<Record<string, PartyProfile>>({});
-  const [error, setError] = useState<string | null>(null);
+export interface PartyState {
+  rows: PartyRow[] | null;
+  profiles: Record<string, PartyProfile>;
+  error: string | null;
+}
 
-  useEffect(() => {
-    const client = supabase;
-    if (!client) return;
-    let cancelled = false;
+export interface PartyValue extends PartyState {
+  /** Starts loading and following the party (once per session; later calls do nothing). */
+  start: () => void;
+}
 
-    const load = async () => {
-      const [chars, profs] = await Promise.all([
-        client
-          .from('characters')
-          .select('id, name, owner_id, data, version, updated_at')
-          .order('created_at'),
-        client.from('profiles').select('id, username, display_name'),
-      ]);
-      if (cancelled) return;
-      if (chars.error) setError(chars.error.message);
-      else setRows(chars.data as PartyRow[]);
-      if (profs.data) {
-        setProfiles(Object.fromEntries((profs.data as PartyProfile[]).map((p) => [p.id, p])));
-      }
-    };
+export const PartyContext = createContext<PartyValue | null>(null);
 
-    const channel = client
-      .channel('party')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'characters' }, (payload) => {
-        if (payload.eventType === 'UPDATE') {
-          const row = payload.new as PartyRow;
-          setRows(
-            (prev) =>
-              prev?.map((r) =>
-                r.id === row.id && row.version >= r.version ? { ...r, ...row } : r,
-              ) ?? prev,
-          );
-        } else {
-          void load(); // inserts/deletes are rare: just reload
-        }
-      })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') void load();
-      });
-
-    void load();
-    return () => {
-      cancelled = true;
-      void client.removeChannel(channel);
-    };
-  }, []);
-
-  return { rows, profiles, error };
+/**
+ * All characters (the GM sees every row via RLS) plus their owners, kept live. One copy for
+ * the whole session: it is loaded the first time a GM page asks for it and then followed by
+ * small live messages, so moving between Grupo, Combate, Ações and Backup costs nothing.
+ */
+export function useParty(): PartyState {
+  const ctx = useContext(PartyContext);
+  if (!ctx) throw new Error('useParty must be used inside <PartyProvider>');
+  const { start } = ctx;
+  useEffect(start, [start]);
+  return ctx;
 }

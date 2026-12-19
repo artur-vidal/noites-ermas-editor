@@ -1,7 +1,7 @@
 -- Field-level saving, edit history and image storage rules.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(28);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'mestre@noites-ermas.local', '{"username":"mestre"}'),
@@ -92,6 +92,52 @@ select lives_ok(
   $$select public.patch_character('00000000-0000-0000-0000-00000000bbbb',
     '[{"path":["ficha","identidade","nivel"],"value":4},{"path":["informacoes","progresso","exp"],"value":300}]')$$,
   'the GM changes level and EXP');
+
+-- ----- Size caps -----
+select throws_ok(
+  $$select public.patch_character('00000000-0000-0000-0000-00000000bbbb',
+    jsonb_build_array(jsonb_build_object('path', '["bio"]'::jsonb, 'value', repeat('x', 70000))))$$,
+  '22023', 'patch too large', 'a batch over 64 kB is refused');
+
+-- ----- Live updates carry the batch, not the sheet -----
+reset role;
+select ok(
+  exists (select 1 from realtime.messages
+    where topic = 'character:00000000-0000-0000-0000-00000000bbbb'
+      and payload -> 'patches' = '[{"path":["ficha","identidade","nivel"],"value":4},{"path":["informacoes","progresso","exp"],"value":300}]'::jsonb),
+  'a save broadcasts its batch on the sheet topic');
+select is(
+  (select max((payload ->> 'version')::int) from realtime.messages
+    where topic = 'party' and payload ->> 'id' = '00000000-0000-0000-0000-00000000bbbb'),
+  (select version from public.characters where id = '00000000-0000-0000-0000-00000000bbbb'),
+  'with the new version, also on the GM''s party topic');
+select ok(
+  not exists (select 1 from realtime.messages where payload ? 'data'),
+  'the sheet itself is never in a message');
+update public.characters set name = 'Renomeada' where id = '00000000-0000-0000-0000-00000000bbbb';
+select ok(
+  exists (select 1 from realtime.messages
+    where topic = 'character:00000000-0000-0000-0000-00000000bbbb'
+      and payload -> 'reload' = 'true'::jsonb
+      and (payload ->> 'version')::int = (select version from public.characters
+        where id = '00000000-0000-0000-0000-00000000bbbb')),
+  'any other update tells listeners to reload');
+select ok(
+  not exists (select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'characters'),
+  'whole rows are no longer published');
+
+-- Who may listen (the realtime server checks the topic with these policies).
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}', true);
+select set_config('realtime.topic', 'character:00000000-0000-0000-0000-00000000bbbb', true);
+select is((select count(*)::int from realtime.messages), 0,
+  'a player cannot listen to another player''s sheet');
+select set_config('realtime.topic', 'party', true);
+select is((select count(*)::int from realtime.messages), 0, 'nor to the party topic');
+select set_config('realtime.topic', 'character:00000000-0000-0000-0000-00000000aaaa', true);
+select ok((select count(*)::int from realtime.messages) > 0, 'but she listens to her own sheet');
+reset role;
 
 select * from finish();
 rollback;
