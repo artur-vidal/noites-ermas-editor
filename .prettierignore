@@ -5,3 +5,4 @@ docs/design
 package-lock.json
 src/ui/tokens.css
 src/ui/motion/tokens.ts
+supabase/.temp
