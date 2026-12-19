@@ -1,4 +1,5 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import { subscribeThenLoad } from '../../lib/realtime';
 import { AudioEngine, type AudioChannel } from './audioEngine';
 import { ServerClock } from './clock';
 import * as cmd from './commands';
@@ -40,6 +41,8 @@ const ROW_COLUMNS =
 const VOLUME_KEY = 'vagalumes:volume';
 const TICK_MS = 1000;
 const TRACK_DEBOUNCE_MS = 150;
+/** Music/ambience recently played stay decoded this many at a time (quick replays). */
+const KEEP_RECENT = 2;
 
 /**
  * supabase-js reuses a channel with the same topic, so a new controller must wait until the
@@ -76,8 +79,16 @@ export class MediaController {
   /** A previous music is still audible while the new one loads (for "fade out, then in"). */
   private musicAudible = false;
   private assets = new Map<string, MediaAsset>();
+  /**
+   * Decoded audio (a 4-minute track is ~90 MB once decoded). Kept for the current tracks, the
+   * sound effects and the last few tracks played; the rest is dropped (see evictBuffers).
+   */
   private buffers = new Map<string, Promise<AudioBuffer>>();
+  /** Music/ambience assets most recently played, newest last. */
+  private recent: string[] = [];
   private videoUrls = new Map<string, Promise<string>>();
+  /** Object URLs of downloaded cutscenes, once ready (so they can be revoked). */
+  private videoBlobs = new Map<string, string>();
   private videoEl: HTMLVideoElement | null = null;
   /** Asset currently loaded (and decodable) in the video element. */
   private videoLoaded: string | null = null;
@@ -95,6 +106,7 @@ export class MediaController {
   private rowsChannel: RealtimeChannel | null = null;
   private sessionChannel: RealtimeChannel | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
+  private stopLoadFallback: (() => void) | null = null;
   private listeners = new Set<() => void>();
   private snapshot: MediaSnapshot;
   private readonly presenceKey: string;
@@ -152,7 +164,8 @@ export class MediaController {
     const generation = ++this.generation;
     await teardown;
     if (generation !== this.generation) return;
-    this.clock.start();
+    // The GM schedules playback on the shared clock: have an estimate before the first click.
+    if (this.user.isGm) void this.clock.sync();
     this.rowsChannel = this.client
       .channel('playback')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'playback_state' }, (p) => {
@@ -161,15 +174,25 @@ export class MediaController {
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'media_assets' }, () => {
         void this.loadAssets();
-      })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') void this.loadAll();
       });
+    // Loaded once joined (and after every reconnect), not also right away.
+    this.stopLoadFallback = subscribeThenLoad(this.rowsChannel, () => void this.loadAll());
 
     this.connectSession(generation);
 
     this.timer = setInterval(() => this.tick(), TICK_MS);
-    await this.loadAll();
+  }
+
+  /**
+   * The shared clock keeps re-syncing only while something is preparing or playing on a device
+   * that follows playback (joined, or the GM). Idle, it costs no requests.
+   */
+  private updateClock(): void {
+    const active = Object.values(this.rows).some(
+      (r) => r && (r.status === 'preparing' || r.status === 'playing'),
+    );
+    if (active && (this.joined || this.user.isGm) && this.timer) this.clock.start();
+    else this.clock.stop();
   }
 
   /**
@@ -209,6 +232,8 @@ export class MediaController {
   dispose(): void {
     this.generation++;
     this.clock.stop();
+    this.stopLoadFallback?.();
+    this.stopLoadFallback = null;
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     const channels = [this.rowsChannel, this.sessionChannel].filter(
@@ -220,6 +245,8 @@ export class MediaController {
     this.engine.stop('music', 0.05);
     this.engine.stop('ambience', 0.05);
     this.releaseVideo();
+    this.buffers.clear();
+    this.recent = [];
     this.joined = false;
     this.ready = {};
     this.emit();
@@ -270,6 +297,8 @@ export class MediaController {
     this.unlockVideo(); // must run synchronously inside the click
     await this.engine.unlock();
     this.joined = true;
+    void this.clock.ensure();
+    this.updateClock();
     this.emit();
     this.scheduleTrack();
     await this.apply();
@@ -341,11 +370,47 @@ export class MediaController {
   private videoUrl(asset: MediaAsset): Promise<string> {
     let p = this.videoUrls.get(asset.id);
     if (!p) {
-      p = this.download(asset).then((b) => URL.createObjectURL(b));
-      p.catch(() => this.videoUrls.delete(asset.id));
-      this.videoUrls.set(asset.id, p);
+      const next: Promise<string> = this.download(asset).then((b) => {
+        const url = URL.createObjectURL(b);
+        if (this.videoUrls.get(asset.id) === next) this.videoBlobs.set(asset.id, url);
+        return url;
+      });
+      next.catch(() => this.videoUrls.delete(asset.id));
+      this.videoUrls.set(asset.id, next);
+      p = next;
     }
     return p;
+  }
+
+  /** Frees downloaded cutscenes other than `keep` (a blob stays in memory until revoked). */
+  private dropVideos(keep: string | null): void {
+    for (const [id, url] of this.videoBlobs) {
+      if (id === keep) continue;
+      URL.revokeObjectURL(url);
+      this.videoBlobs.delete(id);
+      this.videoUrls.delete(id);
+    }
+  }
+
+  /**
+   * Drops decoded audio nobody needs now: keeps the current music/ambience, sound effects
+   * (they must fire instantly) and the last KEEP_RECENT tracks. A track fading out keeps
+   * playing: its source node holds the buffer until it stops.
+   */
+  private evictBuffers(): void {
+    const keep = new Set(this.recent);
+    for (const ch of ['music', 'ambience'] as const) {
+      const id = this.rows[ch]?.asset_id;
+      if (id) keep.add(id);
+    }
+    for (const id of this.buffers.keys()) {
+      if (keep.has(id) || this.assets.get(id)?.kind === 'sfx') continue;
+      this.buffers.delete(id);
+    }
+  }
+
+  private touchRecent(assetId: string): void {
+    this.recent = [...this.recent.filter((id) => id !== assetId), assetId].slice(-KEEP_RECENT);
   }
 
   // ----- following playback -----
@@ -365,6 +430,7 @@ export class MediaController {
     if (!asset || row.status === 'idle') {
       this.engine.stop(channel, row.fade_out_ms / 1000);
       this.setReady(channel, null);
+      this.evictBuffers();
       return;
     }
     if (row.status === 'paused') {
@@ -377,6 +443,8 @@ export class MediaController {
       const buffer = await this.buffer(asset);
       this.loading[channel] = false;
       this.setReady(channel, row.token);
+      this.touchRecent(asset.id);
+      this.evictBuffers();
       const latest = this.rows[channel];
       if (latest !== row) return; // changed while loading; the newer apply handles it
       if (row.status === 'playing') {
@@ -420,6 +488,7 @@ export class MediaController {
       if (this.rows.video?.asset_id !== asset.id) return; // changed while downloading
       await this.primeVideo(url);
       this.videoLoaded = asset.id;
+      this.dropVideos(asset.id);
     } catch (e) {
       this.error = `Falha ao carregar "${asset.title}": ${(e as Error).message}`;
     } finally {
@@ -502,10 +571,13 @@ export class MediaController {
   private releaseVideo(): void {
     this.videoLoaded = null;
     const el = this.videoEl;
-    if (!el || !el.getAttribute('src')) return;
-    el.pause();
-    el.removeAttribute('src');
-    el.load(); // frees the decoder
+    if (el && el.getAttribute('src')) {
+      el.pause();
+      el.removeAttribute('src');
+      el.load(); // frees the decoder
+    }
+    // And the downloaded file (a cutscene can be tens of MB).
+    this.dropVideos(null);
   }
 
   private setReady(channel: Channel, token: string | null): void {
@@ -592,6 +664,7 @@ export class MediaController {
     const rows: Partial<Record<Channel, PlaybackRow>> = { ...this.serverRows };
     for (const [ch, row] of Object.entries(this.local)) rows[ch as Channel] = row;
     this.rows = rows;
+    this.updateClock();
     this.emit();
   }
 
@@ -648,7 +721,8 @@ export class MediaController {
   // ----- GM controls (RLS: only the GM can change playback_state) -----
 
   /** Music: everyone loads first; playback starts when all joined clients are ready. */
-  prepareMusic(assetId: string): Promise<void> {
+  async prepareMusic(assetId: string): Promise<void> {
+    await this.clock.ensure();
     const m = this.rows.music;
     this.musicAudible = m?.status === 'playing' || (m?.status === 'preparing' && this.musicAudible);
     return this.commit(cmd.prepareMusic(this.rows, this.commandContext(), assetId));
@@ -658,11 +732,12 @@ export class MediaController {
    * Cutscene, optionally with a music that starts on the same instant and outlives it, or
    * stopping (instead of pausing) the music and ambience when it starts.
    */
-  prepareVideo(
+  async prepareVideo(
     assetId: string,
     musicAssetId: string | null = null,
     stopAudio = false,
   ): Promise<void> {
+    await this.clock.ensure();
     if (musicAssetId) this.musicAudible = this.rows.music?.status === 'playing';
     return this.commit(
       cmd.prepareVideo(this.rows, this.commandContext(), assetId, musicAssetId, stopAudio),
@@ -670,7 +745,8 @@ export class MediaController {
   }
 
   /** Start (or resume) on the shared clock, a little in the future so everyone gets it in time. */
-  startNow(channel: Channel): Promise<void> {
+  async startNow(channel: Channel): Promise<void> {
+    await this.clock.ensure();
     const ctx = this.commandContext();
     if (channel === 'music') return this.commit(cmd.startMusic(this.rows, ctx));
     if (channel === 'video') return this.commit(cmd.startVideo(this.rows, ctx));
@@ -678,11 +754,13 @@ export class MediaController {
   }
 
   /** Ambience doesn't wait for anyone. */
-  playAmbience(assetId: string): Promise<void> {
+  async playAmbience(assetId: string): Promise<void> {
+    await this.clock.ensure();
     return this.commit(cmd.playAmbience(this.rows, this.commandContext(), assetId));
   }
 
-  pause(channel: Channel): Promise<void> {
+  async pause(channel: Channel): Promise<void> {
+    await this.clock.ensure();
     return this.commit(cmd.pause(this.rows, this.commandContext(), channel));
   }
 
@@ -690,7 +768,8 @@ export class MediaController {
     return this.commit(cmd.stop(this.rows, channel));
   }
 
-  setLoop(channel: Channel, loop: boolean): Promise<void> {
+  async setLoop(channel: Channel, loop: boolean): Promise<void> {
+    await this.clock.ensure();
     return this.commit(cmd.setLoop(this.rows, this.commandContext(), channel, loop));
   }
 

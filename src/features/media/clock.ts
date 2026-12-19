@@ -2,19 +2,30 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { estimateOffset, type ClockSample } from './timeline';
 
 const SAMPLES = 7;
+/** Re-sync this often while something plays, when the estimate is good (error < GOOD_MS)… */
+const RESYNC_GOOD_MS = 5 * 60_000;
+/** …and this often when it isn't (a poor network gives noisy samples). */
 const RESYNC_MS = 60_000;
+const GOOD_MS = 20;
+/** An estimate this old is re-done before it is used to schedule playback. */
+const FRESH_MS = 10 * 60_000;
 
 /** Local monotonic-ish wall time in ms. */
 const localNow = () => performance.timeOrigin + performance.now();
 
 /**
  * Estimate of the server clock, shared by every client. Synchronized with a few
- * round trips to `server_time()` (keeping the fastest), refreshed every minute.
+ * round trips to `server_time()` (keeping the fastest). It only keeps re-syncing while it is
+ * running (the media controller runs it while something is preparing or playing); otherwise
+ * the last estimate is kept and refreshed on demand (`ensure()`).
  */
 export class ServerClock {
   offset = 0;
   error = Infinity;
-  private timer: ReturnType<typeof setInterval> | null = null;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private running = false;
+  private lastSync = -Infinity;
+  private syncing: Promise<void> | null = null;
 
   constructor(private readonly client: SupabaseClient) {}
 
@@ -22,7 +33,17 @@ export class ServerClock {
     return localNow() + this.offset;
   }
 
-  async sync(): Promise<void> {
+  /** One synchronization (concurrent calls share it). */
+  sync(): Promise<void> {
+    this.syncing ??= this.measure().finally(() => {
+      this.syncing = null;
+      this.lastSync = localNow();
+      this.schedule();
+    });
+    return this.syncing;
+  }
+
+  private async measure(): Promise<void> {
     const samples: ClockSample[] = [];
     for (let i = 0; i < SAMPLES; i++) {
       const sent = localNow();
@@ -40,13 +61,38 @@ export class ServerClock {
     }
   }
 
+  /** Resolves once the estimate is recent enough to schedule playback with. */
+  ensure(): Promise<void> {
+    if (Number.isFinite(this.error) && localNow() - this.lastSync < FRESH_MS) {
+      return Promise.resolve();
+    }
+    return this.sync();
+  }
+
+  /** Keep the estimate fresh (while something prepares or plays). */
   start(): void {
-    void this.sync();
-    this.timer ??= setInterval(() => void this.sync(), RESYNC_MS);
+    if (this.running) return;
+    this.running = true;
+    if (this.syncing) return; // schedule() runs when it lands
+    const age = localNow() - this.lastSync;
+    if (!Number.isFinite(this.error) || age >= this.interval()) void this.sync();
+    else this.schedule(this.interval() - age);
   }
 
   stop(): void {
-    if (this.timer) clearInterval(this.timer);
+    this.running = false;
+    if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+  }
+
+  private interval(): number {
+    return this.error < GOOD_MS ? RESYNC_GOOD_MS : RESYNC_MS;
+  }
+
+  private schedule(wait = this.interval()): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    if (!this.running) return;
+    this.timer = setTimeout(() => void this.sync(), wait);
   }
 }
