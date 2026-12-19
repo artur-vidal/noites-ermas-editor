@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useAuth } from '../../app/auth/context';
+import { whenIdle } from '../../lib/idle';
 import { useConfidants, type Confidant } from '../campaign/confidants';
 import { ARCANAS } from '../sheet/schema';
 import {
+  addMissingPortraitThumb,
   createNpc,
   deleteNpc,
   filterNpcs,
@@ -43,6 +45,7 @@ export function CodexPage() {
   const [q, setQ] = useState('');
   const [grupo, setGrupo] = useState('');
   const [soConfidentes, setSoConfidentes] = useState(false);
+  useBackfillThumbs(isGm ? npcs : null, setNpcs);
 
   if (!npcs) {
     return (
@@ -167,6 +170,38 @@ export function CodexPage() {
   );
 }
 
+/** Portraits whose missing thumbnail was already attempted in this tab (no retry loops). */
+const thumbTried = new Set<string>();
+
+/** GM: portraits from before list thumbnails get one, once, while the browser is idle. */
+function useBackfillThumbs(
+  npcs: Npc[] | null,
+  setNpcs: (fn: (l: Npc[] | null) => Npc[] | null) => void,
+) {
+  const missing = npcs?.filter((n) => n.retrato && !n.retrato_thumb && !thumbTried.has(n.id));
+  const key = missing?.map((n) => n.id).join() ?? '';
+  useEffect(() => {
+    if (!key || !missing) return;
+    let cancelled = false;
+    const cancelIdle = whenIdle(async () => {
+      for (const n of missing) {
+        if (cancelled) return;
+        thumbTried.add(n.id);
+        const thumb = await addMissingPortraitThumb(n);
+        if (thumb && !cancelled) {
+          setNpcs((l) => l?.map((x) => (x.id === n.id ? { ...x, retrato_thumb: thumb } : x)) ?? l);
+        }
+      }
+    });
+    return () => {
+      cancelled = true;
+      cancelIdle();
+    };
+    // key stands for missing (same rows).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+}
+
 /** The party's bond with this Confidant (players only; the GM edits it on the GM page). */
 function rankOf(confidants: Confidant[] | null, n: Npc, isGm: boolean): number | null {
   if (isGm || !n.confidente || n.arcana === null) return null;
@@ -177,7 +212,16 @@ function Portrait({ path, name, size }: { path: string | null; name: string; siz
   const url = usePortraitUrl(path);
   return (
     <div className={`codex-portrait codex-portrait-${size}`}>
-      {url ? <img src={url} alt={`Retrato de ${name}`} /> : <span>{name.slice(0, 1)}</span>}
+      {url ? (
+        <img
+          src={url}
+          alt={`Retrato de ${name}`}
+          decoding="async"
+          loading={size === 'sm' ? 'lazy' : undefined}
+        />
+      ) : (
+        <span>{name.slice(0, 1)}</span>
+      )}
     </div>
   );
 }
@@ -200,7 +244,8 @@ function NpcCard({
       aria-pressed={selected}
       onClick={onClick}
     >
-      <Portrait path={npc.retrato} name={npc.nome} size="sm" />
+      {/* Lists use the small copy when there is one. */}
+      <Portrait path={npc.retrato_thumb ?? npc.retrato} name={npc.nome} size="sm" />
       <span className="codex-card-text">
         {npc.grupo && <span className="codex-card-group">{npc.grupo}</span>}
         <strong>{npc.nome}</strong>
@@ -350,10 +395,10 @@ function NpcEditor({
   async function portrait(file: File) {
     setBusy(true);
     try {
-      const path = await uploadPortrait(npc.id, file);
-      const old = npc.retrato;
-      await save({ retrato: path });
-      if (old) await removePortrait(old);
+      const paths = await uploadPortrait(npc.id, file);
+      const old = [npc.retrato, npc.retrato_thumb];
+      await save(paths);
+      await removePortrait(...old);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -400,9 +445,9 @@ function NpcEditor({
               variant="ghost"
               size="sm"
               onClick={async () => {
-                const old = npc.retrato!;
-                await save({ retrato: null });
-                await removePortrait(old);
+                const old = [npc.retrato, npc.retrato_thumb];
+                await save({ retrato: null, retrato_thumb: null });
+                await removePortrait(...old);
               }}
             >
               Tirar retrato

@@ -178,6 +178,36 @@ export function prefetchImages(
   }
 }
 
+/** Path of the list thumbnail stored next to an image (`a/b-1.webp` → `a/b-1-thumb.webp`). */
+export function thumbPathFor(path: string): string {
+  return path.replace(/(\.webp)?$/, '-thumb.webp');
+}
+
+/**
+ * Makes the missing list thumbnail of an image uploaded before thumbnails existed: downloads
+ * the image, shrinks it with `make`, stores it next to it. Returns the new path, or null.
+ */
+export async function createThumbFor(
+  bucket: string,
+  path: string,
+  make: (image: Blob) => Promise<Blob>,
+): Promise<string | null> {
+  if (!supabase) return null;
+  const url = await signedUrl(bucket, path);
+  if (!url) return null;
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const thumb = thumbPathFor(path);
+  const { error } = await supabase.storage
+    .from(bucket)
+    .upload(thumb, await make(await res.blob()), {
+      contentType: 'image/webp',
+      upsert: true,
+      cacheControl: IMMUTABLE_CACHE,
+    });
+  return error ? null : thumb;
+}
+
 /** Hook form of `signedUrl`: returns the cached URL on the first render when there is one. */
 export function useSignedUrl(bucket: string, path: string | null): string | null {
   const [state, setState] = useState<{ path: string; url: string } | null>(() => {

@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase';
-import { IMMUTABLE_CACHE, signedUrl } from '../../lib/signedUrls';
-import { shrink } from '../sheet/images';
+import { createThumbFor, IMMUTABLE_CACHE, signedUrl, thumbPathFor } from '../../lib/signedUrls';
+import { shrink, thumbnail } from '../sheet/images';
 
 /** "item": tilted image beside the text; "ser" (a being): image on top, text below. */
 export type HandoutMode = 'item' | 'ser';
@@ -11,6 +11,8 @@ export interface Handout {
   descricao: string;
   modo: HandoutMode;
   imagem: string | null;
+  /** Small copy for the GM's list (null for images uploaded before thumbnails existed). */
+  imagem_thumb: string | null;
   sent_at: string | null;
   /** Player ids it was sent to; null = everyone. */
   destinatarios: string[] | null;
@@ -23,7 +25,7 @@ export interface Player {
 }
 
 export const HANDOUT_COLUMNS =
-  'id, titulo, descricao, modo, imagem, sent_at, destinatarios, created_at';
+  'id, titulo, descricao, modo, imagem, imagem_thumb, sent_at, destinatarios, created_at';
 const BUCKET = 'handout-images';
 /** Handouts are read on screen, so they keep more detail than portraits. */
 const MAX_SIDE = 1600;
@@ -77,17 +79,26 @@ export async function createHandout(
   let row = data as Handout;
   if (image) {
     if (!image.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem');
-    const path = `${row.id}/imagem-${Date.now()}.webp`;
-    const up = await supabase.storage.from(BUCKET).upload(path, await shrink(image, MAX_SIDE), {
-      contentType: 'image/webp',
-      cacheControl: IMMUTABLE_CACHE,
-    });
-    if (up.error) throw new Error(up.error.message);
-    row = { ...row, imagem: path };
+    const stamp = Date.now();
+    const path = `${row.id}/imagem-${stamp}.webp`;
+    const thumbPath = thumbPathFor(path);
+    const [full, small] = await Promise.all([shrink(image, MAX_SIDE), thumbnail(image)]);
+    for (const [p, blob] of [
+      [path, full],
+      [thumbPath, small],
+    ] as const) {
+      const up = await supabase.storage.from(BUCKET).upload(p, blob, {
+        contentType: 'image/webp',
+        cacheControl: IMMUTABLE_CACHE,
+      });
+      if (up.error) throw new Error(up.error.message);
+    }
+    row = { ...row, imagem: path, imagem_thumb: thumbPath };
   }
   // Image and "sent" in one update, so players never get a handout without its image.
   const changes = {
     imagem: row.imagem,
+    imagem_thumb: row.imagem_thumb,
     ...(send ? { sent_at: new Date().toISOString(), destinatarios } : {}),
   };
   const { data: updated, error: err } = await supabase
@@ -118,8 +129,28 @@ export async function sendHandout(
 
 export async function deleteHandout(h: Handout): Promise<void> {
   if (!supabase) return;
-  if (h.imagem) await supabase.storage.from(BUCKET).remove([h.imagem]);
+  const files = [h.imagem, h.imagem_thumb].filter((p): p is string => !!p);
+  if (files.length) await supabase.storage.from(BUCKET).remove(files);
   await supabase.from('handouts').delete().eq('id', h.id);
+}
+
+/**
+ * GM: gives an older handout (uploaded before thumbnails) its list thumbnail, once. Returns
+ * the updated row, or null when there was nothing to do or it failed (the list keeps the
+ * full image then).
+ */
+export async function addMissingThumb(h: Handout): Promise<Handout | null> {
+  if (!supabase || !h.imagem || h.imagem_thumb) return null;
+  const thumb = await createThumbFor(BUCKET, h.imagem, (b) => thumbnail(b));
+  if (!thumb) return null;
+  const { data } = await supabase
+    .from('handouts')
+    .update({ imagem_thumb: thumb })
+    .eq('id', h.id)
+    .eq('imagem', h.imagem)
+    .select(HANDOUT_COLUMNS)
+    .maybeSingle();
+  return (data as Handout | null) ?? null;
 }
 
 export function signedImageUrl(path: string): Promise<string | null> {

@@ -5,9 +5,21 @@ const BUCKET = 'sheet-images';
 const MAX_SIDE = 768;
 
 /** Shrinks an image in the browser and converts it to WebP before upload (saves storage). */
-export async function shrink(file: File, maxSide = MAX_SIDE): Promise<Blob> {
+export function shrink(file: Blob, maxSide = MAX_SIDE): Promise<Blob> {
+  return resize(file, (w, h) => maxSide / Math.max(w, h));
+}
+
+/**
+ * A small copy for lists: the SHORTER side becomes `side` px, so it still fills a square or
+ * cover-cropped thumbnail sharply (192 px covers a 64 px box at 3x density).
+ */
+export function thumbnail(file: Blob, side = 192): Promise<Blob> {
+  return resize(file, (w, h) => side / Math.min(w, h));
+}
+
+async function resize(file: Blob, scaleFor: (w: number, h: number) => number): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, scaleFor(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);

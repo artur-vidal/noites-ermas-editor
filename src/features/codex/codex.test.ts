@@ -8,6 +8,7 @@ const npc = (nome: string, grupo = '', extra: Partial<Npc> = {}): Npc => ({
   arcana: null,
   confidente: false,
   retrato: null,
+  retrato_thumb: null,
   descricao: '',
   oculto: false,
   updated_at: '',

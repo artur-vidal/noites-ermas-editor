@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../../app/auth/context';
 import { supabase } from '../../lib/supabase';
 import { subscribeThenLoad } from '../../lib/realtime';
-import { IMMUTABLE_CACHE, useSignedUrl } from '../../lib/signedUrls';
-import { shrink } from '../sheet/images';
+import { createThumbFor, IMMUTABLE_CACHE, thumbPathFor, useSignedUrl } from '../../lib/signedUrls';
+import { shrink, thumbnail } from '../sheet/images';
 
 /** An NPC of the campaign. `arcana` is 0–21 (optional); `confidente` makes it that Arcana's Confidant. */
 export interface Npc {
@@ -13,6 +13,8 @@ export interface Npc {
   arcana: number | null;
   confidente: boolean;
   retrato: string | null;
+  /** Small copy for lists (null for portraits uploaded before thumbnails existed). */
+  retrato_thumb: string | null;
   descricao: string;
   oculto: boolean;
   updated_at: string;
@@ -20,7 +22,8 @@ export interface Npc {
 
 export type NpcChanges = Partial<Omit<Npc, 'id' | 'updated_at'>>;
 
-const COLUMNS = 'id, nome, grupo, arcana, confidente, retrato, descricao, oculto, updated_at';
+const COLUMNS =
+  'id, nome, grupo, arcana, confidente, retrato, retrato_thumb, descricao, oculto, updated_at';
 const BUCKET = 'npc-images';
 
 /** All NPCs this user may see (the GM: all; players: revealed ones), kept live. */
@@ -102,7 +105,8 @@ export async function updateNpc(id: string, changes: NpcChanges): Promise<string
 
 export async function deleteNpc(npc: Npc): Promise<void> {
   if (!supabase) return;
-  if (npc.retrato) await supabase.storage.from(BUCKET).remove([npc.retrato]);
+  const files = [npc.retrato, npc.retrato_thumb].filter((p): p is string => !!p);
+  if (files.length) await supabase.storage.from(BUCKET).remove(files);
   await supabase.from('npcs').delete().eq('id', npc.id);
 }
 
@@ -124,22 +128,49 @@ export async function saveSecret(id: string, notas: string): Promise<string | nu
   return error?.message ?? null;
 }
 
-/** Uploads a portrait (shrunk to WebP) and returns its storage path. */
-export async function uploadPortrait(npcId: string, file: File): Promise<string> {
+/** Uploads a portrait (shrunk to WebP) and its list thumbnail; returns both storage paths. */
+export async function uploadPortrait(
+  npcId: string,
+  file: File,
+): Promise<{ retrato: string; retrato_thumb: string }> {
   if (!supabase) throw new Error('Sem conexão');
   if (!file.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem');
-  const path = `${npcId}/retrato-${Date.now()}.webp`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, await shrink(file), {
-    contentType: 'image/webp',
-    upsert: false,
-    cacheControl: IMMUTABLE_CACHE,
-  });
-  if (error) throw new Error(error.message);
-  return path;
+  const stamp = Date.now();
+  const paths = {
+    retrato: `${npcId}/retrato-${stamp}.webp`,
+    retrato_thumb: thumbPathFor(`${npcId}/retrato-${stamp}.webp`),
+  };
+  const [full, small] = await Promise.all([shrink(file), thumbnail(file)]);
+  for (const [path, blob] of [
+    [paths.retrato, full],
+    [paths.retrato_thumb, small],
+  ] as const) {
+    const { error } = await supabase.storage.from(BUCKET).upload(path, blob, {
+      contentType: 'image/webp',
+      upsert: false,
+      cacheControl: IMMUTABLE_CACHE,
+    });
+    if (error) throw new Error(error.message);
+  }
+  return paths;
 }
 
-export async function removePortrait(path: string): Promise<void> {
-  await supabase?.storage.from(BUCKET).remove([path]);
+/** GM: gives an older portrait (uploaded before thumbnails) its list thumbnail, once. */
+export async function addMissingPortraitThumb(npc: Npc): Promise<string | null> {
+  if (!supabase || !npc.retrato || npc.retrato_thumb) return null;
+  const thumb = await createThumbFor(BUCKET, npc.retrato, (b) => thumbnail(b));
+  if (!thumb) return null;
+  const { error } = await supabase
+    .from('npcs')
+    .update({ retrato_thumb: thumb })
+    .eq('id', npc.id)
+    .eq('retrato', npc.retrato);
+  return error ? null : thumb;
+}
+
+export async function removePortrait(...paths: (string | null)[]): Promise<void> {
+  const files = paths.filter((p): p is string => !!p);
+  if (files.length) await supabase?.storage.from(BUCKET).remove(files);
 }
 
 /** Signed URL for a portrait (the bucket is private), cached across screens. */

@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { whenIdle } from '../../lib/idle';
 import {
+  addMissingThumb,
   createHandout,
   deleteHandout,
   listHandouts,
@@ -38,6 +40,9 @@ const WHEN = new Intl.DateTimeFormat('pt-BR', {
 const time = (iso: string) => WHEN.format(new Date(iso));
 
 /** GM: prepare a handout (image, title, description) and send it to every player's screen. */
+/** Handouts whose missing thumbnail was already attempted in this tab (no retry loops). */
+const thumbTried = new Set<string>();
+
 export function HandoutsPage() {
   const confirm = useConfirm();
   const preview = useHandoutPreview();
@@ -58,6 +63,29 @@ export function HandoutsPage() {
     void listPlayers().then(setPlayers);
   }, []);
 
+  // Handouts from before list thumbnails get one, once, while the browser is idle.
+  const missingThumbs = list?.filter((h) => h.imagem && !h.imagem_thumb && !thumbTried.has(h.id));
+  const missingKey = missingThumbs?.map((h) => h.id).join() ?? '';
+  useEffect(() => {
+    if (!missingKey || !missingThumbs) return;
+    let cancelled = false;
+    const cancelIdle = whenIdle(async () => {
+      for (const h of missingThumbs) {
+        if (cancelled) return;
+        thumbTried.add(h.id);
+        const updated = await addMissingThumb(h);
+        if (updated && !cancelled)
+          setList((l) => l?.map((x) => (x.id === h.id ? updated : x)) ?? l);
+      }
+    });
+    return () => {
+      cancelled = true;
+      cancelIdle();
+    };
+    // missingKey stands for missingThumbs (same rows).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingKey]);
+
   const nobody = para !== null && para.length === 0;
 
   function pick(f: File | null) {
@@ -72,6 +100,7 @@ export function HandoutsPage() {
     descricao: descricao.trim(),
     modo,
     imagem: null,
+    imagem_thumb: null,
     sent_at: null,
     destinatarios: para,
     created_at: new Date().toISOString(),
@@ -265,21 +294,23 @@ function HandoutRow({
   const [thumb, setThumb] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [to, setTo] = useState<string[] | null>(h.destinatarios);
+  // The small copy when there is one (older handouts only have the full image).
+  const small = h.imagem_thumb ?? h.imagem;
   useEffect(() => {
-    if (!h.imagem) return;
+    if (!small) return;
     let cancelled = false;
-    void signedImageUrl(h.imagem).then((u) => !cancelled && setThumb(u));
+    void signedImageUrl(small).then((u) => !cancelled && setThumb(u));
     return () => {
       cancelled = true;
     };
-  }, [h.imagem]);
+  }, [small]);
 
   return (
     <li className={`handout-row-wrap ${h.sent_at ? '' : 'is-draft'}`} aria-label={h.titulo}>
       <div className="handout-row">
         {thumb && (
           <div className="handout-thumb">
-            <img src={thumb} alt="" />
+            <img src={thumb} alt="" decoding="async" />
           </div>
         )}
         <div className="handout-row-text">
