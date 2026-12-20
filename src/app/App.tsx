@@ -52,6 +52,9 @@ const HistoryPage = lazyPage(() =>
 const ListsPage = lazyPage(() =>
   import('../features/gm/ListsPage').then((m) => ({ default: m.ListsPage })),
 );
+const NpcSheetsPage = lazyPage(() =>
+  import('../features/npcSheets/NpcSheetsPage').then((m) => ({ default: m.NpcSheetsPage })),
+);
 const PlayersPage = lazyPage(() =>
   import('../features/gm/PlayersPage').then((m) => ({ default: m.PlayersPage })),
 );
@@ -107,6 +110,8 @@ export function App() {
                                 <Route path="mestre" element={<RequireGm />}>
                                   <Route path="jogadores" element={<PlayersPage />} />
                                   <Route path="confidentes" element={<ConfidantsPage />} />
+                                  <Route path="fichas-npc" element={<NpcSheetsPage />} />
+                                  <Route path="fichas-npc/:id/:tab?" element={<SheetPage />} />
                                   <Route path="listas" element={<ListsPage />} />
                                   <Route path="acoes" element={<ActionsPage />} />
                                   <Route path="combate" element={<CombatPage />} />

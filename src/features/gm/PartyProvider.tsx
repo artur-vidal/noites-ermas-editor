@@ -57,7 +57,8 @@ export function PartyProvider({ children }: { children: ReactNode }) {
     const loadAll = async () => {
       queued ??= [];
       const [chars, profs] = await Promise.all([
-        client.from('characters').select(COLUMNS).order('created_at'),
+        // The players' sheets only: the GM's NPC sheets have their own page.
+        client.from('characters').select(COLUMNS).eq('kind', 'pc').order('created_at'),
         client.from('profiles').select('id, username, display_name'),
       ]);
       if (cancelled) return;
@@ -77,7 +78,12 @@ export function PartyProvider({ children }: { children: ReactNode }) {
     };
 
     const loadOne = async (id: string) => {
-      const { data } = await client.from('characters').select(COLUMNS).eq('id', id).maybeSingle();
+      const { data } = await client
+        .from('characters')
+        .select(COLUMNS)
+        .eq('id', id)
+        .eq('kind', 'pc')
+        .maybeSingle();
       if (cancelled || !data || !rows) return;
       const row = data as PartyRow;
       rows = rows.map((r) => (r.id === row.id && row.version >= r.version ? row : r));

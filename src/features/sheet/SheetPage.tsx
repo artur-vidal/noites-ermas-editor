@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../app/auth/context';
 import { SheetSkeleton } from '../../app/Shell';
@@ -23,9 +23,12 @@ import {
   useDerived,
   useDerivedSelect,
   useGmOnlyLock,
+  useIsNpcSheet,
   useSheetActions,
   useSheetSelect,
 } from './context';
+import { NpcBond, NpcSheetLink } from './NpcSheetLink';
+import { sheetBaseOf } from './sheetRoute';
 import { whenIdle } from '../../lib/idle';
 import { ComboField, NumberField, TextField } from './fields';
 import { ARCANAS } from './schema';
@@ -78,6 +81,7 @@ const STATUS_TONE: Record<SyncStatus, NoteTone> = {
 
 export function SheetPage() {
   const { id, tab } = useParams();
+  const base = sheetBaseOf(useLocation().pathname);
   const sync = useMemo(
     () => (id && supabase ? new SheetSync(id, supabaseTransport(supabase)) : null),
     [id],
@@ -101,12 +105,12 @@ export function SheetPage() {
     };
   }, [sync]);
 
-  if (!TABS.some((t) => t.key === tab)) return <Navigate to={`/ficha/${id}/ficha`} replace />;
+  if (!TABS.some((t) => t.key === tab)) return <Navigate to={`${base}/${id}/ficha`} replace />;
   if (!sync || !id) return <SheetSkeleton />;
 
   return (
     <SheetContext.Provider value={sync}>
-      <SheetView id={id} tab={tab as Tab} />
+      <SheetView id={id} tab={tab as Tab} base={base} />
     </SheetContext.Provider>
   );
 }
@@ -115,8 +119,9 @@ export function SheetPage() {
  * The page around the tabs. It reads only the few values it shows (not the whole sheet), so
  * a keystroke re-renders the edited field and the tab that uses it, not the whole page.
  */
-function SheetView({ id, tab }: { id: string; tab: Tab }) {
+function SheetView({ id, tab, base }: { id: string; tab: Tab; base: string }) {
   const isGm = useAuth().profile?.role === 'gm';
+  const npc = useIsNpcSheet();
   const navigate = useNavigate();
   const dice = useDiceActions();
   const lists = useGameLists();
@@ -138,7 +143,8 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
 
   const tabs: TabItem[] = TABS.filter((t) => t.key !== 'classe' || hasClass).map((t) => ({
     id: t.key,
-    label: t.label,
+    // NPC sheets keep only the biography there.
+    label: npc && t.key === 'informacoes' ? 'Biografia' : t.label,
     icon: t.icon,
   }));
 
@@ -180,7 +186,11 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
             options={lists.classes.map((c) => c.name)}
           />
           <ComboField path={['ficha', 'identidade', 'arcana']} label="Arcano" options={ARCANAS} />
-          <TextField path={['ficha', 'identidade', 'jogador']} label="Jogador" />
+          {npc ? (
+            <NpcSheetLink characterId={id} />
+          ) : (
+            <TextField path={['ficha', 'identidade', 'jogador']} label="Jogador" />
+          )}
           <NumberField
             path={['ficha', 'identidade', 'nivel']}
             label="Nível"
@@ -188,12 +198,13 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
             locked={gmOnly}
           />
         </div>
+        {npc && <NpcBond />}
       </header>
       <div className="sheet-tabs-wrap">
         <Tabs
           items={tabs}
           value={tab}
-          onChange={(t) => navigate(`/ficha/${id}/${t}`)}
+          onChange={(t) => navigate(`${base}/${id}/${t}`)}
           label="Seções da ficha"
         >
           <div className="sheet-tab">
@@ -208,7 +219,7 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
         </Tabs>
       </div>
       {isGm && (
-        <Card tone="sunken" eyebrow="Só o mestre vê">
+        <Card tone="sunken" eyebrow={npc ? 'Anotações' : 'Só o mestre vê'}>
           <GmNotes characterId={id} />
         </Card>
       )}
@@ -233,8 +244,12 @@ function SheetView({ id, tab }: { id: string; tab: Tab }) {
 function DiceCharacterSync({ id }: { id: string }) {
   const d = useDerived();
   const name = useSheetSelect((s) => s.sheet.ficha.identidade.personagem || 'Novo personagem');
-  const luck = useSheetSelect((s) => s.sheet.ficha.vitais.cargasSorte ?? 0);
-  const diceCharacter = useMemo(() => ({ id, name, derived: d, luck }), [id, name, d, luck]);
+  const npc = useIsNpcSheet();
+  const luck = useSheetSelect((s) => (npc ? 0 : (s.sheet.ficha.vitais.cargasSorte ?? 0)));
+  const diceCharacter = useMemo(
+    () => ({ id, name, derived: d, luck, noLuck: npc }),
+    [id, name, d, luck, npc],
+  );
   useDiceCharacter(diceCharacter);
   return null;
 }
@@ -262,7 +277,10 @@ function PrefetchSheetArt() {
 
 function useFillPlayerName() {
   const ownerName = useOwnerName();
-  const ready = useSheetSelect((s) => s.row !== null && s.status !== 'loading');
+  // NPC sheets have no player.
+  const ready = useSheetSelect(
+    (s) => s.row !== null && s.status !== 'loading' && s.row.kind !== 'npc',
+  );
   const empty = useSheetSelect((s) => !s.sheet.ficha.identidade.jogador?.trim());
   const { set } = useSheetActions();
   const done = useRef(false);

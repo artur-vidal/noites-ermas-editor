@@ -51,33 +51,43 @@ export function useSheetActions() {
 }
 
 // Many components ask for the derived values of the same sheet in one render: compute once.
-const derivedCache = new WeakMap<Sheet, { statuses: StatusDef[]; derived: Derived }>();
+const derivedCache = new WeakMap<
+  Sheet,
+  { statuses: StatusDef[]; npc: boolean; derived: Derived }
+>();
+
+/** True on one of the GM's NPC sheets (no Energia, Sorte or social points; Grau set directly). */
+export function useIsNpcSheet(): boolean {
+  return useSheetSelect((s) => s.row?.kind === 'npc');
+}
 
 /** Fields only the GM may change (level, EXP): the reason to show players, or undefined. */
 export function useGmOnlyLock(): string | undefined {
   return useAuth().profile?.role === 'gm' ? undefined : 'Só o mestre altera este valor.';
 }
 
-function derivedOf(sheet: Sheet, statuses: StatusDef[]): Derived {
+function derivedOf(sheet: Sheet, statuses: StatusDef[], npc: boolean): Derived {
   const hit = derivedCache.get(sheet);
-  if (hit && hit.statuses === statuses) return hit.derived;
-  const derived = derive(sheet, statuses);
-  derivedCache.set(sheet, { statuses, derived });
+  if (hit && hit.statuses === statuses && hit.npc === npc) return hit.derived;
+  const derived = derive(sheet, statuses, { npc });
+  derivedCache.set(sheet, { statuses, npc, derived });
   return derived;
 }
 
 /** Computed values for the current sheet, including the table's custom statuses. */
 export function useDerived(): Derived {
   const sheet = useSheet();
+  const npc = useIsNpcSheet();
   const { statuses } = useGameLists();
-  return derivedOf(sheet, statuses);
+  return derivedOf(sheet, statuses, npc);
 }
 
 /** One piece of the derived values; re-renders only when it changes (compare with Object.is). */
 export function useDerivedSelect<T>(select: (d: Derived) => T): T {
   const sync = useSync();
   const { statuses } = useGameLists();
-  return useSyncExternalStore(sync.subscribe, () =>
-    select(derivedOf(sync.getSnapshot().sheet, statuses)),
-  );
+  return useSyncExternalStore(sync.subscribe, () => {
+    const snap = sync.getSnapshot();
+    return select(derivedOf(snap.sheet, statuses, snap.row?.kind === 'npc'));
+  });
 }

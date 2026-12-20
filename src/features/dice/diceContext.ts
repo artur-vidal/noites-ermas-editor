@@ -8,6 +8,8 @@ export interface DiceCharacter {
   name: string;
   derived: Derived;
   luck: number;
+  /** NPC sheets have no Cargas de Sorte: no luck controls, criticals cost nothing. */
+  noLuck?: boolean;
 }
 
 export interface RollRequest {

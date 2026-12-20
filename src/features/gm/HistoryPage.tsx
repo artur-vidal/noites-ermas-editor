@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import { pathLabel, valueLabel } from './historyLabels';
+import { sheetHref } from '../sheet/sheetRoute';
 import { Button, EmptyState, Loading, Note, SkeletonRows, Tip, useConfirm } from '../../ui';
 
 const WHEN = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -24,6 +25,7 @@ export function HistoryPage() {
   const [rows, setRows] = useState<LogRow[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   const [character, setCharacter] = useState('');
+  const [npcSheet, setNpcSheet] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function HistoryPage() {
         .order('id', { ascending: false })
         .limit(limit),
       client.from('profiles').select('id, username, display_name'),
-      client.from('characters').select('name').eq('id', id).single(),
+      client.from('characters').select('name, kind').eq('id', id).single(),
     ]);
     if (log.error) {
       setError(log.error.message);
@@ -54,7 +56,9 @@ export function HistoryPage() {
         ),
       ),
     );
-    setCharacter((ch.data as { name: string } | null)?.name ?? '');
+    const row = ch.data as { name: string; kind: string } | null;
+    setCharacter(row?.name ?? '');
+    setNpcSheet(row?.kind === 'npc');
   }, [id, limit]);
 
   useEffect(() => {
@@ -87,7 +91,11 @@ export function HistoryPage() {
       <header className="page-head">
         <div>
           <p className="eyebrow page-eyebrow">
-            {character ? <Link to={`/ficha/${id}/ficha`}>{character}</Link> : 'Ficha'}
+            {character ? (
+              <Link to={sheetHref(id ?? '', 'ficha', npcSheet)}>{character}</Link>
+            ) : (
+              'Ficha'
+            )}
           </p>
           <h1 className="page-title history-title">
             Histórico

@@ -4,7 +4,7 @@ import { Button, Card, Icon, Meter, Note, Stamp, StampList, Tip } from '../../ui
 import { useAnimatedNumber } from '../../ui/motion';
 import { useGameLists } from '../campaign/gameListsContext';
 import { markersLeft, toggleMarker } from '../combat/combat';
-import { useDerived, useField, useSheet, useSheetActions } from './context';
+import { useDerived, useField, useIsNpcSheet, useSheet, useSheetActions } from './context';
 import { DerivedRow } from './DerivedRow';
 import { explain, TIER_LABELS, type Derived } from './derived';
 import { EquipmentTools } from './EquipmentTools';
@@ -17,20 +17,22 @@ import {
   SOCIAL_SKILLS,
   type CombatAttr,
 } from './schema';
+import { useSheetBase } from './sheetRoute';
 import { SocialIcon } from './SocialIcon';
 import { useRemoteFlash } from './useRemoteFlash';
 
 export const FichaTab = memo(function FichaTab() {
   const sheet = useSheet();
   const d = useDerived();
+  const npc = useIsNpcSheet();
 
   return (
     <>
       <Card className={d.inDeathsDoor ? 'sheet-danger' : undefined}>
-        <LevelUpNotice d={d} seen={sheet.ficha.nivelVisto} />
+        {!npc && <LevelUpNotice d={d} seen={sheet.ficha.nivelVisto} />}
         <RuleWarnings warnings={d.warnings} />
         <div className="ficha-top">
-          <Vitals d={d} />
+          <Vitals d={d} npc={npc} />
           <Equipment />
         </div>
       </Card>
@@ -47,16 +49,19 @@ export const FichaTab = memo(function FichaTab() {
       <div className="ficha-pair">
         <div className="ficha-stack">
           <ActiveEffects />
-          <FixedIncreasesCard />
+          <FixedIncreasesCard npc={npc} />
         </div>
-        <SocialCard />
+        {npc ? <NpcSocialCard /> : <SocialCard />}
       </div>
     </>
   );
 });
 
-/** PV, Energia and Luck as rulers, with the exact numbers editable underneath. */
-function Vitals({ d }: { d: Derived }) {
+/**
+ * PV, Energia and Luck as rulers, with the exact numbers editable underneath. NPC sheets
+ * have only PV.
+ */
+function Vitals({ d, npc }: { d: Derived; npc: boolean }) {
   const sheet = useSheet();
   const v = sheet.ficha.vitais;
   const { set } = useSheetActions();
@@ -100,45 +105,51 @@ function Vitals({ d }: { d: Derived }) {
         </div>
       </div>
 
-      <div className={`vital ${enFlash.flash ? 'is-remote' : ''}`}>
-        <Meter label="Energia" tone="tide" value={energia} max={d.energiaMax} />
-        <div className="vital-edit">
-          <NumberField
-            path={['ficha', 'vitais', 'energiaAtual']}
-            srLabel="Energia atual"
-            placeholder={String(d.energiaMax)}
-          />
-          <span className="vital-sep">/</span>
-          <NumberField
-            path={['ficha', 'vitais', 'energiaMax']}
-            srLabel="Energia máxima"
-            auto={d.energiaMaxAuto}
-            title={explain(d.energiaMaxParts)}
-          />
-          <StepButtons path={['ficha', 'vitais', 'energiaAtual']} what="Energia" />
+      {!npc && (
+        <div className={`vital ${enFlash.flash ? 'is-remote' : ''}`}>
+          <Meter label="Energia" tone="tide" value={energia} max={d.energiaMax} />
+          <div className="vital-edit">
+            <NumberField
+              path={['ficha', 'vitais', 'energiaAtual']}
+              srLabel="Energia atual"
+              placeholder={String(d.energiaMax)}
+            />
+            <span className="vital-sep">/</span>
+            <NumberField
+              path={['ficha', 'vitais', 'energiaMax']}
+              srLabel="Energia máxima"
+              auto={d.energiaMaxAuto}
+              title={explain(d.energiaMaxParts)}
+            />
+            <StepButtons path={['ficha', 'vitais', 'energiaAtual']} what="Energia" />
+          </div>
         </div>
-      </div>
-      {d.energyPenalty > 0 && (
+      )}
+      {!npc && d.energyPenalty > 0 && (
         <Note tone="blood">
           energia negativa: −{d.energyPenalty} VIT e −{d.energyPenalty} AGI
           {d.passedOut && ' · VIT em 0: desmaiado até o fim do combate'}
         </Note>
       )}
 
-      <Meter
-        label="Sorte"
-        tone="ember"
-        value={v.cargasSorte ?? 0}
-        max={Math.max(1, d.attr.SOR.total)}
-        compact
-      />
+      {!npc && (
+        <Meter
+          label="Sorte"
+          tone="ember"
+          value={v.cargasSorte ?? 0}
+          max={Math.max(1, d.attr.SOR.total)}
+          compact
+        />
+      )}
 
       <div className="vital-fields">
-        <NumberField
-          path={['ficha', 'vitais', 'cargasSorte']}
-          label="Cargas de Sorte"
-          placeholder={`/ ${d.attr.SOR.total}`}
-        />
+        {!npc && (
+          <NumberField
+            path={['ficha', 'vitais', 'cargasSorte']}
+            label="Cargas de Sorte"
+            placeholder={`/ ${d.attr.SOR.total}`}
+          />
+        )}
         <NumberField path={['ficha', 'vitais', 'reducaoDano']} label="Red. de dano" />
         <div className="vg-field sheet-field">
           <span className="vg-field-label">Movimento</span>
@@ -211,6 +222,7 @@ function Equipment() {
  */
 function AttrBox({ attr, label, d }: { attr: CombatAttr; label: string; d: Derived }) {
   const { id } = useParams();
+  const base = useSheetBase();
   const a = d.attr[attr];
   const total = useAnimatedNumber(a.total);
   const flash = useRemoteFlash(['ficha', 'combate', attr, 'base']);
@@ -233,7 +245,7 @@ function AttrBox({ attr, label, d }: { attr: CombatAttr; label: string; d: Deriv
           inputClassName="input-xs"
         />
         <Link
-          to={`/ficha/${id}/combate`}
+          to={`${base}/${id}/combate`}
           className={`attr-bonus ${a.buffs > 0 ? 'pos' : a.buffs < 0 ? 'neg' : ''}`}
           aria-label={`${label} bônus`}
           title="Soma dos buffs ativos. Clique para editar na aba Combate."
@@ -261,6 +273,7 @@ function AttrBox({ attr, label, d }: { attr: CombatAttr; label: string; d: Deriv
 function ActiveEffects() {
   const sheet = useSheet();
   const { id } = useParams();
+  const base = useSheetBase();
   const { statuses } = useGameLists();
   const status = sheet.ficha.status.filter((s) => s.ativo);
   const buffs = sheet.ficha.buffs.filter((b) => b.ativo && b.valor);
@@ -270,7 +283,7 @@ function ActiveEffects() {
       title="Buffs e condições"
       eyebrow="Ativos agora"
       actions={
-        <Link to={`/ficha/${id}/combate`} className="vg-btn vg-btn-secondary vg-btn-sm">
+        <Link to={`${base}/${id}/combate`} className="vg-btn vg-btn-secondary vg-btn-sm">
           <Icon name="plus" size={16} />
           <span className="vg-btn-label">Adicionar</span>
         </Link>
@@ -382,6 +395,72 @@ function SocialCard() {
   );
 }
 
+/** NPC sheets: the GM picks each Grau directly (buffs still add to it). */
+function NpcSocialCard() {
+  const d = useDerived();
+  const sheet = useSheet();
+  const { set } = useSheetActions();
+  return (
+    <Card title="Habilidades sociais" eyebrow="Grau definido pelo mestre">
+      <div className="social-grid is-npc" role="table" aria-label="Habilidades sociais">
+        <div className="social-row social-head" role="row">
+          <span role="columnheader" aria-label="Ícone" />
+          <span role="columnheader">Habilidade</span>
+          <span role="columnheader" className="vg-field-label">
+            grau
+          </span>
+          <span role="columnheader" className="vg-field-label">
+            título
+          </span>
+        </div>
+        {SOCIAL_SKILLS.map(({ key, label }) => {
+          const s = d.social[key];
+          const stored = sheet.ficha.social[key].grau;
+          return (
+            <div key={key} className="social-row" role="row">
+              <span role="cell" className="social-icon-cell">
+                <SocialIcon skill={key} label={label} size={26} />
+              </span>
+              <span role="rowheader" className="body-strong social-name">
+                {label}
+              </span>
+              <span role="cell" className="social-grau-pick">
+                <span className="vg-select">
+                  <select
+                    className="vg-input"
+                    aria-label={`${label} grau`}
+                    value={String(typeof stored === 'number' ? stored : s.baseTier)}
+                    onChange={(e) => set(['ficha', 'social', key, 'grau'], Number(e.target.value))}
+                  >
+                    {TIER_LABELS.map((t, i) => (
+                      <option key={t} value={i}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  <Icon name="chevron-right" size={16} className="vg-select-caret" />
+                </span>
+                {s.buffs !== 0 && (
+                  <span
+                    className={`social-grau-buff ${s.buffs > 0 ? 'is-up' : 'is-down'}`}
+                    title={`Grau ${TIER_LABELS[s.tier]} com os buffs`}
+                  >
+                    {s.buffs > 0 ? '+' : ''}
+                    {s.buffs}
+                  </span>
+                )}
+              </span>
+              <span role="cell" className="social-title" aria-label={`${label} título`}>
+                {s.title}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 const INCREASE_TARGETS: { group: string; items: { key: string; label: string }[] }[] = [
   { group: 'Combate', items: COMBAT_ATTRS.map((a) => ({ key: a.key, label: a.label })) },
   { group: 'Social (pontos)', items: SOCIAL_SKILLS.map((s) => ({ key: s.key, label: s.label })) },
@@ -393,8 +472,10 @@ const increaseLabel = (key: string) =>
  * Plain, permanent increases (an item, training, a blessing): origin, attribute and value.
  * They add to the attribute's bonus like buffs, but never show up as active effects.
  */
-function FixedIncreasesCard() {
+function FixedIncreasesCard({ npc }: { npc: boolean }) {
   const sheet = useSheet();
+  // NPC sheets have no social points (the Grau is set directly): combat targets only.
+  const groups = npc ? INCREASE_TARGETS.slice(0, 1) : INCREASE_TARGETS;
   const { set } = useSheetActions();
   const list = sheet.ficha.aumentos ?? [];
   const [alvo, setAlvo] = useState<string>('FOR');
@@ -435,7 +516,7 @@ function FixedIncreasesCard() {
           <span className="vg-field-label">Alvo</span>
           <span className="vg-select">
             <select className="vg-input" value={alvo} onChange={(e) => setAlvo(e.target.value)}>
-              {INCREASE_TARGETS.map((g) => (
+              {groups.map((g) => (
                 <optgroup key={g.group} label={g.group}>
                   {g.items.map((t) => (
                     <option key={t.key} value={t.key}>

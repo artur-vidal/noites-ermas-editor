@@ -260,3 +260,32 @@ describe('derive with equipment', () => {
     expect(d.warnings.some((w) => w.includes('requer 5 FOR'))).toBe(true);
   });
 });
+
+describe('derive on NPC sheets', () => {
+  it('takes the Grau set by the GM, with buffs on top', () => {
+    const sheet = normalizeSheet({ ficha: { social: { charme: { grau: 3 } } } });
+    sheet.ficha.buffs = [buff('charme', 1)];
+    const d = derive(sheet, undefined, { npc: true });
+    expect(d.social.charme).toMatchObject({ baseTier: 3, buffs: 1, tier: 4 });
+  });
+
+  it('falls back to the points until a Grau is set (a converted player sheet)', () => {
+    const sheet = normalizeSheet({ ficha: { social: { empatia: { pontos: 40 } } } });
+    const npc = derive(sheet, undefined, { npc: true });
+    expect(npc.social.empatia.tier).toBe(derive(sheet).social.empatia.tier);
+  });
+
+  it('ignores the Grau on player sheets and keeps it within 0–V', () => {
+    const sheet = normalizeSheet({ ficha: { social: { coragem: { grau: 9 } } } });
+    expect(derive(sheet).social.coragem.tier).toBe(0);
+    expect(derive(sheet, undefined, { npc: true }).social.coragem.tier).toBe(5);
+  });
+
+  it('warns about nothing to distribute', () => {
+    const sheet = normalizeSheet({
+      ficha: { combate: { FOR: { base: 9 } }, social: { charme: { pontos: 3 } } },
+    });
+    expect(derive(sheet).warnings.length).toBeGreaterThan(0);
+    expect(derive(sheet, undefined, { npc: true }).warnings).toEqual([]);
+  });
+});

@@ -8,7 +8,7 @@ import {
   personaWarnings,
 } from '../../rules/persona';
 import { useGameLists } from '../campaign/gameListsContext';
-import { useDerived, useSheetActions, useSheet } from './context';
+import { useDerived, useIsNpcSheet, useSheetActions, useSheet } from './context';
 import { CheckboxField, ComboField, NumberField, SelectField, TextArea, TextField } from './fields';
 import { ElementIcon } from './ElementIcon';
 import { RESISTANCE_ICONS } from './elements';
@@ -370,6 +370,7 @@ export function SpellsCard({
   const deckRef = useRef<HTMLDivElement>(null);
   useFlipChildren(deckRef);
   const [notice, setNotice] = useState<string | null>(null);
+  const npc = useIsNpcSheet();
 
   /** Spend a use; with none left, cast by paying Energy equal to the spell's Grau. */
   async function cast(i: number) {
@@ -379,6 +380,11 @@ export function SpellsCard({
     if ((m.usosAtual ?? 0) > 0) {
       set([...base, 'magias', String(i), 'usosAtual'], (m.usosAtual ?? 0) - 1);
       setNotice(`${name}: 1 uso gasto.`);
+      return;
+    }
+    // NPC sheets have no Energia: the GM just casts.
+    if (npc) {
+      setNotice(`${name}: sem usos.`);
       return;
     }
     const tier = parseTier(m.grau);
@@ -427,9 +433,11 @@ export function SpellsCard({
           <p className="eyebrow sheet-muted">Deck · {magias.length}</p>
           <h3 className="heading sheet-h pz-label-row">
             {title}
-            <Tip label="Ajuda: conjurar">
-              Sem usos, conjurar custa Energia igual ao Grau da magia.
-            </Tip>
+            {!npc && (
+              <Tip label="Ajuda: conjurar">
+                Sem usos, conjurar custa Energia igual ao Grau da magia.
+              </Tip>
+            )}
           </h3>
         </div>
         <div className="sp-head-actions">

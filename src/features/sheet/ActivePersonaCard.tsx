@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router';
 import { Note } from '../../ui';
 import { useDerived, useSheet } from './context';
 import { ElementIcon } from './ElementIcon';
+import { useSheetBase } from './sheetRoute';
 import { RESISTANCE_ICONS, TYPE_ICONS } from './elements';
 import { RESISTANCE_KEYS } from './schema';
 
@@ -9,6 +10,7 @@ import { RESISTANCE_KEYS } from './schema';
 export function ActivePersonaCard() {
   const sheet = useSheet();
   const { id } = useParams();
+  const base = useSheetBase();
   const d = useDerived();
   const p = d.activePersonaIndex !== null ? sheet.personas[d.activePersonaIndex] : undefined;
   // Carta Q: the Sub Persona can lend up to 3 affinities to the Initial.
@@ -27,7 +29,7 @@ export function ActivePersonaCard() {
         <h2 id="active-persona-title" className="eyebrow combat-side-title">
           Persona ativa
         </h2>
-        <Link to={`/ficha/${id}/persona`} className="small">
+        <Link to={`${base}/${id}/persona`} className="small">
           Trocar
         </Link>
       </div>

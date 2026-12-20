@@ -77,8 +77,9 @@ export function useNpcs() {
           setNpcs(data as Npc[]);
         });
     };
+    // Each user of the list gets its own channel: a page may show it in two places at once.
     const channel = client
-      .channel('npcs')
+      .channel(`npcs:${crypto.randomUUID()}`)
       // Every NPC change bumps codex_state.rev (also when an NPC gets hidden, which players
       // would never hear about from the npcs table itself).
       .on('postgres_changes', { event: '*', schema: 'public', table: 'codex_state' }, () => {

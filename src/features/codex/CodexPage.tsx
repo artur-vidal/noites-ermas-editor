@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { useAuth } from '../../app/auth/context';
 import { whenIdle } from '../../lib/idle';
 import { useConfidants, type Confidant } from '../campaign/confidants';
 import { ARCANAS } from '../sheet/schema';
+import { sheetHref } from '../sheet/sheetRoute';
+import { createNpcSheet, useSheetOfNpc } from '../npcSheets/npcSheets';
 import {
   addMissingPortraitThumb,
   createNpc,
@@ -424,6 +427,7 @@ function NpcEditor({
           {npc.oculto ? 'Revelar aos jogadores' : 'Ocultar dos jogadores'}
         </Button>
       </div>
+      <NpcSheetButton npc={npc} />
       <div className="codex-editor-head">
         <div className="codex-portrait-col">
           <Portrait path={npc.retrato} name={npc.nome} size="lg" />
@@ -588,5 +592,46 @@ function SecretNotes({ npcId }: { npcId: string }) {
         }}
       />
     </label>
+  );
+}
+
+/** GM: opens this NPC's sheet, or creates one linked to it (name and Arcana come along). */
+function NpcSheetButton({ npc }: { npc: Npc }) {
+  const sheetId = useSheetOfNpc(npc.id);
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (sheetId === undefined) return null;
+  if (sheetId) {
+    return (
+      <div className="codex-sheet">
+        <Link to={sheetHref(sheetId, 'ficha', true)} className="vg-btn vg-btn-secondary vg-btn-sm">
+          <Icon name="sheet" size={16} />
+          <span className="vg-btn-label">Abrir ficha</span>
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="codex-sheet">
+      <Button
+        variant="secondary"
+        size="sm"
+        icon="sheet"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          createNpcSheet({ nome: npc.nome, npcId: npc.id, arcana: npc.arcana })
+            .then((id) => navigate(sheetHref(id, 'ficha', true)))
+            .catch((e: Error) => {
+              setError(e.message);
+              setBusy(false);
+            });
+        }}
+      >
+        Criar ficha
+      </Button>
+      {error && <span className="form-error">{error}</span>}
+    </div>
   );
 }

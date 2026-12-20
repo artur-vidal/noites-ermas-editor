@@ -3,7 +3,7 @@ import { toItem, toWeapon } from '../compendium/compendium';
 import { memo, useMemo, useState } from 'react';
 import { useParams } from 'react-router';
 import { ConfidantsCard } from '../campaign/ConfidantsCard';
-import { useDerived, useSheetActions, useSheet, useGmOnlyLock } from './context';
+import { useDerived, useIsNpcSheet, useSheetActions, useSheet, useGmOnlyLock } from './context';
 import { FEAT_LEVELS } from '../../rules/tables';
 import { NumberField, SelectField, TextArea, TextField } from './fields';
 import { BIO_SECTIONS, SOCIAL_SKILLS, emptyItem, WEEKDAYS } from './schema';
@@ -31,6 +31,16 @@ export const InformacoesTab = memo(function InformacoesTab() {
     ],
     [isGm],
   );
+  // NPC sheets keep only the biography (the GM's notes sit under the sheet).
+  if (useIsNpcSheet()) {
+    return (
+      <Card>
+        <div className="info-body">
+          <Biografia />
+        </div>
+      </Card>
+    );
+  }
   return (
     <Card>
       <SubTabs

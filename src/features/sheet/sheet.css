@@ -2360,3 +2360,36 @@ a.attr-bonus:hover {
   height: 38px;
   font-size: 16px;
 }
+
+/* NPC sheets: the Grau is picked directly; the linked NPC's bond sits under the header. */
+.social-grid.is-npc .social-row {
+  grid-template-columns: 40px minmax(110px, 1.3fr) 112px minmax(0, 1fr);
+}
+.social-grau-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.social-grau-pick .vg-select {
+  width: 72px;
+}
+.social-grau-buff.is-up {
+  color: var(--glow-ink);
+}
+.social-grau-buff.is-down {
+  color: var(--blood);
+}
+.npc-bond {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.npc-bond-meter {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.npc-bond .vg-input-num {
+  width: 64px;
+}

@@ -32,7 +32,7 @@ function readCollapsed(): boolean | null {
 
 /** Which "page" a path is, for the entrance animation: /ficha/:id/:tab is one page per sheet. */
 function pageKey(pathname: string): string {
-  const m = /^\/ficha\/[^/]+/.exec(pathname);
+  const m = /^\/(?:ficha|mestre\/fichas-npc)\/[^/]+/.exec(pathname);
   return m ? m[0] : pathname;
 }
 
@@ -104,6 +104,7 @@ export function Shell() {
         link('handouts', 'handouts', 'Handouts', '/mestre/handouts'),
         link('acoes', 'actions', 'Ações', '/mestre/acoes'),
         { section: 'Mundo' },
+        link('fichas-npc', 'sheet', 'Fichas de NPC', '/mestre/fichas-npc'),
         link('confidentes', 'confidants', 'Confidentes', '/mestre/confidentes'),
         link('listas', 'lists', 'Listas', '/mestre/listas'),
         { section: 'Administração' },

@@ -1,0 +1,32 @@
+/* GM: NPC sheets list. */
+.npcs-sheets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.npcs-sheet-item {
+  position: relative;
+}
+.npcs-sheet-npc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pencil);
+}
+/* The delete button sits on the card, above the link that covers it. */
+.npcs-sheet-delete {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 1;
+}
+.npcs-sheets-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: stretch;
+}
+.npcs-sheets-form .vg-btn {
+  align-self: flex-start;
+}

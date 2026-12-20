@@ -380,8 +380,11 @@ export interface Sheet {
       marcadores: [boolean, boolean, boolean];
     };
     condicoes: string;
-    /** pontos = base (from the level-up distribution); adicionais = earned in play. */
-    social: Record<SocialSkill, { pontos: Num; adicionais: Num; titulo: string }>;
+    /**
+     * pontos = base (from the level-up distribution); adicionais = earned in play.
+     * grau = the Tier set directly, on NPC sheets only (null = from the points).
+     */
+    social: Record<SocialSkill, { pontos: Num; adicionais: Num; titulo: string; grau: Num }>;
     personaAtiva: number | null;
     /** Last level whose gains the player has seen (for the level-up notice). */
     nivelVisto: Num;
@@ -543,7 +546,12 @@ export function emptySheet(): Sheet {
         marcadores: [false, false, false],
       },
       condicoes: '',
-      social: record(socialKeys, () => ({ pontos: null, adicionais: null, titulo: '' })),
+      social: record(socialKeys, () => ({
+        pontos: null,
+        adicionais: null,
+        titulo: '',
+        grau: null,
+      })),
       personaAtiva: 0,
       nivelVisto: null,
       classe: emptyClassState(),

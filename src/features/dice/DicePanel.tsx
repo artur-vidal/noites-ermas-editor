@@ -251,6 +251,8 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
   const [testLuck, setTestLuck] = useState(0);
   const [difficulty, setDifficulty] = useState('');
   const luck = Math.max(0, c.luck);
+  const noLuck = c.noLuck === true;
+  const critFree = freeCrit || noLuck;
 
   const hitDie = shiftDie(d.acerto.die, category);
   const dodgeDie = shiftDie(d.esquiva.die, category);
@@ -376,13 +378,15 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
                 onChange={setCategory}
                 format={signed}
               />
-              <Stepper
-                label="Cargas (+1d6 cada)"
-                value={Math.min(combatLuck, luck)}
-                min={0}
-                max={luck}
-                onChange={setCombatLuck}
-              />
+              {!noLuck && (
+                <Stepper
+                  label="Cargas (+1d6 cada)"
+                  value={Math.min(combatLuck, luck)}
+                  min={0}
+                  max={luck}
+                  onChange={setCombatLuck}
+                />
+              )}
               <Tip label="Ajuda: categoria e cargas">
                 Magias com HDC +X: ajuste a categoria antes de rolar. Depois de rolar, ainda dá para
                 gastar Cargas no histórico.
@@ -400,25 +404,27 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
                 onChange={setMargin}
                 format={signed}
               />
-              <label className="dice-check">
-                <input
-                  type="checkbox"
-                  checked={freeCrit}
-                  onChange={(e) => setFreeCrit(e.target.checked)}
-                />
-                Sem gastar Carga
-              </label>
+              {!noLuck && (
+                <label className="dice-check">
+                  <input
+                    type="checkbox"
+                    checked={freeCrit}
+                    onChange={(e) => setFreeCrit(e.target.checked)}
+                  />
+                  Sem gastar Carga
+                </label>
+              )}
             </div>
             <button
               type="button"
               className="vg-btn vg-btn-secondary vg-btn-md dice-wide"
-              disabled={busy || (!freeCrit && luck < 1)}
+              disabled={busy || (!critFree && luck < 1)}
               onClick={() =>
                 void roll({
                   kind: 'critico',
                   label: 'Crítico',
                   terms: [{ n: 1, sides: 10, sign: 1 }],
-                  luck: freeCrit ? 0 : 1,
+                  luck: critFree ? 0 : 1,
                   meta: { limite: limit },
                 })
               }
@@ -426,18 +432,20 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
               <Icon name="dice" size={22} />
               Rolar crítico (1d10, confirma com {limit} ou menos)
             </button>
-            {!freeCrit && luck < 1 && (
+            {!critFree && luck < 1 && (
               <p className="hint">Sem Cargas de Sorte para tentar o crítico.</p>
             )}
-            <div className="dice-luck">
-              <Meter
-                label="Sorte"
-                tone="ember"
-                value={luck}
-                max={Math.max(1, luck, d.attr.SOR.total)}
-                compact
-              />
-            </div>
+            {!noLuck && (
+              <div className="dice-luck">
+                <Meter
+                  label="Sorte"
+                  tone="ember"
+                  value={luck}
+                  max={Math.max(1, luck, d.attr.SOR.total)}
+                  compact
+                />
+              </div>
+            )}
           </section>
         </div>
       ) : (
@@ -477,13 +485,15 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
               ))}
             </div>
             <div className="dice-options">
-              <Stepper
-                label="Cargas (+1 cada)"
-                value={Math.min(testLuck, luck)}
-                min={0}
-                max={luck}
-                onChange={setTestLuck}
-              />
+              {!noLuck && (
+                <Stepper
+                  label="Cargas (+1 cada)"
+                  value={Math.min(testLuck, luck)}
+                  min={0}
+                  max={luck}
+                  onChange={setTestLuck}
+                />
+              )}
               <label className="label dice-dif">
                 Dificuldade
                 <input

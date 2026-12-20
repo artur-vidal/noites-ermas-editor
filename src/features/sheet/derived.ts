@@ -146,8 +146,21 @@ export interface Derived {
   };
 }
 
+export interface DeriveOptions {
+  /**
+   * An NPC sheet: the GM sets each social Grau directly (`social.<skill>.grau`), and there
+   * are no level-up points to distribute, so no warnings about them.
+   */
+  npc?: boolean;
+}
+
 /** Values computed from the sheet: totals with buffs, Persona, statuses, level and income. */
-export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): Derived {
+export function derive(
+  sheet: Sheet,
+  statusDefs: StatusDef[] = BOOK_STATUSES,
+  opts: DeriveOptions = {},
+): Derived {
+  const npc = opts.npc === true;
   const f = sheet.ficha;
   const idx = f.personaAtiva;
   const persona = idx !== null && idx >= 0 ? sheet.personas[idx] : undefined;
@@ -284,7 +297,12 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
       const total = points + p;
       /** Everything on top of the base points (shown in the "bônus" box). */
       const bonus = total - base;
-      const baseTier = socialTier(total);
+      // NPC sheets: the Grau set by the GM (until set, the one the points give).
+      const grau = f.social[key].grau;
+      const baseTier =
+        npc && typeof grau === 'number'
+          ? Math.min(MAX_TIER, Math.max(0, Math.trunc(grau)))
+          : socialTier(total);
       const buffs = buff(key) + (classSocialTier[key] ?? 0);
       const tier = Math.min(MAX_TIER, Math.max(0, baseTier + buffs));
       return [
@@ -423,7 +441,7 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
       `${f.equipamento.armadura.nome} requer ${armorBonus?.requerFor} FOR (você tem ${attrTotals.FOR}): sem redução de dano e movimento 1.`,
     );
   }
-  if (level === 1) {
+  if (level === 1 && !npc) {
     for (const { key, label } of COMBAT_ATTRS) {
       const v = f.combate[key].base;
       if (typeof v === 'number' && (v < STARTING_COMBAT_MIN || v > STARTING_COMBAT_MAX)) {
@@ -431,7 +449,7 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
       }
     }
   }
-  if (combatSpent !== points.combatExpected && combatSpent > 0) {
+  if (!npc && combatSpent !== points.combatExpected && combatSpent > 0) {
     const diff = points.combatExpected - combatSpent;
     warnings.push(
       diff > 0
@@ -439,7 +457,7 @@ export function derive(sheet: Sheet, statusDefs: StatusDef[] = BOOK_STATUSES): D
         : `${-diff} ponto(s) de combate a mais que o esperado (${combatSpent}/${points.combatExpected}).`,
     );
   }
-  if (socialSpent !== points.socialExpected && socialSpent > 0) {
+  if (!npc && socialSpent !== points.socialExpected && socialSpent > 0) {
     const diff = points.socialExpected - socialSpent;
     warnings.push(
       diff > 0
