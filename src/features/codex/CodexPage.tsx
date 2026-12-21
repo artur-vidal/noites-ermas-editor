@@ -541,7 +541,7 @@ function NpcEditor({
           onDeleted();
         }}
       >
-        Apagar NPC
+        Apagar personagem
       </Button>
     </section>
   );
