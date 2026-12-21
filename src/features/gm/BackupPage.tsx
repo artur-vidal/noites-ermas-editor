@@ -22,7 +22,7 @@ async function fullBackup() {
     if (error) throw new Error(`${table}: ${error.message}`);
     return (data ?? []) as T[];
   };
-  const [characters, profiles, lists, confidants, notes, media] = await Promise.all([
+  const [characters, profiles, lists, confidants, notes, media, npcLinks] = await Promise.all([
     q<{
       id: string;
       name: string;
@@ -30,13 +30,13 @@ async function fullBackup() {
       data: unknown;
       updated_at: string;
       kind: string;
-      npc_id: string | null;
-    }>('characters', 'id, name, owner_id, data, updated_at, kind, npc_id'),
+    }>('characters', 'id, name, owner_id, data, updated_at, kind'),
     q<{ id: string; username: string }>('profiles', 'id, username, display_name, role'),
     q('list_items', 'kind, key, custom, hidden, data, updated_at'),
     q('confidants', 'arcana, nome, rank, updated_at'),
     q('gm_notes', 'character_id, body, updated_at'),
     q('media_assets', 'id, kind, title, storage_path, duration_ms, size_bytes'),
+    q<{ npc_id: string; character_id: string }>('npc_sheet_links', 'npc_id, character_id'),
   ]);
   const owner = new Map(profiles.map((p) => [p.id, p.username]));
   const now = new Date();
@@ -48,9 +48,9 @@ async function fullBackup() {
       ...sheetFile(c, now),
       dono: owner.get(c.owner_id) ?? null,
       atualizadaEm: c.updated_at,
-      // NPC sheets: the GM's, and the codex NPC they belong to.
+      // NPC sheets: the GM's, and the codex NPCs that use them.
       tipo: c.kind === 'npc' ? 'npc' : 'jogador',
-      npc: c.npc_id,
+      npcs: npcLinks.filter((l) => l.character_id === c.id).map((l) => l.npc_id),
     })),
     contas: profiles,
     listas: lists,

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PatchRejectedError, type CharacterRow, type SheetChange, type Transport } from './sync';
 
-const COLUMNS = 'id, owner_id, name, data, version, updated_by, kind, npc_id';
+const COLUMNS = 'id, owner_id, name, data, version, updated_by, kind';
 
 export function supabaseTransport(client: SupabaseClient): Transport {
   return {

@@ -21,7 +21,7 @@ export function NpcSheetsPage() {
   const { sheets, error, reload } = useNpcSheets();
   const { npcs } = useNpcs();
   const byId = new Map((npcs ?? []).map((n) => [n.id, n]));
-  const linked = new Set((sheets ?? []).map((s) => s.npc_id).filter(Boolean));
+  const linked = new Set((sheets ?? []).flatMap((s) => s.npc_ids));
 
   return (
     <>
@@ -58,7 +58,7 @@ export function NpcSheetsPage() {
                   key={s.id}
                   sheet={s}
                   index={i}
-                  npc={s.npc_id ? byId.get(s.npc_id) : undefined}
+                  npcs={s.npc_ids.flatMap((id) => byId.get(id) ?? [])}
                   onDeleted={() => void reload()}
                 />
               ))}
@@ -76,12 +76,13 @@ export function NpcSheetsPage() {
 function SheetCard({
   sheet,
   index,
-  npc,
+  npcs,
   onDeleted,
 }: {
   sheet: NpcSheet;
   index: number;
-  npc: Npc | undefined;
+  /** The codex NPCs that use this sheet. */
+  npcs: Npc[];
   onDeleted: () => void;
 }) {
   const confirm = useConfirm();
@@ -93,7 +94,9 @@ function SheetCard({
   async function remove() {
     const ok = await confirm({
       title: `Apagar a ficha de ${sheet.name}?`,
-      body: 'A ficha, as Personas, as imagens e o histórico dela somem. O NPC da lista continua.',
+      body: `A ficha, as Personas, as imagens e o histórico dela somem. ${
+        npcs.length > 1 ? 'Os NPCs da lista continuam.' : 'O NPC da lista continua.'
+      }`,
       confirmLabel: 'Apagar ficha',
       tone: 'danger',
     });
@@ -111,10 +114,10 @@ function SheetCard({
       <CardLink to={sheetHref(sheet.id, 'ficha', true)} aria-label={`Abrir ${sheet.name}`}>
         <Card appear={index} eyebrow={meta} title={sheet.name}>
           <span className="small npcs-sheet-npc">
-            {npc ? (
+            {npcs.length ? (
               <>
-                <Icon name="npcs" size={14} /> {npc.nome}
-                {npc.confidente ? ' · Confidente' : ''}
+                <Icon name="npcs" size={14} />{' '}
+                {npcs.map((n) => n.nome + (n.confidente ? ' (Confidente)' : '')).join(', ')}
               </>
             ) : (
               'Sem NPC da lista'
@@ -135,7 +138,10 @@ function SheetCard({
   );
 }
 
-/** Name, and optionally the codex NPC it belongs to (its name and Arcana come along). */
+/**
+ * Name, and optionally a codex NPC without a sheet that will use it (its name and Arcana come
+ * along). More NPCs join a sheet from the NPCs page.
+ */
 function NewNpcSheet({ npcs }: { npcs: Npc[] }) {
   const navigate = useNavigate();
   const [nome, setNome] = useState('');

@@ -10,8 +10,6 @@ export interface CharacterRow {
   updated_by: string | null;
   /** 'npc' = one of the GM's NPC sheets (absent in older rows and tests = a player's). */
   kind?: 'pc' | 'npc';
-  /** The codex NPC an NPC sheet belongs to. */
-  npc_id?: string | null;
 }
 
 export interface Patch {

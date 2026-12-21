@@ -27,7 +27,8 @@ import {
   useSheetActions,
   useSheetSelect,
 } from './context';
-import { NpcBond, NpcSheetLink } from './NpcSheetLink';
+import { NpcBond, NpcSheetNpcs } from './NpcSheetLink';
+import { useNpcsOfSheet } from '../npcSheets/npcSheets';
 import { sheetBaseOf } from './sheetRoute';
 import { whenIdle } from '../../lib/idle';
 import { ComboField, NumberField, TextField } from './fields';
@@ -122,6 +123,7 @@ export function SheetPage() {
 function SheetView({ id, tab, base }: { id: string; tab: Tab; base: string }) {
   const isGm = useAuth().profile?.role === 'gm';
   const npc = useIsNpcSheet();
+  const npcIds = useNpcsOfSheet(npc ? id : null);
   const navigate = useNavigate();
   const dice = useDiceActions();
   const lists = useGameLists();
@@ -187,7 +189,7 @@ function SheetView({ id, tab, base }: { id: string; tab: Tab; base: string }) {
           />
           <ComboField path={['ficha', 'identidade', 'arcana']} label="Arcano" options={ARCANAS} />
           {npc ? (
-            <NpcSheetLink characterId={id} />
+            <NpcSheetNpcs npcIds={npcIds} />
           ) : (
             <TextField path={['ficha', 'identidade', 'jogador']} label="Jogador" />
           )}
@@ -198,7 +200,7 @@ function SheetView({ id, tab, base }: { id: string; tab: Tab; base: string }) {
             locked={gmOnly}
           />
         </div>
-        {npc && <NpcBond />}
+        {npc && <NpcBond npcIds={npcIds} />}
       </header>
       <div className="sheet-tabs-wrap">
         <Tabs

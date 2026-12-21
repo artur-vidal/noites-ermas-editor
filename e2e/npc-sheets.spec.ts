@@ -33,18 +33,29 @@ test.afterEach(async () => {
 test('the GM keeps a sheet for an NPC; players never reach it', async ({ browser }) => {
   const gm = await login(browser, E2E_USERS.gm);
 
-  // An NPC of the list gets its sheet from the NPCs page.
+  // An NPC of the list gets a new sheet from the NPCs page.
   await gm.getByRole('link', { name: 'NPCs', exact: true }).click();
   await gm.getByLabel('Nome do novo NPC').fill('Aurélio Vargas');
   await gm.getByRole('button', { name: 'Novo NPC', exact: true }).click();
   const editor = gm.getByRole('region', { name: 'Aurélio Vargas' });
   await editor.getByLabel('Arcana', { exact: true }).selectOption({ label: 'XI · A Força' });
-  await editor.getByRole('button', { name: 'Criar ficha' }).click();
+  await editor.getByRole('button', { name: 'Nova ficha' }).click();
+  await expect(editor.getByLabel('Ficha', { exact: true })).toHaveValue(/.+/);
+
+  // Another NPC uses the same sheet.
+  await gm.getByLabel('Nome do novo NPC').fill('Capanga');
+  await gm.getByRole('button', { name: 'Novo NPC', exact: true }).click();
+  const capanga = gm.getByRole('region', { name: 'Capanga' });
+  await Promise.all([
+    gm.waitForResponse((r) => r.url().includes('/npc_sheet_links') && r.ok()),
+    capanga.getByLabel('Ficha', { exact: true }).selectOption({ label: 'Aurélio Vargas' }),
+  ]);
+  await capanga.getByRole('link', { name: 'Abrir a ficha Aurélio Vargas' }).click();
 
   await expect(gm).toHaveURL(/\/mestre\/fichas-npc\/[^/]+\/ficha$/);
   const sheetUrl = gm.url();
   await expect(gm.getByLabel('Personagem', { exact: true })).toHaveValue('Aurélio Vargas');
-  await expect(gm.getByLabel('NPC da lista')).toHaveValue(/.+/);
+  await expect(gm.getByLabel('NPCs da lista')).toHaveValue('Aurélio Vargas, Capanga');
 
   // Half a sheet: PV, no Energia, no Sorte, no social points; the Grau is set directly.
   await expect(gm.getByLabel('PV atuais')).toBeVisible();
@@ -63,6 +74,7 @@ test('the GM keeps a sheet for an NPC; players never reach it', async ({ browser
   // Listed on its own page, not with the party.
   await gm.getByRole('link', { name: 'Fichas de NPC' }).click();
   await expect(gm.getByRole('link', { name: 'Abrir Aurélio Vargas' })).toBeVisible();
+  await expect(gm.getByText('Aurélio Vargas, Capanga')).toBeVisible();
   await gm.getByRole('link', { name: 'Grupo', exact: true }).click();
   await expect(gm.getByRole('heading', { level: 1, name: 'Grupo' })).toBeVisible();
   await expect(gm.getByRole('article', { name: 'Aurélio Vargas' })).toHaveCount(0);

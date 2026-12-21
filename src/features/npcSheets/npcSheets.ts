@@ -4,12 +4,14 @@ import { ARCANAS } from '../sheet/schema';
 
 /**
  * The GM's NPC sheets: `characters` rows with kind 'npc', owned by the GM and never readable
- * by players (RLS). Each may be linked to one NPC of the codex.
+ * by players (RLS). One sheet can serve several NPCs of the codex; each NPC uses at most one
+ * sheet (the links live in `npc_sheet_links`, GM only).
  */
 export interface NpcSheet {
   id: string;
   name: string;
-  npc_id: string | null;
+  /** The codex NPCs that use this sheet. */
+  npc_ids: string[];
   updated_at: string;
   /** Read straight from the sheet, so the list never downloads whole sheets. */
   classe: string | null;
@@ -17,20 +19,39 @@ export interface NpcSheet {
 }
 
 const COLUMNS =
-  'id, name, npc_id, updated_at, classe:data->ficha->identidade->>classe, nivel:data->ficha->identidade->>nivel';
+  'id, name, updated_at, classe:data->ficha->identidade->>classe, nivel:data->ficha->identidade->>nivel, links:npc_sheet_links(npc_id)';
+
+type SheetRow = Omit<NpcSheet, 'npc_ids'> & { links: { npc_id: string }[] | null };
 
 function client() {
   if (!supabase) throw new Error('Servidor não configurado');
   return supabase;
 }
 
-/** All NPC sheets (GM only), loaded when the page opens; `reload` after a change. */
-export function useNpcSheets() {
+/** The sheet a codex NPC uses, if any. */
+export function sheetOfNpc(sheets: NpcSheet[], npcId: string): NpcSheet | undefined {
+  return sheets.find((s) => s.npc_ids.includes(npcId));
+}
+
+/** The list after `npcId` moves to `sheetId` (null: to no sheet). Used for instant feedback. */
+export function moveNpc(sheets: NpcSheet[], npcId: string, sheetId: string | null): NpcSheet[] {
+  return sheets.map((s) => {
+    const has = s.npc_ids.includes(npcId);
+    if (s.id === sheetId) return has ? s : { ...s, npc_ids: [...s.npc_ids, npcId] };
+    return has ? { ...s, npc_ids: s.npc_ids.filter((id) => id !== npcId) } : s;
+  });
+}
+
+/**
+ * All NPC sheets (GM only), loaded when the page opens; `reload` after a change. `enabled`
+ * false skips the load (a player on a page the GM shares).
+ */
+export function useNpcSheets(enabled = true) {
   const [sheets, setSheets] = useState<NpcSheet[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    if (!supabase) return;
+    if (!supabase || !enabled) return;
     const { data, error: err } = await supabase
       .from('characters')
       .select(COLUMNS)
@@ -39,9 +60,14 @@ export function useNpcSheets() {
     if (err) setError(err.message);
     else {
       setError(null);
-      setSheets(data as unknown as NpcSheet[]);
+      setSheets(
+        (data as unknown as SheetRow[]).map(({ links, ...s }) => ({
+          ...s,
+          npc_ids: (links ?? []).map((l) => l.npc_id),
+        })),
+      );
     }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
     // Loading on mount is the point of this effect; the state it sets comes from the server.
@@ -49,10 +75,10 @@ export function useNpcSheets() {
     void reload();
   }, [reload]);
 
-  return { sheets, error, reload };
+  return { sheets, setSheets, error, reload };
 }
 
-/** A new NPC sheet: its name (and Arcana, when linked to a codex NPC that has one). */
+/** A new NPC sheet: its name (and Arcana, when made for a codex NPC that has one). */
 export async function createNpcSheet(input: {
   nome: string;
   npcId?: string | null;
@@ -68,28 +94,24 @@ export async function createNpcSheet(input: {
     .insert({
       owner_id: auth.user.id,
       kind: 'npc',
-      npc_id: input.npcId ?? null,
       name: nome,
       data: { ficha: { identidade: { personagem: nome, arcana, nivel: 1 } } },
     })
     .select('id')
     .single();
-  if (error) {
-    throw new Error(error.code === '23505' ? 'Esse NPC já tem uma ficha.' : error.message);
-  }
-  return (data as { id: string }).id;
+  if (error) throw new Error(error.message);
+  const id = (data as { id: string }).id;
+  if (input.npcId) await setSheetOfNpc(input.npcId, id);
+  return id;
 }
 
-/** Links an NPC sheet to a codex NPC (or unlinks it with null). */
-export async function linkNpcSheet(sheetId: string, npcId: string | null): Promise<void> {
-  const { error } = await client()
-    .from('characters')
-    .update({ npc_id: npcId })
-    .eq('id', sheetId)
-    .eq('kind', 'npc');
-  if (error) {
-    throw new Error(error.code === '23505' ? 'Esse NPC já tem uma ficha.' : error.message);
-  }
+/** The sheet a codex NPC uses (null: none). Another NPC may use the same sheet. */
+export async function setSheetOfNpc(npcId: string, sheetId: string | null): Promise<void> {
+  const links = client().from('npc_sheet_links');
+  const { error } = sheetId
+    ? await links.upsert({ npc_id: npcId, character_id: sheetId }, { onConflict: 'npc_id' })
+    : await links.delete().eq('npc_id', npcId);
+  if (error) throw new Error(error.message);
 }
 
 /** Deletes an NPC sheet and its images (portrait, Persona art). */
@@ -102,23 +124,24 @@ export async function deleteNpcSheet(sheetId: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-/** The id of the NPC sheet linked to a codex NPC: undefined while loading, null if none. */
-export function useSheetOfNpc(npcId: string): string | null | undefined {
-  const [found, setFound] = useState<{ npc: string; sheet: string | null } | null>(null);
+/** The codex NPCs that use a sheet (ids): undefined while loading or with no sheet. */
+export function useNpcsOfSheet(sheetId: string | null): string[] | undefined {
+  const [found, setFound] = useState<{ sheet: string; npcs: string[] } | null>(null);
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase || !sheetId) return;
     let alive = true;
     void supabase
-      .from('characters')
-      .select('id')
-      .eq('npc_id', npcId)
-      .maybeSingle()
+      .from('npc_sheet_links')
+      .select('npc_id')
+      .eq('character_id', sheetId)
+      .order('created_at')
       .then(({ data }) => {
-        if (alive) setFound({ npc: npcId, sheet: (data as { id: string } | null)?.id ?? null });
+        const npcs = ((data ?? []) as { npc_id: string }[]).map((l) => l.npc_id);
+        if (alive) setFound({ sheet: sheetId, npcs });
       });
     return () => {
       alive = false;
     };
-  }, [npcId]);
-  return found && found.npc === npcId ? found.sheet : undefined;
+  }, [sheetId]);
+  return sheetId && found?.sheet === sheetId ? found.npcs : undefined;
 }

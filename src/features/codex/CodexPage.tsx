@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { useAuth } from '../../app/auth/context';
 import { whenIdle } from '../../lib/idle';
 import { useConfidants, type Confidant } from '../campaign/confidants';
 import { ARCANAS } from '../sheet/schema';
 import { sheetHref } from '../sheet/sheetRoute';
-import { createNpcSheet, useSheetOfNpc } from '../npcSheets/npcSheets';
+import {
+  createNpcSheet,
+  moveNpc,
+  setSheetOfNpc,
+  sheetOfNpc,
+  useNpcSheets,
+} from '../npcSheets/npcSheets';
 import {
   addMissingPortraitThumb,
   createNpc,
@@ -38,6 +44,8 @@ import {
   useConfirm,
 } from '../../ui';
 
+type NpcSheets = ReturnType<typeof useNpcSheets>;
+
 const arcanaName = (i: number | null) => (i === null ? '' : (ARCANAS[i] ?? ''));
 
 /** NPCs and Confidants. Players see the revealed ones; the GM edits and keeps secret notes. */
@@ -50,6 +58,7 @@ export function CodexPage() {
   const [grupo, setGrupo] = useState('');
   const [soConfidentes, setSoConfidentes] = useState(false);
   useBackfillThumbs(isGm ? npcs : null, setNpcs);
+  const npcSheets = useNpcSheets(isGm);
 
   if (!npcs) {
     return (
@@ -154,6 +163,7 @@ export function CodexPage() {
               key={selected.id}
               npc={selected}
               groups={groups}
+              npcSheets={npcSheets}
               rank={rankOf(confidants, selected, isGm)}
               onPatch={(c) => patch(selected.id, c)}
               onDeleted={() => {
@@ -367,12 +377,14 @@ function useDraft(value: string, save: (v: string) => void) {
 function NpcEditor({
   npc,
   groups,
+  npcSheets,
   rank,
   onPatch,
   onDeleted,
 }: {
   npc: Npc;
   groups: string[];
+  npcSheets: NpcSheets;
   rank: number | null;
   onPatch: (c: NpcChanges) => void;
   onDeleted: () => void;
@@ -427,7 +439,6 @@ function NpcEditor({
           {npc.oculto ? 'Revelar aos jogadores' : 'Ocultar dos jogadores'}
         </Button>
       </div>
-      <NpcSheetButton npc={npc} />
       <div className="codex-editor-head">
         <div className="codex-portrait-col">
           <Portrait path={portraitPath(npc)} name={npc.nome} size="lg" />
@@ -480,6 +491,7 @@ function NpcEditor({
           </label>
         </div>
       </div>
+      <NpcSheetField npc={npc} npcSheets={npcSheets} />
       <div className="row-wrap">
         <label className="label codex-arcana">
           Arcana
@@ -595,43 +607,82 @@ function SecretNotes({ npcId }: { npcId: string }) {
   );
 }
 
-/** GM: opens this NPC's sheet, or creates one linked to it (name and Arcana come along). */
-function NpcSheetButton({ npc }: { npc: Npc }) {
-  const sheetId = useSheetOfNpc(npc.id);
-  const navigate = useNavigate();
+/**
+ * GM: the NPC sheet this NPC uses (one sheet can serve several NPCs), opened from here, or a
+ * new one made from the NPC (its name and Arcana come along).
+ */
+function NpcSheetField({ npc, npcSheets }: { npc: Npc; npcSheets: NpcSheets }) {
+  const { sheets, setSheets, reload, error: loadError } = npcSheets;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (sheetId === undefined) return null;
-  if (sheetId) {
-    return (
-      <div className="codex-sheet">
-        <Link to={sheetHref(sheetId, 'ficha', true)} className="vg-btn vg-btn-secondary vg-btn-sm">
-          <Icon name="sheet" size={16} />
-          <span className="vg-btn-label">Abrir ficha</span>
-        </Link>
-      </div>
-    );
+  const current = sheets ? sheetOfNpc(sheets, npc.id) : undefined;
+
+  async function choose(sheetId: string | null) {
+    setError(null);
+    setSheets((l) => (l ? moveNpc(l, npc.id, sheetId) : l));
+    try {
+      await setSheetOfNpc(npc.id, sheetId);
+    } catch (e) {
+      setError((e as Error).message);
+      void reload();
+    }
   }
+
+  async function create() {
+    setBusy(true);
+    setError(null);
+    try {
+      await createNpcSheet({ nome: npc.nome, npcId: npc.id, arcana: npc.arcana });
+      await reload();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="codex-sheet">
-      <Button
-        variant="secondary"
-        size="sm"
-        icon="sheet"
-        disabled={busy}
-        onClick={() => {
-          setBusy(true);
-          createNpcSheet({ nome: npc.nome, npcId: npc.id, arcana: npc.arcana })
-            .then((id) => navigate(sheetHref(id, 'ficha', true)))
-            .catch((e: Error) => {
-              setError(e.message);
-              setBusy(false);
-            });
-        }}
-      >
-        Criar ficha
-      </Button>
-      {error && <span className="form-error">{error}</span>}
+      <div className="codex-sheet-row">
+        <label className="label codex-sheet-select">
+          Ficha
+          <select
+            className="input"
+            aria-label="Ficha"
+            value={current?.id ?? ''}
+            disabled={!sheets || busy}
+            onChange={(e) => void choose(e.target.value || null)}
+          >
+            <option value="">{sheets ? 'Nenhuma' : 'Carregando…'}</option>
+            {(sheets ?? []).map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {current && (
+          <Link
+            to={sheetHref(current.id, 'ficha', true)}
+            className="vg-btn vg-btn-ghost vg-btn-sm"
+            aria-label={`Abrir a ficha ${current.name}`}
+          >
+            <Icon name="sheet" size={16} />
+            <span className="vg-btn-label">Abrir</span>
+          </Link>
+        )}
+        <Button
+          variant="secondary"
+          size="sm"
+          icon="plus"
+          disabled={!sheets || busy}
+          aria-label="Nova ficha"
+          onClick={() => void create()}
+        >
+          {busy ? 'Criando…' : 'Nova'}
+        </Button>
+      </div>
+      {(error ?? loadError) && <span className="form-error">{error ?? loadError}</span>}
     </div>
   );
 }

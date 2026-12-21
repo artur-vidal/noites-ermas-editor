@@ -340,10 +340,19 @@
 
 .codex-sheet {
   display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.codex-sheet-row {
+  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  align-items: flex-end;
+  gap: 8px;
+}
+.codex-sheet-select {
+  /* Shrinks first, so Abrir and Nova stay on its line in the narrow editor. */
+  flex: 1 1 0;
+  min-width: 140px;
 }
 .codex-sheet a.vg-btn {
   text-decoration: none;

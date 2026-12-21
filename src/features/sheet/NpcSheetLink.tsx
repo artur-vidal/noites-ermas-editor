@@ -1,74 +1,40 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { Button, Icon, Meter, Tip } from '../../ui';
+import { Button, Meter, Tip } from '../../ui';
 import { useNpcs, type Npc } from '../codex/codex';
 import { addConfidant, RANK_MAX, updateConfidant, useConfidants } from '../campaign/confidants';
-import { linkNpcSheet, useNpcSheets } from '../npcSheets/npcSheets';
-import { useSheetSelect } from './context';
 import { ARCANAS } from './schema';
 
-/** The codex NPC this NPC sheet belongs to (header field). */
-export function NpcSheetLink({ characterId }: { characterId: string }) {
-  const stored = useSheetSelect((s) => s.row?.npc_id ?? null);
+/** The codex NPCs that use this NPC sheet (header field). They pick their sheet on the NPCs page. */
+export function NpcSheetNpcs({ npcIds }: { npcIds: string[] | undefined }) {
   const { npcs } = useNpcs();
-  const { sheets, reload } = useNpcSheets();
-  // Shown until the sheet's row (reloaded live after the change) has the new link.
-  const [draft, setDraft] = useState<{ from: string | null; to: string | null } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  if (draft && draft.from !== stored) setDraft(null);
-  const value = draft ? draft.to : stored;
-
-  const taken = new Set(
-    (sheets ?? []).filter((s) => s.id !== characterId && s.npc_id).map((s) => s.npc_id),
-  );
-
-  async function change(to: string | null) {
-    setDraft({ from: stored, to });
-    setError(null);
-    try {
-      await linkNpcSheet(characterId, to);
-      void reload();
-    } catch (e) {
-      setDraft(null);
-      setError((e as Error).message);
-    }
-  }
-
+  const names =
+    npcIds && npcs ? npcIds.flatMap((id) => npcs.find((n) => n.id === id)?.nome ?? []) : null;
   return (
     <label className="vg-field sheet-field npc-link-field">
-      <span className="vg-field-label">NPC da lista</span>
-      <span className="vg-select">
-        <select
-          className="vg-input"
-          value={value ?? ''}
-          disabled={!npcs}
-          onChange={(e) => void change(e.target.value || null)}
-        >
-          <option value="">Nenhum</option>
-          {(npcs ?? []).map((n) => (
-            <option key={n.id} value={n.id} disabled={taken.has(n.id)}>
-              {n.nome}
-              {taken.has(n.id) ? ' (já tem ficha)' : ''}
-            </option>
-          ))}
-        </select>
-        <Icon name="chevron-right" size={16} className="vg-select-caret" />
-      </span>
-      {error && <span className="form-error">{error}</span>}
+      <span className="vg-field-label">NPCs da lista</span>
+      <input
+        className="vg-input"
+        readOnly
+        value={names?.join(', ') ?? ''}
+        placeholder={names ? 'Nenhum (escolha na página NPCs)' : 'Carregando…'}
+        title={names?.length ? names.join(', ') : 'A ficha de cada NPC se escolhe na página NPCs.'}
+      />
     </label>
   );
 }
 
 /**
- * The linked NPC's bond with the party when it is a Confidant: the same rank the Confidentes
- * page edits (one number for the whole party).
+ * The bond with the party of each Confidant that uses this sheet: the same rank the
+ * Confidentes page edits (one number for the whole party).
  */
-export function NpcBond() {
-  const npcId = useSheetSelect((s) => s.row?.npc_id ?? null);
+export function NpcBond({ npcIds }: { npcIds: string[] | undefined }) {
   const { npcs } = useNpcs();
-  const npc = npcId ? npcs?.find((n) => n.id === npcId) : undefined;
-  if (!npc || !npc.confidente || npc.arcana === null) return null;
-  return <BondRow npc={npc as Npc & { arcana: number }} />;
+  const confidants = (npcs ?? []).filter(
+    (n): n is Npc & { arcana: number } =>
+      !!npcIds?.includes(n.id) && n.confidente && n.arcana !== null,
+  );
+  return confidants.map((n) => <BondRow key={n.id} npc={n} />);
 }
 
 function parseRank(text: string): number | undefined {
