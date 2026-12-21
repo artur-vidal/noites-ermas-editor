@@ -13,12 +13,14 @@ import {
   useNpcSheets,
 } from '../npcSheets/npcSheets';
 import {
+  addGroup,
   addMissingPortraitThumb,
   createNpc,
   deleteNpc,
   filterNpcs,
   groupsOf,
   loadSecret,
+  MAX_GROUPS,
   portraitPath,
   removePortrait,
   saveSecret,
@@ -40,6 +42,8 @@ import {
   SkeletonHead,
   SkeletonRows,
   SkeletonSheet,
+  Stamp,
+  StampList,
   Tip,
   useConfirm,
 } from '../../ui';
@@ -142,7 +146,7 @@ export function CodexPage() {
               title={npcs.length === 0 ? 'Nenhum NPC ainda.' : 'Nenhum NPC com esses filtros.'}
             />
           ) : (
-            <ul className="codex-grid">
+            <ul className="codex-rows">
               {shown.map((n) => (
                 <li key={n.id}>
                   <NpcCard
@@ -260,7 +264,7 @@ function NpcCard({
     >
       <Portrait path={portraitPath(npc)} name={npc.nome} size="sm" />
       <span className="codex-card-text">
-        {npc.grupo && <span className="codex-card-group">{npc.grupo}</span>}
+        {npc.grupos.length > 0 && <span className="codex-card-group">{npc.grupos.join(', ')}</span>}
         <strong>{npc.nome}</strong>
         {npc.descricao && <span className="codex-card-short">{npc.descricao}</span>}
         {npc.confidente && (
@@ -279,7 +283,7 @@ function NpcCard({
 function NpcView({ npc, rank }: { npc: Npc; rank: number | null }) {
   return (
     <section className="card codex-detail" aria-label={npc.nome}>
-      {npc.grupo && <p className="eyebrow codex-eyebrow">{npc.grupo}</p>}
+      {npc.grupos.length > 0 && <p className="eyebrow codex-eyebrow">{npc.grupos.join(', ')}</p>}
       <h2 className="codex-name">{npc.nome}</h2>
       <Portrait path={portraitPath(npc)} name={npc.nome} size="lg" />
       {npc.descricao ? (
@@ -404,7 +408,6 @@ function NpcEditor({
   }
 
   const nome = useDraft(npc.nome, (v) => v.trim() && void save({ nome: v.trim() }));
-  const grupo = useDraft(npc.grupo, (v) => void save({ grupo: v.trim() }));
   const descricao = useDraft(npc.descricao, (v) => void save({ descricao: v }));
 
   async function portrait(file: File) {
@@ -474,21 +477,11 @@ function NpcEditor({
             Nome
             <input className="input" maxLength={80} {...nome} />
           </label>
-          <label className="label">
-            Grupo
-            <input
-              className="input"
-              maxLength={40}
-              list="codex-groups"
-              placeholder="Ex.: Escola, Metaverso, Família"
-              {...grupo}
-            />
-            <datalist id="codex-groups">
-              {groups.map((g) => (
-                <option key={g} value={g} />
-              ))}
-            </datalist>
-          </label>
+          <GroupsField
+            grupos={npc.grupos}
+            suggestions={groups}
+            onChange={(grupos) => void save({ grupos })}
+          />
         </div>
       </div>
       <NpcSheetField npc={npc} npcSheets={npcSheets} />
@@ -604,6 +597,75 @@ function SecretNotes({ npcId }: { npcId: string }) {
         }}
       />
     </label>
+  );
+}
+
+/** The NPC's groups: stamps to take it out of one, a field (groups in use suggested) to add. */
+function GroupsField({
+  grupos,
+  suggestions,
+  onChange,
+}: {
+  grupos: string[];
+  suggestions: string[];
+  onChange: (grupos: string[]) => void;
+}) {
+  const [text, setText] = useState('');
+  const next = addGroup(grupos, text);
+  const add = () => {
+    if (!next) return;
+    onChange(next);
+    setText('');
+  };
+  return (
+    <div className="label codex-groups">
+      Grupos
+      {grupos.length > 0 && (
+        <StampList label="Grupos do NPC">
+          {grupos.map((g) => (
+            <Stamp
+              key={g}
+              removeLabel={`Tirar do grupo ${g}`}
+              onRemove={() => onChange(grupos.filter((x) => x !== g))}
+            >
+              {g}
+            </Stamp>
+          ))}
+        </StampList>
+      )}
+      <div className="codex-group-add">
+        <input
+          className="input"
+          aria-label="Novo grupo"
+          maxLength={40}
+          list="codex-groups"
+          placeholder={grupos.length ? 'Outro grupo' : 'Ex.: Escola, Metaverso'}
+          disabled={grupos.length >= MAX_GROUPS}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            add();
+          }}
+        />
+        <Button
+          variant="secondary"
+          size="sm"
+          icon="plus"
+          aria-label="Adicionar grupo"
+          disabled={!next}
+          onClick={add}
+        />
+      </div>
+      <datalist id="codex-groups">
+        {suggestions
+          .filter((g) => !grupos.includes(g))
+          .map((g) => (
+            <option key={g} value={g} />
+          ))}
+      </datalist>
+    </div>
   );
 }
 

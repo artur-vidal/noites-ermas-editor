@@ -9,7 +9,8 @@ import { shrink, thumbnail } from '../sheet/images';
 export interface Npc {
   id: string;
   nome: string;
-  grupo: string;
+  /** The groups it belongs to ("Escola", "Clube de Teatro"…), in the GM's order. */
+  grupos: string[];
   arcana: number | null;
   confidente: boolean;
   retrato: string | null;
@@ -23,7 +24,7 @@ export interface Npc {
 export type NpcChanges = Partial<Omit<Npc, 'id' | 'updated_at'>>;
 
 const COLUMNS =
-  'id, nome, grupo, arcana, confidente, retrato, retrato_thumb, descricao, oculto, updated_at';
+  'id, nome, grupos, arcana, confidente, retrato, retrato_thumb, descricao, oculto, updated_at';
 const BUCKET = 'npc-images';
 /**
  * Shorter side of a portrait's small copy. The list and the detail both show it (one download
@@ -104,21 +105,35 @@ export function useNpcs() {
 
 /** "Escola", "Metaverso"… for the group filter and suggestions. */
 export function groupsOf(npcs: Npc[]): string[] {
-  return [...new Set(npcs.map((n) => n.grupo.trim()).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, 'pt-BR'),
+  return [...new Set(npcs.flatMap((n) => n.grupos.map((g) => g.trim())).filter(Boolean))].sort(
+    (a, b) => a.localeCompare(b, 'pt-BR'),
   );
+}
+
+/** Most groups an NPC can be in (the database refuses more). */
+export const MAX_GROUPS = 12;
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/**
+ * The list with `name` added at the end, or null when there is nothing to add: blank, already
+ * there (accents and case ignored), or the list is full. Names are cut to 40 characters.
+ */
+export function addGroup(grupos: string[], name: string): string[] | null {
+  const g = name.trim().replace(/\s+/g, ' ').slice(0, 40).trim();
+  if (!g || grupos.length >= MAX_GROUPS) return null;
+  if (grupos.some((x) => fold(x) === fold(g))) return null;
+  return [...grupos, g];
 }
 
 export function filterNpcs(
   npcs: Npc[],
   f: { q: string; grupo: string; soConfidentes: boolean },
 ): Npc[] {
-  const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const q = fold(f.q.trim());
   return npcs.filter(
     (n) =>
-      (!q || fold(`${n.nome} ${n.grupo} ${n.descricao}`).includes(q)) &&
-      (!f.grupo || n.grupo === f.grupo) &&
+      (!q || fold(`${n.nome} ${n.grupos.join(' ')} ${n.descricao}`).includes(q)) &&
+      (!f.grupo || n.grupos.includes(f.grupo)) &&
       (!f.soConfidentes || n.confidente),
   );
 }

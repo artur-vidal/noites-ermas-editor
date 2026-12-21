@@ -37,8 +37,14 @@ test('the GM writes an NPC in secret, then reveals it; an optional Confidant lin
   await gm.getByLabel('Nome do novo NPC').fill('Hana Mizuki');
   await gm.getByRole('button', { name: 'Novo NPC', exact: true }).click();
   const editor = gm.getByRole('region', { name: 'Hana Mizuki' });
-  await editor.getByLabel('Grupo').fill('Escola');
-  await editor.getByLabel('Grupo').blur();
+  // Several groups: Enter or the + button adds one.
+  await editor.getByLabel('Novo grupo').fill('Escola');
+  await editor.getByLabel('Novo grupo').press('Enter');
+  await editor.getByLabel('Novo grupo').fill('Clube de Teatro');
+  await editor.getByRole('button', { name: 'Adicionar grupo' }).click();
+  await expect(editor.getByRole('group', { name: 'Grupos do NPC' })).toContainText(
+    'Clube de Teatro',
+  );
   await editor.getByLabel('Arcana', { exact: true }).selectOption({ label: 'VI · Os Enamorados' });
   await editor.getByLabel('Confidente desta Arcana').check();
   await editor.getByLabel('Descrição (os jogadores veem)').fill('Presidente do clube de teatro.');
@@ -63,7 +69,9 @@ test('the GM writes an NPC in secret, then reveals it; an optional Confidant lin
   const card = ana.getByRole('button', { name: /Hana Mizuki/ });
   await expect(card).toContainText('Confidente');
   await card.click();
+  await expect(card).toContainText('Escola, Clube de Teatro');
   const view = ana.getByRole('region', { name: 'Hana Mizuki' });
+  await expect(view).toContainText('Escola, Clube de Teatro');
   await expect(view).toContainText('Presidente do clube de teatro.');
   await expect(view).not.toContainText('irmã do vilão');
   await expect(ana.getByRole('button', { name: /Takeshi/ })).toHaveCount(0);
@@ -93,8 +101,14 @@ test('edits reach players while the GM is still typing', async ({ browser }) => 
   await editor.getByLabel('Descrição (os jogadores veem)').fill('Dono da Velvet Room.');
   await expect(view).toContainText('Dono da Velvet Room.');
   await expect(editor.getByLabel('Descrição (os jogadores veem)')).toBeFocused();
-  await editor.getByLabel('Grupo').fill('Velvet Room');
+  await editor.getByLabel('Novo grupo').fill('Velvet Room');
+  await editor.getByLabel('Novo grupo').press('Enter');
   await expect(ana.getByRole('button', { name: /Igor/ })).toContainText('Velvet Room');
+  // Taking it out of the group reaches the player too.
+  await editor.getByRole('button', { name: 'Tirar do grupo Velvet Room' }).click();
+  await expect(ana.getByRole('button', { name: /Igor/ }).locator('.codex-card-group')).toHaveCount(
+    0,
+  );
 });
 
 test('hiding an NPC again takes it away from the players live', async ({ browser }) => {
