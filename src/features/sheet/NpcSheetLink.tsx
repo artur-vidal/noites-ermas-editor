@@ -17,8 +17,10 @@ export function NpcSheetNpcs({ npcIds }: { npcIds: string[] | undefined }) {
         className="vg-input"
         readOnly
         value={names?.join(', ') ?? ''}
-        placeholder={names ? 'Nenhum (escolha na página NPCs)' : 'Carregando…'}
-        title={names?.length ? names.join(', ') : 'A ficha de cada NPC se escolhe na página NPCs.'}
+        placeholder={names ? 'Nenhum (escolha na página Personagens)' : 'Carregando…'}
+        title={
+          names?.length ? names.join(', ') : 'A ficha de cada NPC se escolhe na página Personagens.'
+        }
       />
     </label>
   );

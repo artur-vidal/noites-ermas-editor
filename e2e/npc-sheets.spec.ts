@@ -34,7 +34,7 @@ test('the GM keeps a sheet for an NPC; players never reach it', async ({ browser
   const gm = await login(browser, E2E_USERS.gm);
 
   // An NPC of the list gets a new sheet from the NPCs page.
-  await gm.getByRole('link', { name: 'NPCs', exact: true }).click();
+  await gm.getByRole('link', { name: 'Personagens', exact: true }).click();
   await gm.getByLabel('Nome do novo NPC').fill('Aurélio Vargas');
   await gm.getByRole('button', { name: 'Novo NPC', exact: true }).click();
   const editor = gm.getByRole('region', { name: 'Aurélio Vargas' });

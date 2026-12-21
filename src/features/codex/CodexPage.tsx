@@ -85,7 +85,7 @@ export function CodexPage() {
       <header className="page-head">
         <div>
           <h1 className="page-title page-title-tip">
-            NPCs
+            Personagens
             <Tip label="Ajuda: sobre esta página">
               {isGm
                 ? 'Os jogadores só veem os NPCs revelados. Notas secretas são só suas.'

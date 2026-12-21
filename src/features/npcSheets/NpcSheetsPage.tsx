@@ -48,7 +48,7 @@ export function NpcSheetsPage() {
           ) : sheets.length === 0 ? (
             <Card>
               <EmptyState icon="sheet" title="Nenhuma ficha de NPC ainda.">
-                Crie a primeira ao lado, ou pela página NPCs.
+                Crie a primeira ao lado, ou pela página Personagens.
               </EmptyState>
             </Card>
           ) : (

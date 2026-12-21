@@ -95,7 +95,7 @@ export function Shell() {
     ? [
         { ...link('grupo', 'home', 'Grupo', '/', true), active: pathname === '/' || onSheet },
         link('calendario', 'calendar', 'Calendário', '/calendario'),
-        link('npcs', 'npcs', 'NPCs', '/npcs'),
+        link('npcs', 'npcs', 'Personagens', '/npcs'),
         link('compendio', 'compendium', 'Compêndio', '/compendio'),
         diceItem,
         { section: 'Sessão' },
@@ -115,7 +115,7 @@ export function Shell() {
         link('inicio', 'home', 'Início', '/', true),
         { ...link('ficha', 'sheet', 'Minha ficha', '/ficha'), active: onSheet },
         link('calendario', 'calendar', 'Calendário', '/calendario'),
-        link('npcs', 'npcs', 'NPCs', '/npcs'),
+        link('npcs', 'npcs', 'Personagens', '/npcs'),
         link('compendio', 'compendium', 'Compêndio', '/compendio'),
         diceItem,
       ];
