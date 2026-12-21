@@ -13,6 +13,7 @@ import {
   filterNpcs,
   groupsOf,
   loadSecret,
+  portraitPath,
   removePortrait,
   saveSecret,
   updateNpc,
@@ -247,8 +248,7 @@ function NpcCard({
       aria-pressed={selected}
       onClick={onClick}
     >
-      {/* Lists use the small copy when there is one. */}
-      <Portrait path={npc.retrato_thumb ?? npc.retrato} name={npc.nome} size="sm" />
+      <Portrait path={portraitPath(npc)} name={npc.nome} size="sm" />
       <span className="codex-card-text">
         {npc.grupo && <span className="codex-card-group">{npc.grupo}</span>}
         <strong>{npc.nome}</strong>
@@ -271,7 +271,7 @@ function NpcView({ npc, rank }: { npc: Npc; rank: number | null }) {
     <section className="card codex-detail" aria-label={npc.nome}>
       {npc.grupo && <p className="eyebrow codex-eyebrow">{npc.grupo}</p>}
       <h2 className="codex-name">{npc.nome}</h2>
-      <Portrait path={npc.retrato} name={npc.nome} size="lg" />
+      <Portrait path={portraitPath(npc)} name={npc.nome} size="lg" />
       {npc.descricao ? (
         <p className="codex-desc">{npc.descricao}</p>
       ) : (
@@ -430,7 +430,7 @@ function NpcEditor({
       <NpcSheetButton npc={npc} />
       <div className="codex-editor-head">
         <div className="codex-portrait-col">
-          <Portrait path={npc.retrato} name={npc.nome} size="lg" />
+          <Portrait path={portraitPath(npc)} name={npc.nome} size="lg" />
           <label className="codex-file vg-btn vg-btn-ghost vg-btn-sm">
             {busy ? 'Enviando…' : npc.retrato ? 'Trocar retrato' : 'Enviar retrato'}
             <input

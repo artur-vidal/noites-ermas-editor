@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterNpcs, groupsOf, type Npc } from './codex';
+import { filterNpcs, groupsOf, portraitPath, type Npc } from './codex';
 
 const npc = (nome: string, grupo = '', extra: Partial<Npc> = {}): Npc => ({
   id: nome,
@@ -22,6 +22,13 @@ const list = [
 ];
 
 describe('codex', () => {
+  it('shows the small copy everywhere, the full image only when there is no small copy', () => {
+    expect(
+      portraitPath(npc('A', '', { retrato: 'a/r.webp', retrato_thumb: 'a/r-thumb.webp' })),
+    ).toBe('a/r-thumb.webp');
+    expect(portraitPath(npc('B', '', { retrato: 'b/r.webp' }))).toBe('b/r.webp');
+    expect(portraitPath(npc('C'))).toBeNull();
+  });
   it('groups, sorted, without blanks or repeats', () => {
     expect(groupsOf([...list, npc('X')])).toEqual(['Escola', 'Velvet Room']);
   });

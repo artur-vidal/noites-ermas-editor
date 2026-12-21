@@ -25,6 +25,11 @@ export type NpcChanges = Partial<Omit<Npc, 'id' | 'updated_at'>>;
 const COLUMNS =
   'id, nome, grupo, arcana, confidente, retrato, retrato_thumb, descricao, oculto, updated_at';
 const BUCKET = 'npc-images';
+/**
+ * Shorter side of a portrait's small copy. The list and the detail both show it (one download
+ * per portrait), so it's sized for the detail box (about 150 px) at 2x density.
+ */
+const THUMB_SIDE = 320;
 
 // Every NPC write bumps codex_state, which reloads the whole list. A reload that started
 // before (or overlaps) a write would bring back the old row and undo the editor's optimistic
@@ -163,7 +168,7 @@ export async function saveSecret(id: string, notas: string): Promise<string | nu
   return error?.message ?? null;
 }
 
-/** Uploads a portrait (shrunk to WebP) and its list thumbnail; returns both storage paths. */
+/** Uploads a portrait (shrunk to WebP) and its small copy; returns both storage paths. */
 export async function uploadPortrait(
   npcId: string,
   file: File,
@@ -175,7 +180,7 @@ export async function uploadPortrait(
     retrato: `${npcId}/retrato-${stamp}.webp`,
     retrato_thumb: thumbPathFor(`${npcId}/retrato-${stamp}.webp`),
   };
-  const [full, small] = await Promise.all([shrink(file), thumbnail(file)]);
+  const [full, small] = await Promise.all([shrink(file), thumbnail(file, THUMB_SIDE)]);
   for (const [path, blob] of [
     [paths.retrato, full],
     [paths.retrato_thumb, small],
@@ -193,7 +198,7 @@ export async function uploadPortrait(
 /** GM: gives an older portrait (uploaded before thumbnails) its list thumbnail, once. */
 export async function addMissingPortraitThumb(npc: Npc): Promise<string | null> {
   if (!supabase || !npc.retrato || npc.retrato_thumb) return null;
-  const thumb = await createThumbFor(BUCKET, npc.retrato, (b) => thumbnail(b));
+  const thumb = await createThumbFor(BUCKET, npc.retrato, (b) => thumbnail(b, THUMB_SIDE));
   if (!thumb) return null;
   const { error } = await supabase
     .from('npcs')
@@ -206,6 +211,15 @@ export async function addMissingPortraitThumb(npc: Npc): Promise<string | null> 
 export async function removePortrait(...paths: (string | null)[]): Promise<void> {
   const files = paths.filter((p): p is string => !!p);
   if (files.length) await supabase?.storage.from(BUCKET).remove(files);
+}
+
+/**
+ * The portrait file to show: the small copy when there is one (older portraits only have the
+ * full image). The list and the detail use the same file, so opening an NPC shows the image
+ * the list already loaded instead of downloading it again.
+ */
+export function portraitPath(npc: Pick<Npc, 'retrato' | 'retrato_thumb'>): string | null {
+  return npc.retrato_thumb ?? npc.retrato;
 }
 
 /** Signed URL for a portrait (the bucket is private), cached across screens. */
