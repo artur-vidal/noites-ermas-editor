@@ -42,8 +42,6 @@ import {
   SkeletonHead,
   SkeletonRows,
   SkeletonSheet,
-  Stamp,
-  StampList,
   Tip,
   useConfirm,
 } from '../../ui';
@@ -600,7 +598,7 @@ function SecretNotes({ npcId }: { npcId: string }) {
   );
 }
 
-/** The NPC's groups: stamps to take it out of one, a field (groups in use suggested) to add. */
+/** The NPC's groups: a dash list (x takes it out of one), a field (groups in use suggested) to add. */
 function GroupsField({
   grupos,
   suggestions,
@@ -621,17 +619,20 @@ function GroupsField({
     <div className="label codex-groups">
       Grupos
       {grupos.length > 0 && (
-        <StampList label="Grupos do NPC">
+        <ul className="codex-group-list" aria-label="Grupos do NPC">
           {grupos.map((g) => (
-            <Stamp
-              key={g}
-              removeLabel={`Tirar do grupo ${g}`}
-              onRemove={() => onChange(grupos.filter((x) => x !== g))}
-            >
-              {g}
-            </Stamp>
+            <li key={g}>
+              <span className="codex-group-name">{g}</span>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon="close"
+                aria-label={`Tirar do grupo ${g}`}
+                onClick={() => onChange(grupos.filter((x) => x !== g))}
+              />
+            </li>
           ))}
-        </StampList>
+        </ul>
       )}
       <div className="codex-group-add">
         <input

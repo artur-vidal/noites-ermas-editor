@@ -42,7 +42,7 @@ test('the GM writes an NPC in secret, then reveals it; an optional Confidant lin
   await editor.getByLabel('Novo grupo').press('Enter');
   await editor.getByLabel('Novo grupo').fill('Clube de Teatro');
   await editor.getByRole('button', { name: 'Adicionar grupo' }).click();
-  await expect(editor.getByRole('group', { name: 'Grupos do NPC' })).toContainText(
+  await expect(editor.getByRole('list', { name: 'Grupos do NPC' })).toContainText(
     'Clube de Teatro',
   );
   await editor.getByLabel('Arcana', { exact: true }).selectOption({ label: 'VI · Os Enamorados' });
