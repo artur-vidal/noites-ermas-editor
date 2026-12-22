@@ -6,3 +6,5 @@ package-lock.json
 src/ui/tokens.css
 src/ui/motion/tokens.ts
 supabase/.temp
+src-tauri/target
+src-tauri/gen

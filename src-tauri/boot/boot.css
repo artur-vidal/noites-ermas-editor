@@ -1,0 +1,197 @@
+/*
+ * Boot page of the desktop app: the site's Noite look (tokens copied from src/ui/tokens.css),
+ * shown while the app checks the connection and, when there is none, as "Sem conexão".
+ */
+@font-face {
+  font-family: Newsreader;
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/newsreader-latin-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/instrument-sans-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/instrument-sans-latin-600-normal.woff2') format('woff2');
+}
+
+:root {
+  --desk: #050b12;
+  --grid-major: #0a151d;
+  --ink: #e9efe6;
+  --pencil: #a3b4b2;
+  --rule-strong: #57798f;
+  --glow: #6ee03a;
+  --glow-core: #d9ffb8;
+  --on-glow: #05200a;
+  --focus: #b6ff8a;
+  --shadow-glow: 0 0 0 1px rgba(110, 224, 58, 0.6), 0 0 22px rgba(110, 224, 58, 0.45);
+  --font-serif: Newsreader, Georgia, 'Times New Roman', serif;
+  --font-sans: 'Instrument Sans', system-ui, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background-color: var(--desk);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px);
+  background-size: 40px 40px;
+  color: var(--ink);
+  font: 400 15px/1.5 var(--font-sans);
+}
+
+/* Everything centred on the screen: the firefly, the text, and the button under it. */
+.boot {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+/* The firefly from the favicon: lit while checking, dimmed when there is no connection. */
+.boot-mark {
+  width: 64px;
+  height: 64px;
+  overflow: visible;
+}
+.boot-core {
+  fill: var(--glow);
+  transition:
+    fill 360ms,
+    opacity 360ms;
+}
+.boot-halo {
+  fill: none;
+  stroke: var(--glow);
+  stroke-width: 2;
+  stroke-opacity: 0.35;
+  transition:
+    stroke 360ms,
+    stroke-opacity 360ms;
+}
+[data-state='checking'] .boot-mark {
+  animation: boot-pulse 1.6s ease-in-out infinite;
+}
+[data-state='offline'] .boot-core {
+  fill: var(--rule-strong);
+  opacity: 0.6;
+}
+[data-state='offline'] .boot-halo {
+  stroke: var(--rule-strong);
+  stroke-opacity: 0.25;
+}
+@keyframes boot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 8px rgba(110, 224, 58, 0.55));
+  }
+  50% {
+    opacity: 0.7;
+    filter: drop-shadow(0 0 2px rgba(110, 224, 58, 0.2));
+  }
+}
+
+/* The message only appears once the check has failed. */
+.boot-offline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+}
+[data-state='checking'] .boot-offline {
+  visibility: hidden;
+}
+body.tried[data-state='checking'] .boot-offline {
+  visibility: visible;
+}
+[data-state='offline'] .boot-offline {
+  animation: boot-rise 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes boot-rise {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.boot-title {
+  margin: 0;
+  font: italic 400 54px/0.98 var(--font-serif);
+  letter-spacing: -0.015em;
+}
+.boot-text {
+  margin: 0;
+  color: var(--pencil);
+  font-size: 17px;
+  line-height: 26px;
+}
+
+/* The site's primary button (the lantern). */
+.boot-btn {
+  margin-top: 16px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: radial-gradient(120% 160% at 50% -10%, var(--glow-core) 0%, var(--glow) 48%);
+  color: var(--on-glow);
+  font: 600 15px/1 var(--font-sans);
+  cursor: pointer;
+  transition:
+    translate 100ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 160ms,
+    filter 160ms;
+}
+.boot-btn:hover:not(:disabled) {
+  translate: 0 -1px;
+  box-shadow: var(--shadow-glow);
+  filter: brightness(1.06);
+}
+.boot-btn:active:not(:disabled) {
+  translate: 0 1px;
+}
+.boot-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.boot-btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

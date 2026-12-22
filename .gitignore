@@ -16,3 +16,7 @@ vagalumes-layout.zip
 # Playwright
 test-results/
 playwright-report/
+
+# Tauri (desktop app)
+src-tauri/target/
+src-tauri/gen/

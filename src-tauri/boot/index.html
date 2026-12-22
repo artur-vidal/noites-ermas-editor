@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Noites Ermas</title>
+    <link rel="stylesheet" href="boot.css" />
+    <script src="boot.js" defer></script>
+  </head>
+  <body data-state="checking">
+    <main class="boot">
+      <svg class="boot-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle class="boot-halo" cx="16" cy="16" r="11" />
+        <circle class="boot-core" cx="16" cy="16" r="6" />
+      </svg>
+      <div class="boot-offline" aria-live="polite">
+        <h1 class="boot-title">Sem conexão</h1>
+        <p class="boot-text">
+          O Noites Ermas precisa de internet para abrir. Confira a sua conexão e tente de novo.
+        </p>
+        <button type="button" class="boot-btn" id="retry">Tentar de novo</button>
+      </div>
+    </main>
+  </body>
+</html>
