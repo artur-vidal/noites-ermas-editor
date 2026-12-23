@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { estimateOffset, itemEndsAt, musicLoops, positionAt, readiness } from './timeline';
+import {
+  estimateOffset,
+  itemEndsAt,
+  musicLoops,
+  nextItem,
+  positionAt,
+  readiness,
+  type QueueItem,
+} from './timeline';
 
 describe('estimateOffset', () => {
   it('uses the sample with the smallest round trip', () => {
@@ -101,10 +109,30 @@ describe('items with a range (a point or an area)', () => {
     expect(positionAt(fromPoint, 10_000 + 45_000, 60_000).positionMs).toBe(25_000);
   });
 
+  const q = (id: string): QueueItem => ({ id, asset_id: id, from_ms: null, to_ms: null });
+  const abc = [q('a'), q('b'), q('c')];
+
   it('the loop button and the queue decide whether the item repeats', () => {
-    expect(musicLoops('one', 3)).toBe(true);
-    expect(musicLoops('queue', 0)).toBe(true);
-    expect(musicLoops('queue', 2)).toBe(false);
-    expect(musicLoops('off', 0)).toBe(false);
+    const r = (mode: 'off' | 'queue' | 'one', queue: QueueItem[], cur: string | null = null) =>
+      musicLoops({ loop_mode: mode, queue, queue_current: cur });
+    expect(r('one', abc)).toBe(true);
+    expect(r('queue', [])).toBe(true);
+    expect(r('queue', abc)).toBe(false);
+    // A queue of just the item playing: repeating the queue repeats it.
+    expect(r('queue', [q('a')], 'a')).toBe(true);
+    expect(r('queue', [q('a')])).toBe(false); // a library track, then the queue
+    expect(r('off', [])).toBe(false);
+  });
+
+  it('the next item: the one after the current, then the first again when repeating', () => {
+    const next = (mode: 'off' | 'queue' | 'one', cur: string | null) =>
+      nextItem({ loop_mode: mode, queue: abc, queue_current: cur })?.id ?? null;
+    expect(next('off', 'a')).toBe('b');
+    expect(next('off', 'c')).toBeNull();
+    expect(next('queue', 'c')).toBe('a');
+    expect(next('one', 'a')).toBeNull();
+    // A track from the library (or an item no longer queued): the queue from the top.
+    expect(next('off', null)).toBe('a');
+    expect(next('off', 'gone')).toBe('a');
   });
 });

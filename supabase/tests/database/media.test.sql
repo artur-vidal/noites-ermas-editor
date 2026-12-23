@@ -2,7 +2,7 @@
 -- channel (or a sound effect), so the GM's upcoming cutscenes and tracks stay secret.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(28);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'mestre@noites-ermas.local', '{"username":"mestre"}'),
@@ -88,6 +88,18 @@ select ok(exists(select 1 from public.media_assets where title = 'Próxima'),
   'players see the queue''s next track (to preload it)');
 select ok(not exists(select 1 from public.media_assets where title = 'Depois'),
   'but not the rest of the queue');
+reset role;
+update public.playback_state set queue_current = 'q1' where channel = 'music';
+set local role authenticated;
+select ok(exists(select 1 from public.media_assets where title = 'Depois'),
+  'the queue stays a playlist: the item after the one playing is the next');
+select ok(not exists(select 1 from public.media_assets where title = 'Próxima'),
+  'and the one playing (its track not on the channel) stays hidden');
+reset role;
+update public.playback_state set queue_current = 'q2', loop_mode = 'queue' where channel = 'music';
+set local role authenticated;
+select ok(exists(select 1 from public.media_assets where title = 'Próxima'),
+  'after the last item, repeating the queue: the first is next');
 select public.reorder_media(array['00000000-0000-0000-0000-0000000000f4']::uuid[]);
 select is((select sort_order from public.media_assets where title = 'Próxima'), 2,
   'players cannot reorder the library');

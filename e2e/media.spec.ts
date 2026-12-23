@@ -546,10 +546,17 @@ test('the queue plays on by itself; areas repeat with "repeat this item"', async
   };
   // a (4 s) → c → b, each starting by itself.
   await expect.poll(titleOf, { timeout: 15_000 }).toBe('curta c');
+  // The queue is a playlist: the item playing stays in it, marked.
+  await expect(queue.locator('li[aria-current="true"]')).toContainText('curta c', {
+    timeout: 6_000,
+  });
+  await expect(queue.getByRole('listitem')).toHaveCount(2);
   await expect.poll(titleOf, { timeout: 15_000 }).toBe('curta b');
   await expect
     .poll(async () => (await rowsOf(ana)).music?.status, { timeout: 15_000 })
     .toBe('idle');
+  await expect(queue.getByRole('listitem')).toHaveCount(2);
+  await expect(queue.locator('li[aria-current="true"]')).toHaveCount(0);
 
   // An area of a track, repeating: playback stays inside it.
   const id = await gm.evaluate(() => {
@@ -632,17 +639,47 @@ test('consecutive areas play on without a jump; the queue repeats them; any item
 
   // Across the A → B boundary (6 s) the position only moves forward.
   const fromOf = async () => (await rowsOf(ana)).music as unknown as { from_ms: number | null };
+  /** B is committed a few seconds early: until it takes over, A is what the GM sees playing. */
+  const shownOf = () =>
+    gm.evaluate(() => {
+      const m = (
+        window as unknown as {
+          __media: {
+            clock: { now(): number };
+            getSnapshot(): {
+              rows: Record<string, { from_ms: number | null; started_at: number | null }>;
+              musicHeard?: { from_ms: number | null };
+            };
+          };
+        }
+      ).__media;
+      const snap = m.getSnapshot();
+      return {
+        row: snap.rows.music!.from_ms,
+        startsIn: (snap.rows.music!.started_at ?? 0) - m.clock.now(),
+        heard: snap.musicHeard?.from_ms ?? null,
+      };
+    });
   let last = -1;
   const t0 = Date.now();
   let crossed = false;
+  let sawEarly = false;
   while (Date.now() - t0 < 9_000 && !crossed) {
     const pos = (await debug(ana)).actual;
     if (pos !== null && last >= 0) expect(pos).toBeGreaterThanOrEqual(last - 50);
     if (pos !== null) last = pos;
+    const shown = await shownOf();
+    if (shown.row === 6000 && shown.startsIn > 150) {
+      sawEarly = true;
+      expect(shown.heard).toBe(2000);
+      await expect(music).toContainText('área A → B');
+    }
     crossed = (await fromOf()).from_ms === 6000 && last > 6500;
     await ana.waitForTimeout(200);
   }
   expect(crossed).toBe(true);
+  expect(sawEarly).toBe(true);
+  await expect(music).toContainText('área B → C');
   // Repeating the queue: back to A after B.
   await expect.poll(async () => (await fromOf()).from_ms, { timeout: 10_000 }).toBe(2000);
 
@@ -651,4 +688,7 @@ test('consecutive areas play on without a jump; the queue repeats them; any item
   await queue.getByRole('button', { name: 'Tocar agora: degraus, área B → C' }).click();
   await expect.poll(async () => (await fromOf()).from_ms, { timeout: 3_000 }).toBe(6000);
   expect((await rowsOf(ana)).music?.status).toBe('playing');
+  // Nothing left the queue; the item playing is the one marked.
+  await expect(queue.getByRole('listitem')).toHaveCount(2);
+  await expect(queue.locator('li[aria-current="true"]')).toContainText('área B → C');
 });

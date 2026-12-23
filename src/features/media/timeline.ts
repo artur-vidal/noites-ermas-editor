@@ -39,8 +39,10 @@ export interface PlaybackRow {
   to_ms: number | null;
   /** Music: what the loop button says; `loop` is derived from it and the queue. */
   loop_mode: LoopMode;
-  /** Music: what plays next, in order. */
+  /** Music: the queue, a playlist: items stay in it after they play. */
   queue: QueueItem[];
+  /** Music: id of the queue item playing now (null: a track from the library, outside it). */
+  queue_current: string | null;
   /** Bumped by the server on every change; older realtime echoes are ignored. */
   rev: number;
   updated_at: string;
@@ -128,9 +130,36 @@ export function itemEndsAt(row: TimedRow, durationMs: number | null): number | n
   return row.started_at + Math.max(0, end - row.offset_ms);
 }
 
-/** Whether the music channel repeats its current item, from the loop button and the queue. */
-export const musicLoops = (mode: LoopMode, queueLength: number) =>
-  mode === 'one' || (mode === 'queue' && queueLength === 0);
+type QueueRow = Pick<PlaybackRow, 'loop_mode' | 'queue'> &
+  Partial<Pick<PlaybackRow, 'queue_current'>>;
+
+/** Index of the queue item playing now (-1: none, or a track from outside the queue). */
+export const currentIndex = (row: QueueRow) =>
+  row.queue_current ? row.queue.findIndex((q) => q.id === row.queue_current) : -1;
+
+/**
+ * Whether the music channel repeats its current item, from the loop button and the queue:
+ * "one" always; "queue" when there is nothing else to go to (an empty queue, or a queue of
+ * just the item playing).
+ */
+export function musicLoops(row: QueueRow): boolean {
+  if (row.loop_mode === 'one') return true;
+  if (row.loop_mode !== 'queue') return false;
+  const others = row.queue.length - (currentIndex(row) >= 0 ? 1 : 0);
+  return others === 0;
+}
+
+/**
+ * The queue item that plays after the current one, or null: the one after it in the queue;
+ * after the last, the first again when the loop button repeats the queue. A track played
+ * from the library (outside the queue) is followed by the queue's first item.
+ */
+export function nextItem(row: QueueRow): QueueItem | null {
+  if (musicLoops(row)) return null;
+  const i = currentIndex(row);
+  if (i + 1 < row.queue.length) return row.queue[i + 1]!;
+  return row.loop_mode === 'queue' ? (row.queue[0] ?? null) : null;
+}
 
 // ---------------------------------------------------------------------------
 // Readiness: who still has to finish loading before the GM can start.

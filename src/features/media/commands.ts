@@ -2,6 +2,7 @@ import {
   itemEndsAt,
   itemRange,
   musicLoops,
+  nextItem,
   positionAt,
   type Channel,
   type LoopMode,
@@ -16,8 +17,10 @@ import {
  *   - a cutscene stops the music and the ambience — or pauses them, when the GM asks for
  *     that — unless the music was chosen to start with it;
  *   - music and cutscenes never start by themselves: everyone loads, then the GM starts;
- *   - the music queue advances by itself at the end of each item (preloaded by everyone);
- *     the loop button decides whether an item repeats, the queue repeats, or nothing does.
+ *   - the music queue is a playlist: items stay in it after they play, and the one playing
+ *     is marked (`queue_current`). It advances by itself at the end of each item (preloaded
+ *     by everyone); the loop button decides whether an item repeats, the queue starts over,
+ *     or nothing does.
  *   - music chosen to start with a cutscene waits for both to load, starts on the same instant
  *     and keeps going after the cutscene ends, as an ordinary music.
  */
@@ -61,12 +64,18 @@ export interface ItemSpec {
 }
 export const WHOLE: ItemSpec = { from_ms: null, to_ms: null };
 
+/**
+ * Everyone loads a track (or part of it); the GM starts it once all are ready. `queueId` is
+ * the queue item it plays, if any (null: a track from the library, outside the queue).
+ */
 export function prepareMusic(
-  _rows: Rows,
+  rows: Rows,
   ctx: CommandContext,
   assetId: string,
   item: ItemSpec = WHOLE,
+  queueId: string | null = null,
 ): Changes {
+  const music = rows.music;
   return {
     music: {
       asset_id: assetId,
@@ -77,6 +86,8 @@ export function prepareMusic(
       from_ms: item.from_ms,
       to_ms: item.to_ms,
       start_with: null,
+      queue_current: queueId,
+      ...(music && { loop: musicLoops({ ...music, queue_current: queueId }) }),
     },
   };
 }
@@ -187,7 +198,7 @@ export function pause(rows: Rows, ctx: CommandContext, channel: Channel): Change
 
 export function stop(rows: Rows, channel: Channel): Changes {
   const changes: Changes = { [channel]: { ...IDLE } };
-  if (channel === 'music') changes.music = { ...IDLE, start_with: null };
+  if (channel === 'music') changes.music = { ...IDLE, start_with: null, queue_current: null };
   if (channel === 'video' && rows.music?.start_with === 'video') {
     // Not started yet → cancel it too; already playing → it simply carries on.
     changes.music =
@@ -230,10 +241,14 @@ export function setLoop(rows: Rows, ctx: CommandContext, channel: Channel, loop:
 /**
  * New queue and/or loop mode for the music channel. Whether the current item repeats follows
  * from both; when that changes mid-play, the timeline restarts from the current position.
+ * An item taken out of the queue while it plays keeps playing, as a track outside the queue.
  */
 function musicWith(music: PlaybackRow, ctx: CommandContext, queue: QueueItem[], mode: LoopMode) {
-  const loop = musicLoops(mode, queue.length);
-  const changes: Partial<PlaybackRow> = { queue, loop_mode: mode, loop };
+  const queue_current = queue.some((q) => q.id === music.queue_current)
+    ? music.queue_current
+    : null;
+  const loop = musicLoops({ queue, queue_current, loop_mode: mode });
+  const changes: Partial<PlaybackRow> = { queue, queue_current, loop_mode: mode, loop };
   if (loop !== music.loop && music.status === 'playing') {
     changes.started_at = ctx.now + 200;
     changes.offset_ms = positionOf(music, ctx) + 200;
@@ -283,12 +298,13 @@ export function clearQueue(rows: Rows, ctx: CommandContext): Changes {
  */
 export function nextStartsAt(rows: Rows, ctx: CommandContext): number | null {
   const music = rows.music;
-  if (!music || music.queue.length === 0 || musicWaitsForVideo(rows)) return null;
+  const next = music && nextItem(music);
+  if (!music || !next || musicWaitsForVideo(rows)) return null;
   const duration = ctx.durationOf(music.asset_id);
   const end = itemEndsAt(music, duration);
   if (end === null) return null;
   // The next area picks up exactly where this one stops: no overlap, it simply goes on.
-  if (music.transition !== 'crossfade' || continuesItem(music, music.queue[0]!)) return end;
+  if (music.transition !== 'crossfade' || continuesItem(music, next)) return end;
   const { start, end: itemEnd } = itemRange(music, duration);
   const length = itemEnd === null ? 0 : itemEnd - start;
   return end - Math.min(music.fade_out_ms, length / 2);
@@ -308,63 +324,39 @@ export function continuesItem(
   );
 }
 
-/**
- * The queue once its item at `index` becomes the current one. Repeating the queue keeps the
- * cycle: what comes after it, then the item that was playing (`withCurrent`), then what it
- * skipped. Otherwise the skipped items leave the queue, as in music apps.
- */
-function queueAfter(music: PlaybackRow, ctx: CommandContext, index: number, withCurrent: boolean) {
-  const skipped = music.queue.slice(0, index);
-  const after = music.queue.slice(index + 1);
-  if (music.loop_mode !== 'queue') return after;
-  const current: QueueItem[] =
-    withCurrent && music.asset_id
-      ? [
-          {
-            id: ctx.newToken(),
-            asset_id: music.asset_id,
-            from_ms: music.from_ms,
-            to_ms: music.to_ms,
-          },
-        ]
-      : [];
-  return [...after, ...current, ...skipped];
-}
-
-/**
- * The queue's first item becomes the current one, starting at `at` (server ms). Repeating
- * the queue sends the item that just played to its end.
- */
-export function advance(rows: Rows, ctx: CommandContext, at: number): Changes {
-  const music = rows.music;
-  const next = music?.queue[0];
-  if (!music || !next) return {};
-  const queue = queueAfter(music, ctx, 0, true);
+/** The queue item `item` plays from `at` (server ms); the queue itself stays as it is. */
+function playItem(rows: Rows, ctx: CommandContext, item: QueueItem, at: number): Changes {
+  const music = rows.music!;
   return {
     music: {
-      asset_id: next.asset_id,
+      asset_id: item.asset_id,
       status: 'playing',
       token: ctx.newToken(),
       started_at: at,
-      offset_ms: next.from_ms ?? 0,
-      from_ms: next.from_ms,
-      to_ms: next.to_ms,
+      offset_ms: item.from_ms ?? 0,
+      from_ms: item.from_ms,
+      to_ms: item.to_ms,
       start_with: null,
-      queue,
-      loop: musicLoops(music.loop_mode, queue.length),
+      queue_current: item.id,
+      loop: musicLoops({ ...music, queue_current: item.id }),
     },
     ...stopAmbience(rows),
   };
 }
 
+/** The next queue item becomes the current one, starting at `at` (server ms). */
+export function advance(rows: Rows, ctx: CommandContext, at: number): Changes {
+  const music = rows.music;
+  const next = music && nextItem(music);
+  if (!music || !next) return {};
+  return playItem(rows, ctx, next, at);
+}
+
 /** Nothing playing: the queue's first item is prepared (everyone loads it, then "Começar"). */
 export function prepareFromQueue(rows: Rows, ctx: CommandContext): Changes {
-  const music = rows.music;
-  const next = music?.queue[0];
-  if (!music || !next) return {};
-  const queue = music.queue.slice(1);
-  const prepared = prepareMusic(rows, ctx, next.asset_id, next).music!;
-  return { music: { ...prepared, queue, loop: musicLoops(music.loop_mode, queue.length) } };
+  const first = rows.music?.queue[0];
+  if (!first) return {};
+  return prepareMusic(rows, ctx, first.asset_id, first, first.id);
 }
 
 /**
@@ -374,30 +366,11 @@ export function prepareFromQueue(rows: Rows, ctx: CommandContext): Changes {
  */
 export function playQueued(rows: Rows, ctx: CommandContext, id: string, loaded: boolean): Changes {
   const music = rows.music;
-  const index = music ? music.queue.findIndex((q) => q.id === id) : -1;
-  if (!music || index < 0) return {};
-  const item = music.queue[index]!;
+  const item = music?.queue.find((q) => q.id === id);
+  if (!music || !item) return {};
   const active = music.status === 'playing' || music.status === 'paused';
-  const queue = queueAfter(music, ctx, index, active);
-  const loop = musicLoops(music.loop_mode, queue.length);
-  if (!(loaded && active)) {
-    return { music: { ...prepareMusic(rows, ctx, item.asset_id, item).music!, queue, loop } };
-  }
-  return {
-    music: {
-      asset_id: item.asset_id,
-      status: 'playing',
-      token: ctx.newToken(),
-      started_at: ctx.now + ctx.lead,
-      offset_ms: item.from_ms ?? 0,
-      from_ms: item.from_ms,
-      to_ms: item.to_ms,
-      start_with: null,
-      queue,
-      loop,
-    },
-    ...stopAmbience(rows),
-  };
+  if (!(loaded && active)) return prepareMusic(rows, ctx, item.asset_id, item, item.id);
+  return playItem(rows, ctx, item, ctx.now + ctx.lead);
 }
 
 /** "Próxima": the next item starts now (everyone has it loaded already). */
@@ -408,7 +381,7 @@ export function skipToNext(rows: Rows, ctx: CommandContext): Changes {
 /** Music that finished with nothing left to play (the GM then stops the channel). */
 export function musicFinished(rows: Rows, ctx: CommandContext): boolean {
   const m = rows.music;
-  if (!m || m.status !== 'playing' || m.queue.length > 0) return false;
+  if (!m || m.status !== 'playing' || nextItem(m)) return false;
   return positionAt(m, ctx.now, ctx.durationOf(m.asset_id)).ended;
 }
 

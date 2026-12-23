@@ -87,6 +87,7 @@ const row = (startedAt: number): PlaybackRow => ({
   to_ms: null,
   loop_mode: 'queue',
   queue: [],
+  queue_current: null,
   rev: 0,
   updated_at: '',
 });

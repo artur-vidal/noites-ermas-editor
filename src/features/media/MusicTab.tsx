@@ -16,10 +16,10 @@ import {
   VolumeSlider,
 } from './mediaUi';
 import { PointsEditor } from './PointsEditor';
-import { itemRange, positionAt, type LoopMode } from './timeline';
+import { itemRange, nextItem, positionAt, type LoopMode } from './timeline';
 import { useDragSort } from './useDragSort';
 import { useLibrary, useMoveAsset, useRemoveAsset } from './useMediaLibrary';
-import { LiveTime, PointsMap, WaveProgress } from './Waveform';
+import { Equalizer, LiveTime, PointsMap, WaveProgress } from './Waveform';
 
 /** Música: the player, the queue and the library; "Editar pontos" swaps in the editor. */
 export function MusicTab() {
@@ -95,22 +95,25 @@ function PlayerCard() {
   const controller = useMediaController()!;
   const media = useMedia();
   const row = media.rows.music;
-  const asset = row?.asset_id ? media.assets.find((a) => a.id === row.asset_id) : undefined;
+  // What is heard now: the next queue item is committed a moment before it takes over.
+  const heard = media.musicHeard ?? row;
+  const asset = heard?.asset_id ? media.assets.find((a) => a.id === heard.asset_id) : undefined;
   const assetId = asset?.id;
   const hasPeaks = Boolean(asset?.peaks);
   useEffect(() => {
     if (assetId && !hasPeaks) void controller.ensurePeaks(assetId);
   }, [controller, assetId, hasPeaks]);
-  if (!row) return null;
+  if (!row || !heard) return null;
 
   const playing = row.status === 'playing';
   const active = playing || row.status === 'paused';
-  const next = row.queue[0] ? media.assets.find((a) => a.id === row.queue[0]!.asset_id) : undefined;
+  const upNext = nextItem(row);
+  const next = upNext ? media.assets.find((a) => a.id === upNext.asset_id) : undefined;
   const duration = asset?.duration_ms ?? null;
-  const { start, end } = itemRange(row, duration);
-  const position = () => positionAt(row, controller.clock.now(), duration).positionMs;
+  const { start, end } = itemRange(heard, duration);
+  const position = () => positionAt(heard, controller.clock.now(), duration).positionMs;
   const dim =
-    row.to_ms !== null && duration
+    heard.to_ms !== null && duration
       ? { from: start / duration, to: (end ?? duration) / duration }
       : null;
   const waitsForVideo = row.start_with === 'video' && row.status === 'preparing';
@@ -133,7 +136,7 @@ function PlayerCard() {
         <p className="np-title">{asset && row.status !== 'idle' ? asset.title : 'Nada tocando'}</p>
         <p className="small np-sub">
           {asset && row.status !== 'idle'
-            ? `${describeItem(asset, row.from_ms, row.to_ms)}${next ? ` · depois: ${next.title}` : ''}`
+            ? `${describeItem(asset, heard.from_ms, heard.to_ms)}${next && heard === row ? ` · depois: ${next.title}` : ''}`
             : row.queue.length > 0
               ? `${row.queue.length} na fila`
               : 'Escolha uma música na biblioteca.'}
@@ -214,7 +217,7 @@ function PlayerCard() {
             <TransportButton
               icon="next"
               label="Próxima da fila"
-              disabled={row.queue.length === 0 || row.status === 'idle'}
+              disabled={!upNext || row.status === 'idle'}
               onClick={() => void controller.next()}
             />
           </>
@@ -234,7 +237,11 @@ function PlayerCard() {
 function QueueCard() {
   const controller = useMediaController()!;
   const media = useMedia();
-  const queue = media.rows.music?.queue ?? [];
+  const music = media.rows.music;
+  const heard = media.musicHeard ?? music;
+  const queue = music?.queue ?? [];
+  /** The queue item heard now (or loading for everyone, before "Começar"). */
+  const currentId = heard && heard.status !== 'idle' ? heard.queue_current : null;
   const byId = new Map(queue.map((q) => [q.id, q]));
   const { order, draggingId, itemRef, handleProps } = useDragSort({
     ids: queue.map((q) => q.id),
@@ -248,7 +255,9 @@ function QueueCard() {
       aria-label="Fila de reprodução"
       className="media-channel music-queue"
       title="Fila"
-      eyebrow={queue.length > 0 ? `A seguir · ${queue.length}` : undefined}
+      eyebrow={
+        queue.length > 0 ? `${queue.length} ${queue.length === 1 ? 'item' : 'itens'}` : undefined
+      }
     >
       {queue.length === 0 ? (
         <p className="hint queue-empty">
@@ -257,11 +266,14 @@ function QueueCard() {
         </p>
       ) : (
         <ol className="queue-list" aria-label="Fila">
-          {order.map((id, i) => {
+          {order.map((id) => {
             const q = byId.get(id);
             if (!q) return null;
             const asset = media.assets.find((a) => a.id === q.asset_id);
             const title = asset?.title ?? '—';
+            const what = describeItem(asset, q.from_ms, q.to_ms);
+            const isCurrent = id === currentId;
+            const loadingHere = isCurrent && heard?.status === 'preparing';
             const length =
               (q.to_ms ?? asset?.duration_ms ?? null) === null
                 ? null
@@ -273,7 +285,12 @@ function QueueCard() {
                   itemRef(id)(el);
                   flipRef(id)(el);
                 }}
-                className={cx('queue-row', draggingId === id && 'is-dragging')}
+                className={cx(
+                  'queue-row',
+                  isCurrent && 'is-current',
+                  draggingId === id && 'is-dragging',
+                )}
+                aria-current={isCurrent || undefined}
               >
                 <button
                   type="button"
@@ -283,21 +300,29 @@ function QueueCard() {
                 >
                   <Icon name="grip" size={18} />
                 </button>
-                <span className="queue-idx">{i + 1}</span>
-                <span className="queue-two">
-                  <span className="queue-title">{title}</span>
-                  <small>{describeItem(asset, q.from_ms, q.to_ms)}</small>
-                </span>
-                <span className="media-len">{fmtTime(length)}</span>
                 <button
                   type="button"
-                  className="media-ib"
-                  aria-label={`Tocar agora: ${title}, ${describeItem(asset, q.from_ms, q.to_ms)}`}
-                  title="Tocar agora"
+                  className="queue-two"
+                  aria-label={
+                    isCurrent
+                      ? `${title}, ${what}: ${loadingHere ? 'carregando' : 'tocando agora'}`
+                      : `Tocar agora: ${title}, ${what}`
+                  }
+                  title={isCurrent ? undefined : 'Tocar agora'}
+                  disabled={isCurrent}
                   onClick={() => void controller.playQueued(id)}
                 >
-                  <Icon name="play" size={16} />
+                  <span className="queue-title">{title}</span>
+                  <small>{loadingHere ? `${what} · carregando` : what}</small>
                 </button>
+                {isCurrent ? (
+                  heard?.status === 'playing' && <Equalizer />
+                ) : (
+                  <span className="queue-play" aria-hidden="true">
+                    <Icon name="play" size={16} />
+                  </span>
+                )}
+                <span className="media-len">{fmtTime(length)}</span>
                 <button
                   type="button"
                   className="media-ib"
@@ -330,7 +355,7 @@ function LibraryCard({ onEdit }: { onEdit: (id: string) => void }) {
   const remove = useRemoveAsset();
   const [open, setOpen] = useState<string | null>(null);
   const flipRef = useFlip(`${list.map((a) => a.id).join('|')}#${open}`);
-  const row = media.rows.music;
+  const row = media.musicHeard ?? media.rows.music;
 
   return (
     <Card aria-label="Biblioteca de músicas" className="media-channel" title="Biblioteca">

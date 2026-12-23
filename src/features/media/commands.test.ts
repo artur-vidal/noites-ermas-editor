@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as cmd from './commands';
-import type { PlaybackRow, QueueItem } from './timeline';
+import { nextItem, type PlaybackRow, type QueueItem } from './timeline';
 
 const row = (channel: PlaybackRow['channel'], over: Partial<PlaybackRow> = {}): PlaybackRow => ({
   channel,
@@ -20,6 +20,7 @@ const row = (channel: PlaybackRow['channel'], over: Partial<PlaybackRow> = {}): 
   to_ms: null,
   loop_mode: 'queue',
   queue: [],
+  queue_current: null,
   rev: 0,
   updated_at: '',
   ...over,
@@ -215,6 +216,8 @@ describe('jumping to a position', () => {
   });
 });
 
+const nextOf = (m: PlaybackRow) => nextItem(m)?.id ?? null;
+
 describe('the music queue', () => {
   const item = (id: string, over: Partial<QueueItem> = {}): QueueItem => ({
     id,
@@ -277,12 +280,10 @@ describe('the music queue', () => {
     expect(cmd.nextStartsAt({ music: { ...m, queue: [] } }, ctx)).toBeNull();
   });
 
-  it('advancing plays the first item; repeating the queue sends the last one to the end', () => {
-    const m = music({
-      queue: [item('a', { from_ms: 5_000 }), item('b')],
-      from_ms: 1_000,
-      to_ms: 9_000,
-    });
+  it('advancing plays the next item; the queue stays as it is, the item playing marked', () => {
+    const queue = [item('a', { from_ms: 5_000 }), item('b')];
+    const m = music({ queue, from_ms: 1_000, to_ms: 9_000 });
+    // A library track (outside the queue) is followed by the queue's first item.
     const c = cmd.advance({ music: m, ambience: playing('ambience') }, ctx, 110_000);
     expect(c.music).toMatchObject({
       asset_id: 'a-a',
@@ -291,13 +292,20 @@ describe('the music queue', () => {
       offset_ms: 5_000,
       from_ms: 5_000,
       to_ms: null,
-      queue: [item('b')],
+      queue_current: 'a',
       loop: false,
     });
+    expect(c.music!.queue).toBeUndefined(); // untouched
     expect(c.ambience).toMatchObject({ status: 'idle' });
-    const again = cmd.advance({ music: { ...m, loop_mode: 'queue' } }, ctx, 110_000).music!;
-    expect(again.queue!.map((q) => q.asset_id)).toEqual(['a-b', 'cur']);
-    expect(again.queue![1]).toMatchObject({ from_ms: 1_000, to_ms: 9_000 });
+    // Then the one after it; after the last, nothing (loop off) or the first again.
+    const onA = { ...m, ...c.music };
+    expect(cmd.advance({ music: onA }, ctx, 0).music).toMatchObject({ queue_current: 'b' });
+    const onB = { ...m, queue_current: 'b' };
+    expect(cmd.advance({ music: onB }, ctx, 0)).toEqual({});
+    expect(cmd.advance({ music: { ...onB, loop_mode: 'queue' } }, ctx, 0).music).toMatchObject({
+      queue_current: 'a',
+      asset_id: 'a-a',
+    });
   });
 
   it('consecutive areas of a track follow each other exactly, even with a crossfade', () => {
@@ -312,6 +320,11 @@ describe('the music queue', () => {
     });
     const next = item('b', { asset_id: 'x', from_ms: 20_000, to_ms: 30_000 });
     expect(cmd.nextStartsAt({ music: { ...area, queue: [next] } }, ctx)).toBe(60_000);
+    // The same with the area itself in the queue (the queue is a playlist).
+    const self = item('s', { asset_id: 'x', from_ms: 10_000, to_ms: 20_000 });
+    expect(
+      cmd.nextStartsAt({ music: { ...area, queue: [self, next], queue_current: 's' } }, ctx),
+    ).toBe(60_000);
     // Not consecutive (another part, another track): the crossfade overlaps as usual.
     const apart = { ...next, from_ms: 40_000 };
     expect(cmd.nextStartsAt({ music: { ...area, queue: [apart] } }, ctx)).toBe(58_500);
@@ -320,35 +333,45 @@ describe('the music queue', () => {
   });
 
   it('two areas with "repeat the queue" alternate forever', () => {
+    const queue = [
+      item('a', { asset_id: 'x', from_ms: 10_000, to_ms: 20_000 }),
+      item('b', { asset_id: 'x', from_ms: 20_000, to_ms: 30_000 }),
+    ];
     let m = music({
       asset_id: 'x',
       from_ms: 10_000,
       to_ms: 20_000,
       offset_ms: 10_000,
       loop_mode: 'queue',
-      queue: [item('b', { asset_id: 'x', from_ms: 20_000, to_ms: 30_000 })],
+      queue,
+      queue_current: 'a',
     });
     const seen: string[] = [];
     for (let i = 0; i < 4; i++) {
       const at = cmd.nextStartsAt({ music: m }, ctx)!;
       m = { ...m, ...cmd.advance({ music: m }, ctx, at).music };
-      seen.push(`${m.from_ms}-${m.to_ms}`);
+      seen.push(`${m.queue_current}:${m.from_ms}-${m.to_ms}`);
       expect(m.loop).toBe(false);
+      expect(m.queue).toBe(queue);
     }
-    expect(seen).toEqual(['20000-30000', '10000-20000', '20000-30000', '10000-20000']);
+    expect(seen).toEqual(['b:20000-30000', 'a:10000-20000', 'b:20000-30000', 'a:10000-20000']);
   });
 
-  it('jumping to a queued item: at once when loaded, the queue keeps its cycle', () => {
+  it('jumping to a queued item: at once when loaded; nothing leaves the queue', () => {
     const q = [item('a'), item('b'), item('c')];
-    const m = music({ queue: q, loop_mode: 'queue', from_ms: 1_000, to_ms: 9_000 });
-    const c = cmd.playQueued({ music: m }, ctx, 'b', true).music!;
-    expect(c).toMatchObject({ asset_id: 'a-b', status: 'playing', started_at: 100_600 });
-    // After b: c, then what was playing, then the skipped a.
-    expect(c.queue!.map((x) => x.asset_id)).toEqual(['a-c', 'cur', 'a-a']);
-    expect(c.queue![1]).toMatchObject({ from_ms: 1_000, to_ms: 9_000 });
-    // Without repeating the queue, the skipped items (and the one playing) leave it.
-    const off = cmd.playQueued({ music: { ...m, loop_mode: 'off' } }, ctx, 'b', true).music!;
-    expect(off.queue!.map((x) => x.id)).toEqual(['c']);
+    const m = music({ queue: q, queue_current: 'a', from_ms: 1_000, to_ms: 9_000 });
+    const c = cmd.playQueued({ music: m }, ctx, 'c', true).music!;
+    expect(c).toMatchObject({
+      asset_id: 'a-c',
+      status: 'playing',
+      started_at: 100_600,
+      queue_current: 'c',
+    });
+    expect(c.queue).toBeUndefined();
+    // Then, with the loop off, c was the last: nothing follows; repeating the queue, a does.
+    const onC = { ...m, ...c };
+    expect(cmd.nextStartsAt({ music: onC }, ctx)).toBeNull();
+    expect(nextOf({ ...onC, loop_mode: 'queue' })).toBe('a');
   });
 
   it('jumping to a track nobody has loaded yet prepares it first', () => {
@@ -357,14 +380,33 @@ describe('the music queue', () => {
       asset_id: 'a-b',
       status: 'preparing',
       offset_ms: 3_000,
-      queue: [],
+      queue_current: 'b',
     });
     // Nothing playing: prepared too, even if loaded; unknown ids do nothing.
     const idle = music({ status: 'idle', queue: [item('a')] });
     expect(cmd.playQueued({ music: idle }, ctx, 'a', true).music).toMatchObject({
       status: 'preparing',
+      queue_current: 'a',
     });
     expect(cmd.playQueued({ music: m }, ctx, 'zzz', true)).toEqual({});
+  });
+
+  it('a track from the library plays outside the queue', () => {
+    const m = music({ queue: [item('a')], queue_current: 'a', loop_mode: 'queue', loop: true });
+    expect(cmd.prepareMusic({ music: m }, ctx, 'lib').music).toMatchObject({
+      queue_current: null,
+      loop: false, // the queue follows it
+    });
+  });
+
+  it('taking the item playing out of the queue leaves it playing, outside the queue', () => {
+    const m = music({ queue: [item('a'), item('b')], queue_current: 'a' });
+    expect(cmd.dequeue({ music: m }, ctx, 'a').music).toMatchObject({
+      queue: [item('b')],
+      queue_current: null,
+    });
+    expect(cmd.dequeue({ music: m }, ctx, 'b').music).toMatchObject({ queue_current: 'a' });
+    expect(cmd.clearQueue({ music: m }, ctx).music).toMatchObject({ queue_current: null });
   });
 
   it('"Próxima" starts the next item right away; nothing queued, nothing happens', () => {
@@ -379,7 +421,15 @@ describe('the music queue', () => {
       asset_id: 'a-a',
       status: 'preparing',
       to_ms: 9_000,
-      queue: [item('b')],
+      queue_current: 'a',
+    });
+  });
+
+  it('stopping leaves the queue but no item marked', () => {
+    const m = music({ queue: [item('a')], queue_current: 'a' });
+    expect(cmd.stop({ music: m }, 'music').music).toMatchObject({
+      status: 'idle',
+      queue_current: null,
     });
   });
 
@@ -389,5 +439,8 @@ describe('the music queue', () => {
     expect(
       cmd.musicFinished({ music: music({ started_at: 30_000, queue: [item('a')] }) }, ctx),
     ).toBe(false);
+    // The last item of the queue, with the loop off: done too.
+    const last = music({ started_at: 30_000, queue: [item('a')], queue_current: 'a' });
+    expect(cmd.musicFinished({ music: last }, ctx)).toBe(true);
   });
 });

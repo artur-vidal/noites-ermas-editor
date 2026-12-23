@@ -803,19 +803,57 @@
 .queue-row.is-dragging .grip {
   cursor: grabbing;
 }
-.queue-idx {
-  flex: none;
-  width: 18px;
-  font: 600 12px var(--font-mono);
-  color: var(--pencil-faint);
-  text-align: right;
+/* The item playing stays in the queue, lit (the queue is a playlist). */
+.queue-row.is-current {
+  background: linear-gradient(90deg, var(--glow-soft), var(--paper) 70%);
 }
+.queue-row.is-current .queue-title {
+  color: var(--glow-ink);
+  font-weight: 600;
+}
+/* The title is the "play this now" button. */
 .queue-two {
   display: flex;
   flex-direction: column;
   gap: 2px;
   flex: 1;
   min-width: 0;
+  align-self: stretch;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.queue-two:disabled {
+  cursor: default;
+}
+.queue-two:focus-visible {
+  outline: 2px solid var(--glow-ink);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.queue-play {
+  display: inline-flex;
+  flex: none;
+  color: var(--pencil);
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+.queue-row:hover .queue-play,
+.queue-two:focus-visible ~ .queue-play {
+  opacity: 1;
+}
+@media (hover: none) {
+  .queue-play {
+    opacity: 0.6;
+  }
+}
+.queue-row:hover .queue-two:not(:disabled) .queue-title {
+  color: var(--glow-ink);
 }
 .queue-title {
   overflow: hidden;

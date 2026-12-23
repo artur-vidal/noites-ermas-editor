@@ -5,6 +5,7 @@ import { ServerClock } from './clock';
 import * as cmd from './commands';
 import { decodeOffline, storedPeaks } from './peaks';
 import {
+  nextItem,
   positionAt,
   START_LEAD_MS,
   type Channel,
@@ -44,6 +45,11 @@ const ASSET_COLUMNS =
 export interface MediaSnapshot {
   joined: boolean;
   rows: Partial<Record<Channel, PlaybackRow>>;
+  /**
+   * The music as heard now. The next queue item is committed a few seconds before it takes
+   * over; until then this is still the item playing (what the player shows).
+   */
+  musicHeard?: PlaybackRow;
   assets: MediaAsset[];
   clients: ClientState[];
   /** Channels whose current media is still downloading on this device. */
@@ -59,7 +65,7 @@ export interface MediaSnapshot {
 }
 
 const ROW_COLUMNS =
-  'channel, asset_id, status, token, started_at, offset_ms, loop, volume, fade_in_ms, fade_out_ms, transition, start_with, stop_audio, from_ms, to_ms, loop_mode, queue, rev, updated_at';
+  'channel, asset_id, status, token, started_at, offset_ms, loop, volume, fade_in_ms, fade_out_ms, transition, start_with, stop_audio, from_ms, to_ms, loop_mode, queue, queue_current, rev, updated_at';
 /** The GM commits the next queue item this long before it is due (everyone gets it in time). */
 const ADVANCE_EARLY_MS = 2500;
 const VOLUME_KEY = 'vagalumes:volume';
@@ -74,6 +80,12 @@ const KEEP_RECENT = 2;
  * previous one's channels are fully removed (React remounts, logins) before subscribing.
  */
 let teardown: Promise<unknown> = Promise.resolve();
+
+/** Whether the next queue item picks up exactly where the current one stops. */
+function continuesNext(row: PlaybackRow): boolean {
+  const next = nextItem(row);
+  return next ? cmd.continuesItem(row, next) : false;
+}
 
 function loadSfxVolume(): number {
   try {
@@ -139,6 +151,9 @@ export class MediaController {
   private sfxVolume = loadSfxVolume();
   /** Bumped by "Parar efeitos": an effect still downloading when it came won't play after it. */
   private sfxGen = 0;
+  /** The music item still heard while the next one is scheduled to take over. */
+  private heardMusic: PlaybackRow | null = null;
+  private heardTimer: ReturnType<typeof setTimeout> | null = null;
   /** Token of the music item the GM already advanced the queue from (once per item). */
   private advancedFrom: string | null = null;
   /** Waveforms being computed (GM), per asset. */
@@ -183,6 +198,7 @@ export class MediaController {
     return {
       joined: this.joined,
       rows: { ...this.rows },
+      musicHeard: this.heardMusic ?? this.rows.music,
       assets: [...this.assets.values()].sort(
         (a, b) => a.sort_order - b.sort_order || a.title.localeCompare(b.title, 'pt-BR'),
       ),
@@ -281,6 +297,7 @@ export class MediaController {
     this.stopLoadFallback?.();
     this.stopLoadFallback = null;
     if (this.timer) clearInterval(this.timer);
+    this.releaseHeard();
     this.timer = null;
     const channels = [this.rowsChannel, this.sessionChannel].filter(
       (c): c is RealtimeChannel => c !== null,
@@ -448,7 +465,8 @@ export class MediaController {
       const id = this.rows[ch]?.asset_id;
       if (id) keep.add(id);
     }
-    const next = this.rows.music?.queue[0]?.asset_id;
+    const music = this.rows.music;
+    const next = music && nextItem(music)?.asset_id;
     if (next) keep.add(next);
     for (const id of this.buffers.keys()) {
       if (keep.has(id) || this.assets.get(id)?.kind === 'sfx') continue;
@@ -498,7 +516,7 @@ export class MediaController {
         this.engine.play(
           channel,
           // Whether the next queue item continues this one changes how its end is scheduled.
-          `${asset.id}|${row.token}|${row.started_at}|${row.offset_ms}|${row.loop}|${row.from_ms}|${row.to_ms}|${row.queue[0] ? cmd.continuesItem(row, row.queue[0]) : false}`,
+          `${asset.id}|${row.token}|${row.started_at}|${row.offset_ms}|${row.loop}|${row.from_ms}|${row.to_ms}|${continuesNext(row)}`,
           asset.id,
           buffer,
           row,
@@ -515,7 +533,8 @@ export class MediaController {
 
   /** Everyone loads the queue's next track while the current one plays: it starts seamlessly. */
   private preloadNext(): void {
-    const id = this.rows.music?.queue[0]?.asset_id;
+    const music = this.rows.music;
+    const id = music && nextItem(music)?.asset_id;
     if (!id || this.missing(id)) return;
     const asset = this.assets.get(id);
     if (asset) void this.buffer(asset).catch(() => {});
@@ -728,9 +747,36 @@ export class MediaController {
   private recompute(): void {
     const rows: Partial<Record<Channel, PlaybackRow>> = { ...this.serverRows };
     for (const [ch, row] of Object.entries(this.local)) rows[ch as Channel] = row;
+    this.trackHeard(this.rows.music, rows.music);
     this.rows = rows;
     this.updateClock();
     this.emit();
+  }
+
+  /**
+   * A new music item scheduled to start later (the queue advances a few seconds early): the
+   * one playing now stays the one shown until the new one takes over.
+   */
+  private trackHeard(prev: PlaybackRow | undefined, next: PlaybackRow | undefined): void {
+    if (prev === next) return;
+    const shown = this.heardMusic ?? prev;
+    const wait =
+      next?.status === 'playing' && next.started_at !== null
+        ? next.started_at - this.clock.now()
+        : 0;
+    this.releaseHeard();
+    if (wait <= 0 || !shown || shown.status !== 'playing' || shown.token === next!.token) return;
+    this.heardMusic = shown;
+    this.heardTimer = setTimeout(() => {
+      this.releaseHeard();
+      this.emit();
+    }, wait);
+  }
+
+  private releaseHeard(): void {
+    if (this.heardTimer) clearTimeout(this.heardTimer);
+    this.heardTimer = null;
+    this.heardMusic = null;
   }
 
   /** Apply GM changes now (everything reacts at once) and send them in the background. */
@@ -832,7 +878,7 @@ export class MediaController {
     const music = this.rows.music;
     const item = music?.queue.find((q) => q.id === id);
     if (!music || !item) return;
-    const loaded = item.asset_id === music.asset_id || item.asset_id === music.queue[0]?.asset_id;
+    const loaded = item.asset_id === music.asset_id || item.asset_id === nextItem(music)?.asset_id;
     if (music.token) this.advancedFrom = music.token;
     if (!loaded) {
       this.musicAudible =

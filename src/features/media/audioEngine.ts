@@ -1,6 +1,6 @@
 import { RateFollower } from './audioSync';
 import { continuesItem } from './commands';
-import { itemRange, positionAt, type PlaybackRow } from './timeline';
+import { itemRange, nextItem, positionAt, type PlaybackRow } from './timeline';
 
 export type AudioChannel = 'music' | 'ambience' | 'sfx' | 'video';
 
@@ -19,7 +19,9 @@ type FadeRow = Pick<
   PlaybackRow,
   'status' | 'started_at' | 'offset_ms' | 'loop' | 'fade_in_ms' | 'fade_out_ms' | 'transition'
 > &
-  Partial<Pick<PlaybackRow, 'from_ms' | 'to_ms' | 'token' | 'queue'>>;
+  Partial<
+    Pick<PlaybackRow, 'from_ms' | 'to_ms' | 'token' | 'queue' | 'queue_current' | 'loop_mode'>
+  >;
 
 interface Voice {
   key: string;
@@ -155,7 +157,9 @@ export class AudioEngine {
     }
 
     const token = row.token ?? null;
-    const next = row.queue?.[0];
+    const next = row.queue
+      ? nextItem({ ...row, queue: row.queue, loop_mode: row.loop_mode ?? 'off' })
+      : null;
     /** The next queue item picks up exactly where this one stops (consecutive areas). */
     const continuedAfter = next
       ? continuesItem({ asset_id: assetId, to_ms: row.to_ms ?? null }, next)
