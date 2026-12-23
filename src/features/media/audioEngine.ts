@@ -1,5 +1,5 @@
 import { RateFollower } from './audioSync';
-import { positionAt, type PlaybackRow } from './timeline';
+import { itemRange, positionAt, type PlaybackRow } from './timeline';
 
 export type AudioChannel = 'music' | 'ambience' | 'sfx' | 'video';
 
@@ -15,7 +15,8 @@ const SCHEDULE_MARGIN_S = 0.05;
 type FadeRow = Pick<
   PlaybackRow,
   'status' | 'started_at' | 'offset_ms' | 'loop' | 'fade_in_ms' | 'fade_out_ms' | 'transition'
->;
+> &
+  Partial<Pick<PlaybackRow, 'from_ms' | 'to_ms'>>;
 
 interface Voice {
   key: string;
@@ -27,6 +28,9 @@ interface Voice {
   offsetMs: number;
   durationMs: number;
   loop: boolean;
+  /** The part that plays (and repeats, when looping): [rangeStart, rangeEnd) ms. */
+  rangeStart: number;
+  rangeEnd: number;
   /**
    * Position bookkeeping with a variable playback rate: at ctx time `anchorCtx` the source was
    * at (unwrapped) media position `anchorMs`, playing at `rate`.
@@ -113,6 +117,9 @@ export class AudioEngine {
     if (current?.key === key) return;
 
     const durationMs = buffer.duration * 1000;
+    const range = itemRange(row, durationMs);
+    const rangeStart = range.start;
+    const rangeEnd = range.end ?? durationMs;
     const pos = positionAt(row, serverNow, durationMs);
     if (!pos.active) {
       this.stop(channel);
@@ -146,6 +153,11 @@ export class AudioEngine {
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = row.loop;
+    if (row.loop) {
+      // Repeats the item only: an area, or the track from a point to its end.
+      source.loopStart = rangeStart / 1000;
+      source.loopEnd = rangeEnd < durationMs ? rangeEnd / 1000 : 0;
+    }
     source.connect(gain);
 
     // Fade in, from the shared timeline: everyone (late joiners too, and re-schedules) gets the
@@ -160,16 +172,21 @@ export class AudioEngine {
       fadeInEnd = when + (fadeIn - Math.max(0, sinceStart)) / 1000;
     }
     gain.gain.linearRampToValueAtTime(1, fadeInEnd);
-    // Fade out at the natural end of a non-looping track.
+    // Fade out at the natural end of a non-looping item (the track's end or the area's).
     if (!row.loop && row.fade_out_ms > 0) {
-      const endAt = when + (durationMs - offsetMs) / 1000;
+      const endAt = when + (rangeEnd - offsetMs) / 1000;
       const fadeFrom = Math.max(fadeInEnd, endAt - row.fade_out_ms / 1000);
       if (fadeFrom < endAt) {
         gain.gain.setValueAtTime(1, fadeFrom);
         gain.gain.linearRampToValueAtTime(0, endAt);
       }
     }
-    source.start(when, offsetMs / 1000);
+    if (!row.loop && rangeEnd < durationMs) {
+      // An area stops at its end.
+      source.start(when, offsetMs / 1000, Math.max(0, rangeEnd - offsetMs) / 1000);
+    } else {
+      source.start(when, offsetMs / 1000);
+    }
 
     if (current) {
       if (current.assetId !== assetId) {
@@ -191,6 +208,8 @@ export class AudioEngine {
       offsetMs,
       durationMs,
       loop: row.loop,
+      rangeStart,
+      rangeEnd,
       anchorCtx: when,
       anchorMs: offsetMs,
       rate: 1,
@@ -243,7 +262,9 @@ export class AudioEngine {
     const v = this.voices[channel];
     if (!v || !this.ctx) return null;
     const pos = this.positionAtCtx(v, this.heardCtxTime());
-    return v.loop ? pos % v.durationMs : Math.min(pos, v.durationMs);
+    if (pos < v.rangeEnd) return pos;
+    const len = v.rangeEnd - v.rangeStart;
+    return v.loop && len > 0 ? v.rangeStart + ((pos - v.rangeStart) % len) : v.rangeEnd;
   }
 
   /** Change a voice's playback rate from now on, keeping the position bookkeeping exact. */
@@ -266,7 +287,8 @@ export class AudioEngine {
     const expected = positionAt(row, serverNow, v.durationMs);
     if (!expected.active || expected.waitMs > 0) return null;
     let d = actual - expected.positionMs;
-    if (v.loop && Math.abs(d) > v.durationMs / 2) d -= Math.sign(d) * v.durationMs;
+    const len = v.rangeEnd - v.rangeStart;
+    if (v.loop && len > 0 && Math.abs(d) > len / 2) d -= Math.sign(d) * len;
     return d;
   }
 

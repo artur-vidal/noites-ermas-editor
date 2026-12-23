@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as cmd from './commands';
-import type { PlaybackRow } from './timeline';
+import type { PlaybackRow, QueueItem } from './timeline';
 
 const row = (channel: PlaybackRow['channel'], over: Partial<PlaybackRow> = {}): PlaybackRow => ({
   channel,
@@ -16,6 +16,10 @@ const row = (channel: PlaybackRow['channel'], over: Partial<PlaybackRow> = {}): 
   transition: 'crossfade',
   start_with: null,
   stop_audio: false,
+  from_ms: null,
+  to_ms: null,
+  loop_mode: 'queue',
+  queue: [],
   rev: 0,
   updated_at: '',
   ...over,
@@ -105,7 +109,7 @@ describe('cutscenes', () => {
     expect(stopped.music).toEqual({ start_with: null }); // carries on as an ordinary music
   });
 
-  it('can stop the music and the ambience instead of pausing ("Parar música")', () => {
+  it('stop the music and the ambience by default, or pause both on request', () => {
     const rows = {
       music: playing('music'),
       ambience: playing('ambience'),
@@ -116,14 +120,20 @@ describe('cutscenes', () => {
     const c = cmd.startVideo({ ...rows, video: { ...rows.video, ...prepared.video } }, ctx);
     expect(c.music).toMatchObject({ status: 'idle', start_with: null });
     expect(c.ambience).toMatchObject({ status: 'idle' });
-    // A paused music is stopped too; without the option, the ambience is left alone.
+    // A paused music is stopped too.
     const paused = { ...rows, music: { ...rows.music, status: 'paused' as const } };
     const c2 = cmd.startVideo({ ...paused, video: { ...rows.video, ...prepared.video } }, ctx);
     expect(c2.music).toMatchObject({ status: 'idle' });
-    const plain = cmd.prepareVideo(rows, ctx, 'v1', null);
-    expect(
-      cmd.startVideo({ ...rows, video: { ...rows.video, ...plain.video } }, ctx).ambience,
-    ).toBeUndefined();
+    // "Pausar música e ambiente": both keep their position, and the ambience can resume.
+    const plain = cmd.prepareVideo(rows, ctx, 'v1', null, false);
+    const c3 = cmd.startVideo({ ...rows, video: { ...rows.video, ...plain.video } }, ctx);
+    expect(c3.music).toEqual({ status: 'paused', offset_ms: 10_000 });
+    expect(c3.ambience).toEqual({ status: 'paused', offset_ms: 10_000 });
+    const resumed = cmd.resumeAmbience(
+      { ambience: { ...rows.ambience, ...c3.ambience }, music: row('music') },
+      ctx,
+    );
+    expect(resumed.ambience).toEqual({ status: 'playing', started_at: 100_300 });
   });
 
   it('cancel a music that was waiting for them', () => {
@@ -152,5 +162,124 @@ describe('transitions', () => {
   it('resuming continues from the paused position', () => {
     const rows = { music: row('music', { status: 'paused', offset_ms: 5000 }) };
     expect(cmd.startMusic(rows, ctx).music).toMatchObject({ offset_ms: 5000 });
+  });
+});
+
+describe('items: a point or an area of a track', () => {
+  it('a prepared item starts where it begins', () => {
+    const prepared = cmd.prepareMusic({}, ctx, 'm1', { from_ms: 12_000, to_ms: 20_000 });
+    expect(prepared.music).toMatchObject({
+      status: 'preparing',
+      offset_ms: 12_000,
+      from_ms: 12_000,
+      to_ms: 20_000,
+    });
+    const rows = { music: row('music', prepared.music) };
+    expect(cmd.startMusic(rows, ctx).music).toMatchObject({ offset_ms: 12_000 });
+  });
+
+  it('music never starts by itself: preparing waits for the GM', () => {
+    const prepared = cmd.prepareMusic({}, ctx, 'm1');
+    expect(prepared.music).toMatchObject({ status: 'preparing', started_at: null });
+  });
+});
+
+describe('the music queue', () => {
+  const item = (id: string, over: Partial<QueueItem> = {}): QueueItem => ({
+    id,
+    asset_id: `a-${id}`,
+    from_ms: null,
+    to_ms: null,
+    ...over,
+  });
+  const music = (over: Partial<PlaybackRow> = {}) =>
+    row('music', {
+      asset_id: 'cur',
+      status: 'playing',
+      started_at: 50_000,
+      token: 't',
+      loop: false,
+      loop_mode: 'off',
+      ...over,
+    });
+
+  it('loop button: repeating the queue with nothing queued repeats the item', () => {
+    const m = music({ loop: false, loop_mode: 'off' });
+    const c = cmd.setLoopMode({ music: m }, ctx, 'queue').music!;
+    expect(c).toMatchObject({ loop_mode: 'queue', loop: true });
+    // The loop changed mid-play: the timeline restarts from the current position.
+    expect(c).toMatchObject({ started_at: 100_200, offset_ms: 50_200 });
+    expect(cmd.setLoopMode({ music: m }, ctx, 'one').music).toMatchObject({ loop: true });
+  });
+
+  it('queueing a track stops the current item from repeating (unless it is "one")', () => {
+    const looping = music({ loop: true, loop_mode: 'queue' });
+    expect(cmd.enqueue({ music: looping }, ctx, item('q1')).music).toMatchObject({
+      loop: false,
+      queue: [item('q1')],
+    });
+    const one = music({ loop: true, loop_mode: 'one' });
+    const c = cmd.enqueue({ music: one }, ctx, item('q1')).music!;
+    expect(c.loop).toBe(true);
+    expect(c.started_at).toBeUndefined(); // nothing to re-time
+  });
+
+  it('reorders, removes and clears', () => {
+    const m = music({ queue: [item('a'), item('b'), item('c')] });
+    expect(
+      cmd.reorderQueue({ music: m }, ctx, ['c', 'a', 'b']).music!.queue!.map((q) => q.id),
+    ).toEqual(['c', 'a', 'b']);
+    expect(cmd.dequeue({ music: m }, ctx, 'b').music!.queue!.map((q) => q.id)).toEqual(['a', 'c']);
+    expect(cmd.clearQueue({ music: m }, ctx).music!.queue).toEqual([]);
+  });
+
+  it('the next item is due at the end of the current one, earlier with a crossfade', () => {
+    // 60 s track started at 50 s → ends at 110 s.
+    const m = music({ queue: [item('a')], transition: 'sequence', fade_out_ms: 3000 });
+    expect(cmd.nextStartsAt({ music: m }, ctx)).toBe(110_000);
+    expect(cmd.nextStartsAt({ music: { ...m, transition: 'crossfade' } }, ctx)).toBe(107_000);
+    // An area ends at its own end.
+    const area = { ...m, from_ms: 10_000, to_ms: 20_000, offset_ms: 10_000 };
+    expect(cmd.nextStartsAt({ music: area }, ctx)).toBe(60_000);
+    // Repeating items and empty queues have no next.
+    expect(cmd.nextStartsAt({ music: { ...m, loop: true } }, ctx)).toBeNull();
+    expect(cmd.nextStartsAt({ music: { ...m, queue: [] } }, ctx)).toBeNull();
+  });
+
+  it('advancing plays the first item; repeating the queue sends the last one to the end', () => {
+    const m = music({
+      queue: [item('a', { from_ms: 5_000 }), item('b')],
+      from_ms: 1_000,
+      to_ms: 9_000,
+    });
+    const c = cmd.advance({ music: m, ambience: playing('ambience') }, ctx, 110_000);
+    expect(c.music).toMatchObject({
+      asset_id: 'a-a',
+      status: 'playing',
+      started_at: 110_000,
+      offset_ms: 5_000,
+      from_ms: 5_000,
+      to_ms: null,
+      queue: [item('b')],
+      loop: false,
+    });
+    expect(c.ambience).toMatchObject({ status: 'idle' });
+    const again = cmd.advance({ music: { ...m, loop_mode: 'queue' } }, ctx, 110_000).music!;
+    expect(again.queue!.map((q) => q.asset_id)).toEqual(['a-b', 'cur']);
+    expect(again.queue![1]).toMatchObject({ from_ms: 1_000, to_ms: 9_000 });
+  });
+
+  it('"Próxima" starts the next item right away; nothing queued, nothing happens', () => {
+    const m = music({ queue: [item('a')] });
+    expect(cmd.skipToNext({ music: m }, ctx).music).toMatchObject({ started_at: 100_600 });
+    expect(cmd.skipToNext({ music: music() }, ctx)).toEqual({});
+  });
+
+  it('music that finished with an empty queue is done', () => {
+    expect(cmd.musicFinished({ music: music({ started_at: 30_000 }) }, ctx)).toBe(true);
+    expect(cmd.musicFinished({ music: music() }, ctx)).toBe(false);
+    expect(
+      cmd.musicFinished({ music: music({ started_at: 30_000, queue: [item('a')] }) }, ctx),
+    ).toBe(false);
   });
 });

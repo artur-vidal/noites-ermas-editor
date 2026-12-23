@@ -5,6 +5,16 @@
 
 export type Channel = 'music' | 'ambience' | 'video';
 export type PlaybackStatus = 'idle' | 'preparing' | 'playing' | 'paused';
+/** Music loop button: off, repeat the queue (with an empty queue: this item), repeat this item. */
+export type LoopMode = 'off' | 'queue' | 'one';
+
+/** One entry of the music queue: a whole track, a track from a point, or an area. */
+export interface QueueItem {
+  id: string;
+  asset_id: string;
+  from_ms: number | null;
+  to_ms: number | null;
+}
 
 export interface PlaybackRow {
   channel: Channel;
@@ -24,6 +34,13 @@ export interface PlaybackRow {
   start_with: 'video' | null;
   /** Cutscene: stop the music and ambience when it starts (instead of pausing the music). */
   stop_audio: boolean;
+  /** Music: the item plays from `from_ms` (null = start) to `to_ms` (null = end of the track). */
+  from_ms: number | null;
+  to_ms: number | null;
+  /** Music: what the loop button says; `loop` is derived from it and the queue. */
+  loop_mode: LoopMode;
+  /** Music: what plays next, in order. */
+  queue: QueueItem[];
   /** Bumped by the server on every change; older realtime echoes are ignored. */
   rev: number;
   updated_at: string;
@@ -67,11 +84,20 @@ export interface Position {
   active: boolean;
 }
 
-export function positionAt(
-  row: Pick<PlaybackRow, 'status' | 'started_at' | 'offset_ms' | 'loop'>,
-  serverNow: number,
+type TimedRow = Pick<PlaybackRow, 'status' | 'started_at' | 'offset_ms' | 'loop'> &
+  Partial<Pick<PlaybackRow, 'from_ms' | 'to_ms'>>;
+
+/** The part of the media that plays: [start, end) in ms (end null = unknown duration). */
+export function itemRange(
+  row: Partial<Pick<PlaybackRow, 'from_ms' | 'to_ms'>>,
   durationMs: number | null,
-): Position {
+): { start: number; end: number | null } {
+  const start = row.from_ms ?? 0;
+  const end = row.to_ms ?? (durationMs && durationMs > 0 ? durationMs : null);
+  return { start, end: end !== null && end > start ? end : null };
+}
+
+export function positionAt(row: TimedRow, serverNow: number, durationMs: number | null): Position {
   if (row.status === 'paused') {
     return { positionMs: row.offset_ms, waitMs: 0, ended: false, active: false };
   }
@@ -83,13 +109,28 @@ export function positionAt(
     return { positionMs: row.offset_ms, waitMs: -elapsed, ended: false, active: true };
   }
   let pos = row.offset_ms + elapsed;
-  if (durationMs && durationMs > 0) {
-    if (row.loop) pos %= durationMs;
-    else if (pos >= durationMs)
-      return { positionMs: durationMs, waitMs: 0, ended: true, active: false };
+  const { start, end } = itemRange(row, durationMs);
+  if (end !== null && pos >= end) {
+    if (row.loop) pos = start + ((pos - start) % (end - start));
+    else return { positionMs: end, waitMs: 0, ended: true, active: false };
   }
   return { positionMs: pos, waitMs: 0, ended: false, active: true };
 }
+
+/**
+ * Server time at which a playing, non-looping item reaches its end (null when it loops, isn't
+ * playing, or its length is unknown). The queue advances from here.
+ */
+export function itemEndsAt(row: TimedRow, durationMs: number | null): number | null {
+  if (row.status !== 'playing' || row.started_at === null || row.loop) return null;
+  const { end } = itemRange(row, durationMs);
+  if (end === null) return null;
+  return row.started_at + Math.max(0, end - row.offset_ms);
+}
+
+/** Whether the music channel repeats its current item, from the loop button and the queue. */
+export const musicLoops = (mode: LoopMode, queueLength: number) =>
+  mode === 'one' || (mode === 'queue' && queueLength === 0);
 
 // ---------------------------------------------------------------------------
 // Readiness: who still has to finish loading before the GM can start.

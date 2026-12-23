@@ -83,6 +83,10 @@ const row = (startedAt: number): PlaybackRow => ({
   transition: 'crossfade',
   start_with: null,
   stop_audio: false,
+  from_ms: null,
+  to_ms: null,
+  loop_mode: 'queue',
+  queue: [],
   rev: 0,
   updated_at: '',
 });

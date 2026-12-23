@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { estimateOffset, positionAt, readiness } from './timeline';
+import { estimateOffset, itemEndsAt, musicLoops, positionAt, readiness } from './timeline';
 
 describe('estimateOffset', () => {
   it('uses the sample with the smallest round trip', () => {
@@ -69,5 +69,42 @@ describe('readiness', () => {
 
   it('ignores readiness for an older request', () => {
     expect(readiness([c('ana', true, 'old')], 'music', 'new').allReady).toBe(false);
+  });
+});
+
+describe('items with a range (a point or an area)', () => {
+  const area = {
+    status: 'playing' as const,
+    started_at: 10_000,
+    offset_ms: 20_000,
+    loop: true,
+    from_ms: 20_000,
+    to_ms: 30_000,
+  };
+
+  it('an area repeats within itself', () => {
+    expect(positionAt(area, 15_000, 60_000).positionMs).toBe(25_000);
+    expect(positionAt(area, 22_000, 60_000).positionMs).toBe(22_000); // 12 s in → wrapped
+  });
+
+  it('a non-repeating area ends at its end', () => {
+    expect(positionAt({ ...area, loop: false }, 21_000, 60_000)).toMatchObject({
+      ended: true,
+      positionMs: 30_000,
+    });
+    expect(itemEndsAt({ ...area, loop: false }, 60_000)).toBe(20_000);
+    expect(itemEndsAt(area, 60_000)).toBeNull();
+  });
+
+  it('from a point, a repeating track loops back to that point', () => {
+    const fromPoint = { ...area, to_ms: null };
+    expect(positionAt(fromPoint, 10_000 + 45_000, 60_000).positionMs).toBe(25_000);
+  });
+
+  it('the loop button and the queue decide whether the item repeats', () => {
+    expect(musicLoops('one', 3)).toBe(true);
+    expect(musicLoops('queue', 0)).toBe(true);
+    expect(musicLoops('queue', 2)).toBe(false);
+    expect(musicLoops('off', 0)).toBe(false);
   });
 });

@@ -2,7 +2,7 @@
 -- channel (or a sound effect), so the GM's upcoming cutscenes and tracks stay secret.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(25);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'mestre@noites-ermas.local', '{"username":"mestre"}'),
@@ -37,6 +37,39 @@ select cmp_ok(
   'every change bumps the revision');
 select cmp_ok((select public.server_time()), '>', 1.7e12::double precision, 'server_time returns epoch ms');
 
+-- Player v2: library order, item range, queue.
+insert into public.media_assets (id, kind, title, storage_path) values
+  ('00000000-0000-0000-0000-0000000000f4', 'music', 'Próxima', 'music/test-proxima.mp3'),
+  ('00000000-0000-0000-0000-0000000000f5', 'music', 'Depois', 'music/test-depois.mp3');
+select public.reorder_media(array[
+  '00000000-0000-0000-0000-0000000000f5',
+  '00000000-0000-0000-0000-0000000000f1',
+  '00000000-0000-0000-0000-0000000000f4']::uuid[]);
+select is(
+  (select array_agg(title order by sort_order) from public.media_assets where kind = 'music'),
+  array['Depois', 'Tema', 'Próxima'], 'the GM reorders a library in one call');
+select public.set_playback(
+  '[{"channel":"music","asset_id":"00000000-0000-0000-0000-0000000000f1","status":"playing","offset_ms":0,"loop":false,"volume":1,"fade_in_ms":0,"fade_out_ms":0,"transition":"crossfade","from_ms":1000,"to_ms":9000,"loop_mode":"off","queue":[{"id":"q1","asset_id":"00000000-0000-0000-0000-0000000000f4","from_ms":null,"to_ms":null},{"id":"q2","asset_id":"00000000-0000-0000-0000-0000000000f5","from_ms":null,"to_ms":null}]}]');
+select is(
+  (select array[from_ms, to_ms] from public.playback_state where channel = 'music'),
+  array[1000, 9000]::double precision[], 'set_playback writes the item range');
+select public.set_playback(
+  '[{"channel":"music","asset_id":"00000000-0000-0000-0000-0000000000f1","status":"playing","offset_ms":0,"loop":false,"volume":1,"fade_in_ms":0,"fade_out_ms":0,"transition":"crossfade"}]');
+select is(
+  (select array[from_ms, to_ms] from public.playback_state where channel = 'music'),
+  array[1000, 9000]::double precision[], 'rows without the new fields (older clients) keep them');
+select is(
+  (select jsonb_array_length(queue) from public.playback_state where channel = 'music'), 2,
+  'and keep the queue');
+select public.set_playback(
+  '[{"channel":"music","asset_id":"00000000-0000-0000-0000-0000000000f1","status":"playing","offset_ms":0,"loop":false,"volume":1,"fade_in_ms":0,"fade_out_ms":0,"transition":"crossfade","from_ms":null,"to_ms":null}]');
+select ok(
+  (select from_ms is null and to_ms is null from public.playback_state where channel = 'music'),
+  'an explicit null clears the range (back to the whole track)');
+select throws_ok(
+  $$update public.playback_state set loop_mode = 'sometimes' where channel = 'music'$$,
+  '23514', null, 'the loop mode is one of three');
+
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b1","role":"authenticated"}', true);
 select is((select status from public.playback_state where channel = 'music'), 'playing', 'players read playback');
 update public.playback_state set status = 'idle' where channel = 'music';
@@ -51,6 +84,13 @@ select ok(not exists(select 1 from public.media_assets where title = 'Cutscene s
   'but not the GM''s upcoming cutscene');
 select ok(public.can_download_media('music/test-tema.mp3'), 'players download what is playing');
 select ok(not public.can_download_media('video/test-segredo.mp4'), 'but not the cutscene file');
+select ok(exists(select 1 from public.media_assets where title = 'Próxima'),
+  'players see the queue''s next track (to preload it)');
+select ok(not exists(select 1 from public.media_assets where title = 'Depois'),
+  'but not the rest of the queue');
+select public.reorder_media(array['00000000-0000-0000-0000-0000000000f4']::uuid[]);
+select is((select sort_order from public.media_assets where title = 'Próxima'), 2,
+  'players cannot reorder the library');
 
 reset role;
 set local role anon;

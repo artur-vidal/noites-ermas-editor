@@ -3,16 +3,25 @@ import { subscribeThenLoad } from '../../lib/realtime';
 import { AudioEngine, type AudioChannel } from './audioEngine';
 import { ServerClock } from './clock';
 import * as cmd from './commands';
+import { decodeOffline, storedPeaks } from './peaks';
 import {
   positionAt,
-  readiness,
   START_LEAD_MS,
   type Channel,
   type ClientState,
+  type LoopMode,
   type PlaybackRow,
+  type QueueItem,
 } from './timeline';
 
 export type MediaKind = 'music' | 'ambience' | 'sfx' | 'video';
+
+/** A named start position in a music track; two in a row make an area. */
+export interface PlaybackPoint {
+  id: string;
+  name: string;
+  ms: number;
+}
 
 export interface MediaAsset {
   id: string;
@@ -21,7 +30,16 @@ export interface MediaAsset {
   storage_path: string;
   duration_ms: number | null;
   size_bytes: number | null;
+  /** Order in its library (the GM arranges it). */
+  sort_order: number;
+  /** Coarse waveform for the player (0–100 per bar); null until computed. */
+  peaks: number[] | null;
+  /** Music only: playback points, sorted by time. */
+  points: PlaybackPoint[];
 }
+
+const ASSET_COLUMNS =
+  'id, kind, title, storage_path, duration_ms, size_bytes, sort_order, peaks, points';
 
 export interface MediaSnapshot {
   joined: boolean;
@@ -37,7 +55,9 @@ export interface MediaSnapshot {
 }
 
 const ROW_COLUMNS =
-  'channel, asset_id, status, token, started_at, offset_ms, loop, volume, fade_in_ms, fade_out_ms, transition, start_with, stop_audio, rev, updated_at';
+  'channel, asset_id, status, token, started_at, offset_ms, loop, volume, fade_in_ms, fade_out_ms, transition, start_with, stop_audio, from_ms, to_ms, loop_mode, queue, rev, updated_at';
+/** The GM commits the next queue item this long before it is due (everyone gets it in time). */
+const ADVANCE_EARLY_MS = 2500;
 const VOLUME_KEY = 'vagalumes:volume';
 const TICK_MS = 1000;
 const TRACK_DEBOUNCE_MS = 150;
@@ -102,7 +122,10 @@ export class MediaController {
   private lastTracked = '';
   private error: string | null = null;
   private localVolume = loadVolumes();
-  private autoStarted = new Set<string>();
+  /** Token of the music item the GM already advanced the queue from (once per item). */
+  private advancedFrom: string | null = null;
+  /** Waveforms being computed (GM), per asset. */
+  private peaking = new Map<string, Promise<void>>();
   private rowsChannel: RealtimeChannel | null = null;
   private sessionChannel: RealtimeChannel | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -142,7 +165,9 @@ export class MediaController {
     return {
       joined: this.joined,
       rows: { ...this.rows },
-      assets: [...this.assets.values()].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR')),
+      assets: [...this.assets.values()].sort(
+        (a, b) => a.sort_order - b.sort_order || a.title.localeCompare(b.title, 'pt-BR'),
+      ),
       clients: this.clients,
       loading: { ...this.loading },
       video: videoActive
@@ -272,10 +297,10 @@ export class MediaController {
   }
 
   private async loadAssets(): Promise<void> {
-    const { data } = await this.client
-      .from('media_assets')
-      .select('id, kind, title, storage_path, duration_ms, size_bytes');
-    this.assets = new Map((data as MediaAsset[] | null)?.map((a) => [a.id, a]) ?? []);
+    const { data } = await this.client.from('media_assets').select(ASSET_COLUMNS);
+    this.assets = new Map(
+      (data as MediaAsset[] | null)?.map((a) => [a.id, { ...a, points: a.points ?? [] }]) ?? [],
+    );
     // A playback order may have arrived before its asset was known here: re-apply.
     await this.apply();
   }
@@ -340,7 +365,6 @@ export class MediaController {
       return { key, username: m.username, joined: m.joined, ready: m.ready ?? {} };
     });
     this.emit();
-    this.maybeAutoStart();
   }
 
   // ----- loading -----
@@ -403,6 +427,8 @@ export class MediaController {
       const id = this.rows[ch]?.asset_id;
       if (id) keep.add(id);
     }
+    const next = this.rows.music?.queue[0]?.asset_id;
+    if (next) keep.add(next);
     for (const id of this.buffers.keys()) {
       if (keep.has(id) || this.assets.get(id)?.kind === 'sfx') continue;
       this.buffers.delete(id);
@@ -450,7 +476,7 @@ export class MediaController {
       if (row.status === 'playing') {
         this.engine.play(
           channel,
-          `${asset.id}|${row.token}|${row.started_at}|${row.offset_ms}|${row.loop}`,
+          `${asset.id}|${row.token}|${row.started_at}|${row.offset_ms}|${row.loop}|${row.from_ms}|${row.to_ms}`,
           asset.id,
           buffer,
           row,
@@ -462,6 +488,15 @@ export class MediaController {
       this.error = `Falha ao carregar "${asset.title}": ${(e as Error).message}`;
     }
     this.emit();
+    if (channel === 'music') this.preloadNext();
+  }
+
+  /** Everyone loads the queue's next track while the current one plays: it starts seamlessly. */
+  private preloadNext(): void {
+    const id = this.rows.music?.queue[0]?.asset_id;
+    if (!id || this.missing(id)) return;
+    const asset = this.assets.get(id);
+    if (asset) void this.buffer(asset).catch(() => {});
   }
 
   private async applyVideo(): Promise<void> {
@@ -587,6 +622,7 @@ export class MediaController {
   }
 
   private tick(): void {
+    if (this.user.isGm) this.driveQueue();
     if (!this.joined) return;
     for (const ch of ['music', 'ambience'] as const) {
       const row = this.rows[ch];
@@ -596,31 +632,28 @@ export class MediaController {
         this.engine.correctDrift(ch, row, buf, this.clock.now());
       });
     }
-    this.maybeAutoStart();
-    // The GM closes a finished cutscene for everyone (its music, if any, keeps going).
-    if (this.user.isGm && cmd.videoEnded(this.rows, this.commandContext())) void this.stop('video');
   }
 
-  // ----- GM: start when everyone is ready -----
+  // ----- GM: the queue, finished music and cutscenes -----
 
-  private maybeAutoStart(): void {
-    if (!this.user.isGm) return;
-    for (const ch of ['music', 'video'] as const) {
-      const row = this.rows[ch];
-      if (!row || row.status !== 'preparing' || !row.token || this.autoStarted.has(row.token))
-        continue;
-      // Music chosen for a cutscene starts with it, once both are loaded everywhere.
-      if (ch === 'music' && cmd.musicWaitsForVideo(this.rows)) continue;
-      const allReady =
-        readiness(this.clients, ch, row.token).allReady &&
-        (ch !== 'video' ||
-          !cmd.musicWaitsForVideo(this.rows) ||
-          readiness(this.clients, 'music', this.rows.music!.token).allReady);
-      if (allReady) {
-        this.autoStarted.add(row.token);
-        void this.startNow(ch);
+  /**
+   * Runs on the GM's device every second (joined or not): commits the next queue item shortly
+   * before it is due, stops music that finished with nothing queued, and closes a finished
+   * cutscene for everyone (its music, if any, keeps going).
+   */
+  private driveQueue(): void {
+    const ctx = this.commandContext();
+    const music = this.rows.music;
+    const at = cmd.nextStartsAt(this.rows, ctx);
+    if (music?.token && at !== null && this.advancedFrom !== music.token) {
+      if (ctx.now >= at - ADVANCE_EARLY_MS) {
+        this.advancedFrom = music.token;
+        void this.commit(cmd.advance(this.rows, ctx, Math.max(at, ctx.now + ctx.lead)));
       }
+    } else if (cmd.musicFinished(this.rows, ctx)) {
+      void this.stop('music');
     }
+    if (cmd.videoEnded(this.rows, ctx)) void this.stop('video');
   }
 
   // ----- local volume -----
@@ -720,12 +753,50 @@ export class MediaController {
 
   // ----- GM controls (RLS: only the GM can change playback_state) -----
 
-  /** Music: everyone loads first; playback starts when all joined clients are ready. */
-  async prepareMusic(assetId: string): Promise<void> {
+  /**
+   * Music: everyone loads first; the GM starts it ("Começar") once all joined clients are
+   * ready. `item` picks a point or an area (default: the whole track).
+   */
+  async prepareMusic(assetId: string, item: cmd.ItemSpec = cmd.WHOLE): Promise<void> {
     await this.clock.ensure();
     const m = this.rows.music;
     this.musicAudible = m?.status === 'playing' || (m?.status === 'preparing' && this.musicAudible);
-    return this.commit(cmd.prepareMusic(this.rows, this.commandContext(), assetId));
+    return this.commit(cmd.prepareMusic(this.rows, this.commandContext(), assetId, item));
+  }
+
+  async setLoopMode(mode: LoopMode): Promise<void> {
+    await this.clock.ensure();
+    return this.commit(cmd.setLoopMode(this.rows, this.commandContext(), mode));
+  }
+
+  /** Adds a track (whole, from a point, or an area) to the end of the queue. */
+  async enqueue(assetId: string, item: cmd.ItemSpec = cmd.WHOLE): Promise<void> {
+    await this.clock.ensure();
+    const entry: QueueItem = { id: crypto.randomUUID(), asset_id: assetId, ...item };
+    return this.commit(cmd.enqueue(this.rows, this.commandContext(), entry));
+  }
+
+  async dequeue(id: string): Promise<void> {
+    await this.clock.ensure();
+    return this.commit(cmd.dequeue(this.rows, this.commandContext(), id));
+  }
+
+  async reorderQueue(ids: string[]): Promise<void> {
+    await this.clock.ensure();
+    return this.commit(cmd.reorderQueue(this.rows, this.commandContext(), ids));
+  }
+
+  async clearQueue(): Promise<void> {
+    await this.clock.ensure();
+    return this.commit(cmd.clearQueue(this.rows, this.commandContext()));
+  }
+
+  /** "Próxima": jumps to the queue's next item now. */
+  async next(): Promise<void> {
+    await this.clock.ensure();
+    const music = this.rows.music;
+    if (music?.token) this.advancedFrom = music.token;
+    return this.commit(cmd.skipToNext(this.rows, this.commandContext()));
   }
 
   /**
@@ -759,6 +830,12 @@ export class MediaController {
     return this.commit(cmd.playAmbience(this.rows, this.commandContext(), assetId));
   }
 
+  /** An ambience a cutscene paused carries on. */
+  async resumeAmbience(): Promise<void> {
+    await this.clock.ensure();
+    return this.commit(cmd.resumeAmbience(this.rows, this.commandContext()));
+  }
+
   async pause(channel: Channel): Promise<void> {
     await this.clock.ensure();
     return this.commit(cmd.pause(this.rows, this.commandContext(), channel));
@@ -787,6 +864,80 @@ export class MediaController {
 
   async playSfx(assetId: string): Promise<void> {
     await this.sessionChannel?.send({ type: 'broadcast', event: 'sfx', payload: { assetId } });
+  }
+
+  /** The GM hears a sound effect alone (the click unlocks audio here, joined or not). */
+  async previewSfx(assetId: string): Promise<void> {
+    const asset = this.assets.get(assetId);
+    if (!asset) return;
+    await this.engine.unlock();
+    this.engine.playSfx(await this.buffer(asset));
+  }
+
+  // ----- GM: library -----
+
+  /** A library in a new order (arrows, drag and drop): shown at once, saved in one call. */
+  async reorderAssets(ids: string[]): Promise<void> {
+    ids.forEach((id, i) => {
+      const a = this.assets.get(id);
+      if (a && a.sort_order !== i) this.assets.set(id, { ...a, sort_order: i });
+    });
+    this.emit();
+    const { error } = await this.client.rpc('reorder_media', { p_ids: ids });
+    if (error) {
+      this.error = error.message;
+      await this.loadAssets();
+    }
+  }
+
+  /** Playback points of a track, kept sorted by time. Shown at once, then saved. */
+  async setPoints(assetId: string, points: PlaybackPoint[]): Promise<void> {
+    const a = this.assets.get(assetId);
+    if (!a) return;
+    const sorted = [...points].sort((x, y) => x.ms - y.ms);
+    this.assets.set(assetId, { ...a, points: sorted });
+    this.emit();
+    const { error } = await this.client
+      .from('media_assets')
+      .update({ points: sorted })
+      .eq('id', assetId);
+    if (error) {
+      this.error = error.message;
+      await this.loadAssets();
+    }
+  }
+
+  /** The audio file of a track (the points editor decodes it on this device). */
+  async fetchAudio(assetId: string): Promise<ArrayBuffer> {
+    const asset = this.assets.get(assetId);
+    if (!asset) throw new Error('Arquivo não encontrado');
+    return (await this.download(asset)).arrayBuffer();
+  }
+
+  /**
+   * Computes and saves a track's waveform if it has none yet (tracks uploaded before the
+   * player had waveforms). GM only; once per track.
+   */
+  ensurePeaks(assetId: string): Promise<void> {
+    const asset = this.assets.get(assetId);
+    if (!this.user.isGm || !asset || asset.peaks) return Promise.resolve();
+    let p = this.peaking.get(assetId);
+    if (!p) {
+      p = this.fetchAudio(assetId)
+        .then(decodeOffline)
+        .then(async (buffer) => {
+          const peaks = storedPeaks(buffer);
+          const current = this.assets.get(assetId);
+          if (current) this.assets.set(assetId, { ...current, peaks });
+          this.emit();
+          await this.client.from('media_assets').update({ peaks }).eq('id', assetId);
+        })
+        .catch(() => {
+          // No waveform is not an error worth showing: the player draws a plain bar instead.
+        });
+      this.peaking.set(assetId, p);
+    }
+    return p;
   }
 
   /** Expected and actual position of a channel on this device (for the GM panel and tests). */
