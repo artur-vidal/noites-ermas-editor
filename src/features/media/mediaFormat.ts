@@ -39,14 +39,34 @@ export function describeItem(
   from: number | null,
   to: number | null,
 ): string {
+  const end = asset?.duration_ms ?? null;
   const name = (ms: number) =>
-    asset?.points.find((p) => Math.abs(p.ms - ms) < 1)?.name ?? fmtTime(ms);
+    asset?.points.find((p) => Math.abs(p.ms - ms) < 1)?.name ??
+    (ms < 1 ? START_NAME : end !== null && Math.abs(ms - end) < 1 ? END_NAME : fmtTime(ms));
   if (to !== null) return `área ${name(from ?? 0)} → ${name(to)}`;
   if (from !== null && from > 0) return `a partir de ${name(from)}`;
   return 'música inteira';
 }
 
-/** Areas of a track: one between each pair of consecutive points. */
-export function areasOf(points: PlaybackPoint[]) {
-  return points.slice(1).map((p, i) => ({ from: points[i]!, to: p }));
+export const START_NAME = 'Início';
+export const END_NAME = 'Fim';
+
+/**
+ * Areas of a track: once it has a point, the points split it from start to end — with a point
+ * A: "Início → A" and "A → Fim"; add B after it: "Início → A", "A → B", "B → Fim". No points,
+ * no areas. A point on the very start or end makes no empty area there. The end needs the
+ * track's length (`durationMs`); without it the last area is left out.
+ */
+export function areasOf(points: PlaybackPoint[], durationMs: number | null) {
+  if (points.length === 0) return [];
+  const sorted = [...points].sort((a, b) => a.ms - b.ms);
+  const last = sorted[sorted.length - 1]!;
+  const bounds: PlaybackPoint[] = [
+    ...(sorted[0]!.ms >= 1 ? [{ id: '@start', name: START_NAME, ms: 0 }] : []),
+    ...sorted,
+    ...(durationMs !== null && durationMs - last.ms >= 1
+      ? [{ id: '@end', name: END_NAME, ms: durationMs }]
+      : []),
+  ];
+  return bounds.slice(1).map((to, i) => ({ from: bounds[i]!, to }));
 }

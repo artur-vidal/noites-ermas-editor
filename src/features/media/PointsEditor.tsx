@@ -123,7 +123,7 @@ export function PointsEditor({ assetId, onClose }: { assetId: string; onClose: (
             Clique na onda para mover a agulha; arraste a onda para rolar, ou a régua de tempo (no
             topo) para levar a agulha; Ctrl + roda do mouse dá zoom. Ouvir toca só para você (espaço
             também). Marcar ponto (ou M) cria um ponto na agulha; arraste a bandeira para ajustá-lo.
-            Dois pontos seguidos formam uma área.
+            Os pontos dividem a música em áreas: com um ponto A, Início → A e A → Fim.
           </Tip>
         }
       >
@@ -140,6 +140,7 @@ export function PointsEditor({ assetId, onClose }: { assetId: string; onClose: (
             buffer={buffer}
             peaks={peaks}
             duration={duration}
+            endMs={asset.duration_ms ?? duration}
           />
         )}
       </Card>
@@ -186,6 +187,7 @@ function EditorBody({
   buffer,
   peaks,
   duration,
+  endMs,
 }: {
   assetId: string;
   title: string;
@@ -193,6 +195,8 @@ function EditorBody({
   buffer: AudioBuffer;
   peaks: Float32Array;
   duration: number;
+  /** The track's stored length: where the last area ends (the same the session plays by). */
+  endMs: number;
 }) {
   const controller = useMediaController()!;
   const [view, setViewState] = useState<View>({ start: 0, span: duration });
@@ -241,7 +245,7 @@ function EditorBody({
     ? points.map((p) => (p.id === moving.id ? { ...p, ms: moving.ms } : p))
     : points;
   const sorted = [...shown].sort((a, b) => a.ms - b.ms);
-  const areas = areasOf(sorted);
+  const areas = areasOf(sorted, endMs);
 
   // ----- drawing -----
 
@@ -621,7 +625,7 @@ function EditorBody({
           aria-pressed={previewing}
           onClick={togglePreview}
         >
-          <Icon name={previewing ? 'pause' : 'headphones'} size={20} />
+          <Icon name={previewing ? 'pause' : 'play'} size={20} />
         </button>
         <span ref={clock} className="pe-clock" aria-label="Agulha">
           {fmtPrecise(head)}
@@ -827,7 +831,9 @@ function EditorBody({
         <section className="pe-areas" aria-label="Áreas">
           <h3 className="heading pe-h">Áreas</h3>
           {areas.length === 0 ? (
-            <p className="hint">Dois pontos seguidos formam uma área.</p>
+            <p className="hint">
+              Marque um ponto: ele divide a música em áreas (Início → A, A → Fim).
+            </p>
           ) : (
             areas.map(({ from, to }) => {
               const key = `${from.id}-${to.id}`;

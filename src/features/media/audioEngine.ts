@@ -44,6 +44,8 @@ interface Voice {
    */
   anchorCtx: number;
   anchorMs: number;
+  /** The voice it replaces, still heard until this one starts (for reporting only). */
+  previous: Voice | null;
   rate: number;
   follower: RateFollower;
 }
@@ -257,6 +259,7 @@ export class AudioEngine {
       anchorMs: offsetMs,
       rate: 1,
       follower: new RateFollower(),
+      previous: current ? { ...current, previous: null } : null,
     };
     source.onended = () => {
       if (this.voices[channel]?.source === source) delete this.voices[channel];
@@ -304,6 +307,24 @@ export class AudioEngine {
   position(channel: 'music' | 'ambience'): number | null {
     const v = this.voices[channel];
     if (!v || !this.ctx) return null;
+    return this.voicePosition(v);
+  }
+
+  /**
+   * What this device is hearing (ms): the voice playing now — the one being replaced, while
+   * its successor is scheduled but hasn't started yet. For display and tests; drift
+   * correction keeps using `position`.
+   */
+  heardPosition(channel: 'music' | 'ambience'): number | null {
+    const v = this.voices[channel];
+    if (!v || !this.ctx) return null;
+    if (v.previous && this.heardCtxTime() <= v.ctxStart) {
+      return this.voicePosition(v.previous);
+    }
+    return this.position(channel);
+  }
+
+  private voicePosition(v: Voice): number {
     const pos = this.positionAtCtx(v, this.heardCtxTime());
     if (pos < v.rangeEnd) return pos;
     const len = v.rangeEnd - v.rangeStart;

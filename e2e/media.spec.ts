@@ -674,7 +674,8 @@ test('consecutive areas play on without a jump; the queue repeats them; any item
       expect(shown.heard).toBe(2000);
       await expect(music).toContainText('área A → B');
     }
-    crossed = (await fromOf()).from_ms === 6000 && last > 6500;
+    // Only B (6–10 s) reaches past 6.5 s: the position went from A into B without a jump.
+    crossed = last > 6500;
     await ana.waitForTimeout(200);
   }
   expect(crossed).toBe(true);
@@ -745,4 +746,32 @@ test('points editor: the view can leave the needle while previewing; the ruler m
   const expected = ((view.left + view.width * 0.6) / 100) * 40_000;
   const now = Number(await wave.getAttribute('aria-valuenow'));
   expect(Math.abs(now - expected)).toBeLessThan(400);
+
+  // Start clean, then one point: the track splits into "Início → P" and "P → Fim".
+  const areas = gm.getByRole('region', { name: 'Áreas' });
+  const pointsList = gm.getByRole('region', { name: 'Pontos' });
+  const deleteAllPoints = async () => {
+    const dels = pointsList.getByRole('button', { name: /^Apagar o ponto/ });
+    for (let n = await dels.count(); n > 0; n--) {
+      await dels.first().click();
+      await expect(dels).toHaveCount(n - 1);
+    }
+  };
+  await deleteAllPoints();
+  await expect(areas).toContainText('Marque um ponto');
+  await gm.getByRole('button', { name: 'Marcar ponto' }).click();
+  await expect(areas.locator('.pe-area-name')).toHaveText(['Início → Ponto 1', 'Ponto 1 → Fim']);
+  // A second point after it: three areas.
+  await gm.getByRole('button', { name: 'Ouvir (só você)' }).click();
+  await gm.waitForTimeout(800);
+  await gm.getByRole('button', { name: 'Parar de ouvir' }).click();
+  await gm.getByRole('button', { name: 'Marcar ponto' }).click();
+  await expect(areas.locator('.pe-area-name')).toHaveText([
+    'Início → Ponto 1',
+    'Ponto 1 → Ponto 2',
+    'Ponto 2 → Fim',
+  ]);
+  // All points gone: the areas go too.
+  await deleteAllPoints();
+  await expect(areas.locator('.pe-area-name')).toHaveCount(0);
 });

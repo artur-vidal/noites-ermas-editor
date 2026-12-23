@@ -451,7 +451,7 @@ function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void 
       </div>
     );
   }
-  const areas = areasOf(asset.points);
+  const areas = areasOf(asset.points, asset.duration_ms);
   return (
     <>
       <PointsMap
