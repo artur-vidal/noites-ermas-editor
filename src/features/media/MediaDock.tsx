@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button, Icon } from '../../ui';
 import type { AudioChannel } from './audioEngine';
 import { useMedia, useMediaController } from './mediaContext';
+import { Equalizer } from './Waveform';
 import './media.css';
 
 const CHANNELS: { key: AudioChannel; label: string }[] = [
@@ -29,6 +30,13 @@ export function MediaDock() {
   const somethingOn = [music, ambience, media.rows.video].some((r) => r && r.status !== 'idle');
   const playing = music?.status === 'playing';
   const loading = media.loading.music || media.loading.video;
+  /** Which channels are sounding now: an equalizer beside their volume. */
+  const sounding: Record<AudioChannel, boolean> = {
+    music: playing,
+    ambience: ambience?.status === 'playing',
+    sfx: media.sfxPlaying > 0,
+    video: media.rows.video?.status === 'playing',
+  };
 
   async function join() {
     setJoining(true);
@@ -62,7 +70,10 @@ export function MediaDock() {
           </p>
           {CHANNELS.map((c) => (
             <label key={c.key} className="vol">
-              <span className="field-label">{c.label}</span>
+              <span className="field-label media-dock-label">
+                {c.label}
+                {sounding[c.key] && <Equalizer />}
+              </span>
               <input
                 type="range"
                 min={0}

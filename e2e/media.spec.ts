@@ -215,6 +215,65 @@ test('sound effects play immediately for everyone', async ({ browser }) => {
   expect(await ana.evaluate(() => (window as unknown as { __sfxCount: number }).__sfxCount)).toBe(
     1,
   );
+
+  // "Parar efeitos" silences a long effect for everyone; the dock shows it while it sounds.
+  await upload(gm, 'sfx', 'trovao.wav', 'audio/wav', toneWav(6, 120));
+  await ana.getByRole('button', { name: /Som da sessão/ }).click();
+  const sfxLabel = ana.locator('.media-dock-label', { hasText: 'Efeitos' });
+  const sfxPlaying = () =>
+    ana.evaluate(
+      () =>
+        (
+          window as unknown as { __media: { getSnapshot(): { sfxPlaying: number } } }
+        ).__media.getSnapshot().sfxPlaying,
+    );
+  await board.getByRole('button', { name: 'Tocar trovao', exact: true }).click();
+  await expect.poll(sfxPlaying).toBe(1);
+  await expect(sfxLabel.getByRole('img', { name: 'tocando' })).toBeVisible();
+  await gm.getByRole('button', { name: 'Parar efeitos' }).click();
+  await expect.poll(sfxPlaying).toBe(0);
+  await expect(sfxLabel.getByRole('img', { name: 'tocando' })).toHaveCount(0);
+});
+
+test('the GM moves the music: the line previews, the release jumps for everyone', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await joinSession(gm);
+  await joinSession(ana);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  await upload(gm, 'music', 'longa.wav', 'audio/wav', toneWav(20, 330));
+  const music = gm.getByRole('region', { name: 'Canal: Música' });
+  const library = gm.getByRole('region', { name: 'Biblioteca de músicas' });
+  await library.getByRole('button', { name: 'Tocar longa' }).click();
+  await music.getByRole('button', { name: 'Começar' }).click({ timeout: 20_000 });
+  await expect(music.getByText('Tocando')).toBeVisible();
+  await expect.poll(async () => (await debug(ana)).actual ?? -1).toBeGreaterThan(0);
+
+  const seek = music.getByRole('slider', { name: 'Posição: Ondas de longa' });
+  const box = (await seek.boundingBox())!;
+  const y = box.y + box.height / 2;
+  // Hover: the line and its time (half of 20 s).
+  await gm.mouse.move(box.x + box.width / 2, y);
+  await expect(seek.locator('.wave-tip')).toHaveText('0:10');
+  // Pressed: nothing jumps yet for anyone.
+  await gm.mouse.down();
+  await gm.waitForTimeout(800);
+  expect((await debug(ana)).actual!).toBeLessThan(6_000);
+  // Released: everyone jumps there.
+  await gm.mouse.up();
+  await expect
+    .poll(async () => (await debug(ana)).actual ?? 0, { timeout: 5_000 })
+    .toBeGreaterThan(9_500);
+  expect((await debug(ana)).actual!).toBeLessThan(13_000);
+
+  // Keyboard: Home goes back to the start.
+  await seek.focus();
+  await seek.press('Home');
+  await expect
+    .poll(async () => (await debug(ana)).actual ?? 99_999, { timeout: 5_000 })
+    .toBeLessThan(3_000);
 });
 
 const CUTSCENE = 'private/media/cutscene.mp4';

@@ -8,6 +8,8 @@ const DECLICK_S = 0.04;
 /** Re-scheduling the same track (drift fix, loop toggle): a quick, inaudible swap. */
 const SWAP_S = 0.05;
 const PAUSE_FADE_S = 0.3;
+/** "Parar efeitos": a short fade, so nothing cuts off with a click. */
+const SFX_STOP_S = 0.15;
 const DUCK_LEVEL = 0.2;
 /** Minimum time between scheduling and starting a sound. */
 const SCHEDULE_MARGIN_S = 0.05;
@@ -333,7 +335,38 @@ export class AudioEngine {
     gain.gain.value = Math.max(0, Math.min(1, volume));
     source.connect(gain);
     gain.connect(this.out.sfx);
+    const sound = { source, gain };
+    this.sfx.add(sound);
+    source.onended = () => {
+      if (this.sfx.delete(sound)) this.onSfxCount?.(this.sfx.size);
+    };
     source.start();
+    this.onSfxCount?.(this.sfx.size);
+  }
+
+  /** Sound effects playing on this device right now (and a listener for changes). */
+  private sfx = new Set<{ source: AudioBufferSourceNode; gain: GainNode }>();
+  onSfxCount: ((count: number) => void) | null = null;
+  get sfxPlaying(): number {
+    return this.sfx.size;
+  }
+
+  /** Every sound effect fades out quickly and stops. */
+  stopSfx(): void {
+    if (!this.ctx || this.sfx.size === 0) return;
+    const t = this.ctx.currentTime;
+    for (const { source, gain } of this.sfx) {
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value, t);
+      gain.gain.linearRampToValueAtTime(0, t + SFX_STOP_S);
+      try {
+        source.stop(t + SFX_STOP_S + 0.02);
+      } catch {
+        // already stopped
+      }
+    }
+    this.sfx.clear();
+    this.onSfxCount?.(0);
   }
 
   setLocalVolume(channel: AudioChannel, v: number): void {

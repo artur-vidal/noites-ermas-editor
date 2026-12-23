@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Card, Icon } from '../../ui';
+import { Button, Card, Icon } from '../../ui';
 import { cx } from '../../ui/cx';
 import { ms, useFlip } from '../../ui/motion';
 import { DURATION } from '../../ui/motion/tokens';
@@ -43,6 +43,9 @@ export function SfxTab() {
             label="Volume dos efeitos"
             onValue={(v) => controller.setSfxVolume(v)}
           />
+          <Button variant="secondary" icon="stop" onClick={() => void controller.stopAllSfx()}>
+            Parar efeitos
+          </Button>
         </div>
         {list.length === 0 ? (
           <p className="hint">Nenhum efeito ainda. Envie abaixo.</p>

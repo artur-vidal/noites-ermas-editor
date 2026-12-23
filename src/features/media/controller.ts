@@ -53,6 +53,8 @@ export interface MediaSnapshot {
   localVolume: Record<AudioChannel, number>;
   /** GM: the volume sent with every sound effect. */
   sfxVolume: number;
+  /** Sound effects playing on this device right now. */
+  sfxPlaying: number;
   error: string | null;
 }
 
@@ -135,6 +137,8 @@ export class MediaController {
   private error: string | null = null;
   private localVolume = loadVolumes();
   private sfxVolume = loadSfxVolume();
+  /** Bumped by "Parar efeitos": an effect still downloading when it came won't play after it. */
+  private sfxGen = 0;
   /** Token of the music item the GM already advanced the queue from (once per item). */
   private advancedFrom: string | null = null;
   /** Waveforms being computed (GM), per asset. */
@@ -156,6 +160,7 @@ export class MediaController {
     for (const [ch, v] of Object.entries(this.localVolume)) {
       this.engine.setLocalVolume(ch as AudioChannel, v);
     }
+    this.engine.onSfxCount = () => this.emit();
     this.snapshot = this.buildSnapshot();
   }
 
@@ -192,6 +197,7 @@ export class MediaController {
         : null,
       localVolume: { ...this.localVolume },
       sfxVolume: this.sfxVolume,
+      sfxPlaying: this.engine.sfxPlaying,
       error: this.error,
     };
   }
@@ -253,6 +259,7 @@ export class MediaController {
         { event: 'sfx' },
         ({ payload }) => void this.onSfx(payload as { assetId: string; volume?: number }),
       )
+      .on('broadcast', { event: 'sfx-stop' }, () => this.onSfxStop())
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           this.scheduleTrack();
@@ -687,11 +694,19 @@ export class MediaController {
 
   private async onSfx({ assetId, volume }: { assetId: string; volume?: number }): Promise<void> {
     if (!this.joined) return;
+    const gen = this.sfxGen;
     // A sound uploaded moments ago may not be in this device's library yet.
     if (!this.assets.has(assetId)) await this.loadAssets();
     const asset = this.assets.get(assetId);
     if (!asset) return;
-    this.engine.playSfx(await this.buffer(asset), volume ?? 1);
+    const buffer = await this.buffer(asset);
+    if (gen === this.sfxGen) this.engine.playSfx(buffer, volume ?? 1);
+  }
+
+  /** Every effect stops (previews too), including any still downloading here. */
+  private onSfxStop(): void {
+    this.sfxGen++;
+    this.engine.stopSfx();
   }
 
   // ----- GM controls (RLS: only the GM can update playback_state) -----
@@ -884,6 +899,18 @@ export class MediaController {
     });
   }
 
+  /** GM: every sound effect stops, for everyone (and the GM's previews). */
+  async stopAllSfx(): Promise<void> {
+    this.onSfxStop();
+    await this.sessionChannel?.send({ type: 'broadcast', event: 'sfx-stop', payload: {} });
+  }
+
+  /** GM: the music jumps to `positionMs` for everyone. */
+  async seekMusic(positionMs: number): Promise<void> {
+    await this.clock.ensure();
+    return this.commit(cmd.seekMusic(this.rows, this.commandContext(), positionMs));
+  }
+
   /** GM: the effect volume, sent with each effect (kept on this device). */
   setSfxVolume(v: number): void {
     this.sfxVolume = Math.max(0, Math.min(1, v));
@@ -906,7 +933,9 @@ export class MediaController {
     const asset = this.assets.get(assetId);
     if (!asset) return;
     await this.engine.unlock();
-    this.engine.playSfx(await this.buffer(asset), this.sfxVolume);
+    const gen = this.sfxGen;
+    const buffer = await this.buffer(asset);
+    if (gen === this.sfxGen) this.engine.playSfx(buffer, this.sfxVolume);
   }
 
   // ----- GM: library -----

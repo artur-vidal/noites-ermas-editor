@@ -184,6 +184,37 @@ describe('items: a point or an area of a track', () => {
   });
 });
 
+describe('jumping to a position', () => {
+  it('playing: everyone restarts there, a moment ahead', () => {
+    const rows = { music: playing('music') };
+    expect(cmd.seekMusic(rows, ctx, 42_000).music).toEqual({
+      started_at: ctx.now + ctx.lead,
+      offset_ms: 42_000,
+    });
+  });
+
+  it('paused: it carries on from there later', () => {
+    const rows = { music: row('music', { status: 'paused', offset_ms: 5_000, asset_id: 'm' }) };
+    expect(cmd.seekMusic(rows, ctx, 30_000).music).toEqual({ offset_ms: 30_000 });
+  });
+
+  it('stays inside the item, and never right at its end', () => {
+    const area = { ...playing('music'), from_ms: 10_000, to_ms: 20_000 };
+    expect(cmd.seekMusic({ music: area }, ctx, 2_000).music?.offset_ms).toBe(10_000);
+    expect(cmd.seekMusic({ music: area }, ctx, 25_000).music?.offset_ms).toBe(
+      20_000 - cmd.SEEK_END_MARGIN_MS,
+    );
+    expect(cmd.seekMusic({ music: playing('music') }, ctx, 90_000).music?.offset_ms).toBe(
+      60_000 - cmd.SEEK_END_MARGIN_MS,
+    );
+  });
+
+  it('does nothing while loading or stopped', () => {
+    expect(cmd.seekMusic({ music: row('music', { status: 'preparing' }) }, ctx, 1_000)).toEqual({});
+    expect(cmd.seekMusic({ music: row('music') }, ctx, 1_000)).toEqual({});
+  });
+});
+
 describe('the music queue', () => {
   const item = (id: string, over: Partial<QueueItem> = {}): QueueItem => ({
     id,

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { Button, Card, Icon, Tip } from '../../ui';
 import { cx } from '../../ui/cx';
 import { useFlip } from '../../ui/motion';
+import { SEEK_END_MARGIN_MS } from './commands';
 import type { MediaAsset } from './controller';
 import { useMedia, useMediaController } from './mediaContext';
 import { areasOf, describeItem, fmtTime } from './mediaFormat';
@@ -164,6 +165,16 @@ function PlayerCard() {
             running={playing}
             dim={dim}
             label={`Ondas de ${asset.title}`}
+            seek={
+              duration
+                ? {
+                    durationMs: duration,
+                    minMs: start,
+                    maxMs: Math.max(start, (end ?? duration) - SEEK_END_MARGIN_MS),
+                    onSeek: (ms) => void controller.seekMusic(ms),
+                  }
+                : null
+            }
           />
         </div>
       )}

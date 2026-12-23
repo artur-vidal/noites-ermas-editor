@@ -196,6 +196,24 @@ export function stop(rows: Rows, channel: Channel): Changes {
   return changes;
 }
 
+/** A jump never lands this close to the item's end (it would end at once). */
+export const SEEK_END_MARGIN_MS = 500;
+
+/**
+ * The music jumps to `positionMs` for everyone (clamped to the item: an area stays an area).
+ * Playing: it restarts there a moment ahead, so every client gets the change in time; paused:
+ * it will carry on from there.
+ */
+export function seekMusic(rows: Rows, ctx: CommandContext, positionMs: number): Changes {
+  const music = rows.music;
+  if (!music || (music.status !== 'playing' && music.status !== 'paused')) return {};
+  const { start, end } = itemRange(music, ctx.durationOf(music.asset_id));
+  const last = end === null ? Infinity : Math.max(start, end - SEEK_END_MARGIN_MS);
+  const to = Math.round(Math.min(last, Math.max(start, positionMs)));
+  if (music.status === 'paused') return { music: { offset_ms: to } };
+  return { music: { started_at: ctx.now + ctx.lead, offset_ms: to } };
+}
+
 /** Loop changes keep the current position (the timeline restarts from here). */
 export function setLoop(rows: Rows, ctx: CommandContext, channel: Channel, loop: boolean): Changes {
   const row = rows[channel];

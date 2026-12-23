@@ -121,6 +121,11 @@
 .media-dock-now b {
   color: var(--ink);
 }
+.media-dock-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .vol {
   display: grid;
   grid-template-columns: 90px 1fr;
@@ -611,6 +616,56 @@
   opacity: 0.35;
 }
 
+/* Seeking: a line follows the pointer with its time above; pressing previews the jump. */
+.wave-seek {
+  position: relative;
+  cursor: pointer;
+  touch-action: pan-y;
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+.wave-seek:focus-visible {
+  box-shadow: 0 0 0 2px var(--glow-halo);
+}
+.wave-cursor,
+.wave-tip {
+  position: absolute;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+  will-change: transform;
+}
+.wave-cursor {
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+.wave-tip {
+  bottom: calc(100% + 8px);
+  padding: 2px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-note);
+  color: var(--ink);
+  font: 600 12px/18px var(--font-mono);
+  white-space: nowrap;
+}
+.wave-seek.is-hover .wave-cursor {
+  opacity: 0.7;
+}
+.wave-seek.is-hover .wave-tip,
+.wave-seek.is-scrub .wave-cursor {
+  opacity: 1;
+}
+.wave-seek.is-scrub .wave-cursor {
+  background: var(--glow-ink);
+}
+
 /* Transport: round buttons; the main one is the lantern. */
 .transport {
   display: flex;
@@ -905,7 +960,10 @@
 /* ----- Efeitos: equal blocks; drag swaps places ----- */
 .sfx-head {
   display: flex;
-  justify-content: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 .sfx-board {
   position: relative;
