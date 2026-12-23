@@ -275,6 +275,16 @@ describe('the music queue', () => {
     expect(cmd.skipToNext({ music: music() }, ctx)).toEqual({});
   });
 
+  it('with nothing playing, the queue starts by preparing its first item', () => {
+    const idle = music({ status: 'idle', queue: [item('a', { to_ms: 9_000 }), item('b')] });
+    expect(cmd.prepareFromQueue({ music: idle }, ctx).music).toMatchObject({
+      asset_id: 'a-a',
+      status: 'preparing',
+      to_ms: 9_000,
+      queue: [item('b')],
+    });
+  });
+
   it('music that finished with an empty queue is done', () => {
     expect(cmd.musicFinished({ music: music({ started_at: 30_000 }) }, ctx)).toBe(true);
     expect(cmd.musicFinished({ music: music() }, ctx)).toBe(false);

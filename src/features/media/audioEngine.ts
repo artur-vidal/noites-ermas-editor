@@ -53,6 +53,8 @@ export class AudioEngine {
   private localVolume: Record<AudioChannel, number> = { music: 1, ambience: 1, sfx: 1, video: 1 };
   private gmVolume: Record<AudioChannel, number> = { music: 1, ambience: 1, sfx: 1, video: 1 };
   private ducked = false;
+  /** The GM is previewing a track in the points editor: the session goes quiet here. */
+  private previewing = false;
 
   get unlocked(): boolean {
     return this.ctx !== null && this.ctx.state === 'running';
@@ -322,11 +324,15 @@ export class AudioEngine {
     return v ? { rate: v.rate, drift: v.follower.drift, resyncs: v.follower.resyncs } : null;
   }
 
-  playSfx(buffer: AudioBuffer): void {
+  /** A sound effect, at the GM's effect volume (0..1) times this device's own. */
+  playSfx(buffer: AudioBuffer, volume = 1): void {
     if (!this.ctx || !this.out) return;
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(this.out.sfx);
+    const gain = this.ctx.createGain();
+    gain.gain.value = Math.max(0, Math.min(1, volume));
+    source.connect(gain);
+    gain.connect(this.out.sfx);
     source.start();
   }
 
@@ -346,11 +352,18 @@ export class AudioEngine {
     this.applyVolumes();
   }
 
+  /** Points editor preview on this device: music and ambience drop out of the way. */
+  setPreviewing(on: boolean): void {
+    this.previewing = on;
+    this.applyVolumes();
+  }
+
   private applyVolumes(): void {
     if (!this.ctx || !this.out) return;
     const t = this.ctx.currentTime;
     for (const ch of ['music', 'ambience', 'sfx', 'video'] as const) {
-      const duck = this.ducked && (ch === 'music' || ch === 'ambience') ? DUCK_LEVEL : 1;
+      const bed = ch === 'music' || ch === 'ambience';
+      const duck = (this.ducked && bed ? DUCK_LEVEL : 1) * (this.previewing && bed ? 0.1 : 1);
       const target = this.localVolume[ch] * this.gmVolume[ch] * duck;
       this.out[ch].gain.cancelScheduledValues(t);
       this.out[ch].gain.setTargetAtTime(target, t, 0.15);

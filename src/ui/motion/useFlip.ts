@@ -13,9 +13,13 @@ type Pos = { left: number; top: number };
  *   {order.map((id) => <li key={id} ref={flipRef(id)}>…</li>)}
  *
  * Positions use offsetLeft/offsetTop, so scrolling between updates doesn't fake a move.
- * Pass `{ enter: false }` when the rows animate their own entrance (toasts).
+ * Pass `{ enter: false }` when the rows animate their own entrance (toasts), and `skip` for a
+ * row that is placed by hand meanwhile (the one being dragged follows the pointer).
  */
-export function useFlip(version: unknown, { enter = true }: { enter?: boolean } = {}) {
+export function useFlip(
+  version: unknown,
+  { enter = true, skip = null }: { enter?: boolean; skip?: string | null } = {},
+) {
   const nodes = useRef(new Map<string, HTMLElement>());
   const refs = useRef(new Map<string, (el: HTMLElement | null) => void>());
   const last = useRef(new Map<string, Pos>());
@@ -80,7 +84,7 @@ export function useFlip(version: unknown, { enter = true }: { enter?: boolean } 
     for (const [key, el] of nodes.current) {
       const pos = { left: el.offsetLeft, top: el.offsetTop };
       next.set(key, pos);
-      if (!animate || typeof el.animate !== 'function') continue;
+      if (!animate || key === skip || typeof el.animate !== 'function') continue;
       const prev = last.current.get(key);
       if (!prev) {
         if (!enter) continue;
@@ -104,7 +108,7 @@ export function useFlip(version: unknown, { enter = true }: { enter?: boolean } 
     }
     for (const key of refs.current.keys()) if (!nodes.current.has(key)) refs.current.delete(key);
     last.current = next;
-  }, [version, enter, measureAll]);
+  }, [version, enter, skip, measureAll]);
 
   return flipRef;
 }

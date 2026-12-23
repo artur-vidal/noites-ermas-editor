@@ -15,6 +15,7 @@ const EMPTY: MediaSnapshot = {
   loading: {},
   video: null,
   localVolume: { music: 1, ambience: 1, sfx: 1, video: 1 },
+  sfxVolume: 1,
   error: null,
 };
 const noop = () => () => {};

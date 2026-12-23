@@ -28,6 +28,9 @@
 }
 .vg-subtab {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 8px 18px;
   border: 0;
   border-radius: var(--radius-pill);

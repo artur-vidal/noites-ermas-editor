@@ -1,4 +1,5 @@
-/* Generated once from the Vagalumes design system bundle; volume, eye and eye-off added for the redesign. */
+/* Generated once from the Vagalumes design system bundle; volume, eye and eye-off added for the
+   redesign; the media-player glyphs (play … minus) for the media page v2. */
 import type { JSX } from 'react';
 
 export const ICONS = {
@@ -209,6 +210,77 @@ export const ICONS = {
       <path d="M4 4l16 16" />
     </>
   ),
+  play: (
+    <>
+      <path d="M8 5.5v13l10-6.5z" />
+    </>
+  ),
+  pause: (
+    <>
+      <path d="M9 5v14M15 5v14" />
+    </>
+  ),
+  stop: (
+    <>
+      <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" />
+    </>
+  ),
+  next: (
+    <>
+      <path d="M6 5.5v13l9-6.5zM18 5v14" />
+    </>
+  ),
+  repeat: (
+    <>
+      <path d="M17 2.5l3 3-3 3M4 11V9a3.5 3.5 0 0 1 3.5-3.5H20M7 21.5l-3-3 3-3M20 13v2a3.5 3.5 0 0 1-3.5 3.5H4" />
+    </>
+  ),
+  grip: (
+    <>
+      <circle cx="9" cy="6" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="6" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="12" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="12" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="9" cy="18" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="18" r="1.3" fill="currentColor" stroke="none" />
+    </>
+  ),
+  queue: (
+    <>
+      <path d="M4 6h12M4 12h12M4 18h7M18 14v7M14.5 17.5h7" />
+    </>
+  ),
+  flag: (
+    <>
+      <path d="M6 21V4M6 4.5h11l-2.5 4 2.5 4H6" />
+    </>
+  ),
+  headphones: (
+    <>
+      <path d="M4 16v-4a8 8 0 0 1 16 0v4" />
+      <path d="M4 15h3.5v6H5.5A1.5 1.5 0 0 1 4 19.5zM20 15h-3.5v6h2a1.5 1.5 0 0 0 1.5-1.5z" />
+    </>
+  ),
+  fit: (
+    <>
+      <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+    </>
+  ),
+  'chevron-up': (
+    <>
+      <path d="M6 15l6-6 6 6" />
+    </>
+  ),
+  'chevron-down': (
+    <>
+      <path d="M6 9l6 6 6-6" />
+    </>
+  ),
+  minus: (
+    <>
+      <path d="M5 12h14" />
+    </>
+  ),
 } satisfies Record<string, JSX.Element>;
 
 export type IconName = keyof typeof ICONS;
@@ -250,4 +322,17 @@ export const ICON_LABELS: Record<IconName, string> = {
   volume: 'Volume',
   eye: 'Mostrar',
   'eye-off': 'Esconder',
+  play: 'Tocar',
+  pause: 'Pausar',
+  stop: 'Parar',
+  next: 'Próxima',
+  repeat: 'Loop',
+  grip: 'Arrastar',
+  queue: 'Pôr na fila',
+  flag: 'Ponto',
+  headphones: 'Ouvir só você',
+  fit: 'Ver tudo',
+  'chevron-up': 'Subir',
+  'chevron-down': 'Descer',
+  minus: 'Diminuir',
 };

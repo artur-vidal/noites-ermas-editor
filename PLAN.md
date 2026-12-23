@@ -229,6 +229,11 @@ Each phase ends with something your group can actually use. Every step is a Conv
   - Music follows the timeline with ≤0.3% playback-rate changes instead of restarts (devices' audio clocks drift); sync readout in the dock
   - Optimistic controls everywhere (sheet checkboxes, GM media controls, list hide/show, confidants); a sheet click no longer re-renders the whole sheet several times
 - ✅ Tests: 175 unit, 58 database, 22 e2e
+- ✅ Media player v2 (2026-12-22): one pill tab per channel (Música → Ambiente → Efeitos → Cutscenes), lists in the GM's order (arrows; drag and drop for the queue and the effects grid)
+  - Music and cutscenes never start by themselves: "Começar" unlocks once everyone loaded; "Parar" cancels the loading ("Começar agora" is gone)
+  - Music: a shared queue that advances by itself (everyone preloads the next track), three-state loop (off / repeat the queue / repeat this item), waveform progress, playback points per track (zoomable editor with a GM-only preview) and the areas between them, playable or queueable
+  - Cutscenes stop music and ambience by default; "Pausar música e ambiente em vez de parar" pauses both
+  - Effects: equal blocks, the GM's effect volume travels with each one, the eye previews it for the GM alone
 - _Done when:_ the table plays music and cutscenes together without anyone noticing a delay.
 
 **Phase 6 — Polish and extras** (pick by priority)

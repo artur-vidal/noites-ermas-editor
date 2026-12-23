@@ -313,6 +313,16 @@ export function advance(rows: Rows, ctx: CommandContext, at: number): Changes {
   };
 }
 
+/** Nothing playing: the queue's first item is prepared (everyone loads it, then "Começar"). */
+export function prepareFromQueue(rows: Rows, ctx: CommandContext): Changes {
+  const music = rows.music;
+  const next = music?.queue[0];
+  if (!music || !next) return {};
+  const queue = music.queue.slice(1);
+  const prepared = prepareMusic(rows, ctx, next.asset_id, next).music!;
+  return { music: { ...prepared, queue, loop: musicLoops(music.loop_mode, queue.length) } };
+}
+
 /** "Próxima": the next item starts now (everyone has it loaded already). */
 export function skipToNext(rows: Rows, ctx: CommandContext): Changes {
   return advance(rows, ctx, ctx.now + ctx.lead);

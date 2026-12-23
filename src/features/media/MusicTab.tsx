@@ -1,0 +1,487 @@
+import { Fragment, useEffect, useState } from 'react';
+import { Button, Card, Icon, Tip } from '../../ui';
+import { cx } from '../../ui/cx';
+import { useFlip } from '../../ui/motion';
+import type { MediaAsset } from './controller';
+import { useMedia, useMediaController } from './mediaContext';
+import { areasOf, describeItem, fmtTime } from './mediaFormat';
+import {
+  FadeSettings,
+  MoveButtons,
+  ReadyList,
+  StartButtons,
+  StatusBadge,
+  UploadStrip,
+  VolumeSlider,
+} from './mediaUi';
+import { PointsEditor } from './PointsEditor';
+import { itemRange, positionAt, type LoopMode } from './timeline';
+import { useDragSort } from './useDragSort';
+import { useLibrary, useMoveAsset, useRemoveAsset } from './useMediaLibrary';
+import { LiveTime, PointsMap, WaveProgress } from './Waveform';
+
+/** Música: the player, the queue and the library; "Editar pontos" swaps in the editor. */
+export function MusicTab() {
+  const [editing, setEditing] = useState<string | null>(null);
+  if (editing) return <PointsEditor assetId={editing} onClose={() => setEditing(null)} />;
+  return (
+    <>
+      <div className="music-top">
+        <PlayerCard />
+        <QueueCard />
+      </div>
+      <LibraryCard onEdit={setEditing} />
+      <UploadStrip kind="music" />
+    </>
+  );
+}
+
+const LOOP_NEXT: Record<LoopMode, LoopMode> = { off: 'queue', queue: 'one', one: 'off' };
+const LOOP_LABEL: Record<LoopMode, string> = {
+  off: 'Loop: desligado',
+  queue: 'Loop: repetir a fila',
+  one: 'Loop: repetir esta música',
+};
+
+/** The music-app loop button: grey (off), lit (the queue), lit with a "1" (this item). */
+function LoopButton({ mode, onChange }: { mode: LoopMode; onChange: (m: LoopMode) => void }) {
+  return (
+    <button
+      type="button"
+      className={cx('tp tp-loop', mode !== 'off' && 'is-on')}
+      aria-label={LOOP_LABEL[mode]}
+      title={LOOP_LABEL[mode]}
+      onClick={() => onChange(LOOP_NEXT[mode])}
+    >
+      <Icon name="repeat" size={18} />
+      {mode === 'one' && (
+        <span className="tp-one" aria-hidden="true">
+          1
+        </span>
+      )}
+    </button>
+  );
+}
+
+function TransportButton({
+  icon,
+  label,
+  main,
+  disabled,
+  onClick,
+}: {
+  icon: 'play' | 'pause' | 'stop' | 'next';
+  label: string;
+  main?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={cx('tp', main && 'tp-main', icon === 'play' && 'is-play')}
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Icon name={icon} size={main ? 24 : 18} />
+    </button>
+  );
+}
+
+function PlayerCard() {
+  const controller = useMediaController()!;
+  const media = useMedia();
+  const row = media.rows.music;
+  const asset = row?.asset_id ? media.assets.find((a) => a.id === row.asset_id) : undefined;
+  const assetId = asset?.id;
+  const hasPeaks = Boolean(asset?.peaks);
+  useEffect(() => {
+    if (assetId && !hasPeaks) void controller.ensurePeaks(assetId);
+  }, [controller, assetId, hasPeaks]);
+  if (!row) return null;
+
+  const playing = row.status === 'playing';
+  const active = playing || row.status === 'paused';
+  const next = row.queue[0] ? media.assets.find((a) => a.id === row.queue[0]!.asset_id) : undefined;
+  const duration = asset?.duration_ms ?? null;
+  const { start, end } = itemRange(row, duration);
+  const position = () => positionAt(row, controller.clock.now(), duration).positionMs;
+  const dim =
+    row.to_ms !== null && duration
+      ? { from: start / duration, to: (end ?? duration) / duration }
+      : null;
+  const waitsForVideo = row.start_with === 'video' && row.status === 'preparing';
+
+  return (
+    <Card
+      aria-label="Canal: Música"
+      className="media-channel music-player"
+      tone={playing ? 'lit' : 'default'}
+      eyebrow={playing ? 'No ar' : undefined}
+      title="Música"
+      actions={
+        <>
+          <StatusBadge row={row} />
+          <Tip label="Ajuda: um som por vez">Tocar uma música interrompe o ambiente.</Tip>
+        </>
+      }
+    >
+      <div className="np">
+        <p className="np-title">{asset && row.status !== 'idle' ? asset.title : 'Nada tocando'}</p>
+        <p className="small np-sub">
+          {asset && row.status !== 'idle'
+            ? `${describeItem(asset, row.from_ms, row.to_ms)}${next ? ` · depois: ${next.title}` : ''}`
+            : row.queue.length > 0
+              ? `${row.queue.length} na fila`
+              : 'Escolha uma música na biblioteca.'}
+        </p>
+      </div>
+
+      {row.status === 'preparing' &&
+        (waitsForVideo ? (
+          <p className="hint">Começa junto com a cutscene.</p>
+        ) : (
+          <>
+            <ReadyList channel="music" row={row} />
+            <StartButtons channel="music" />
+          </>
+        ))}
+      {row.start_with === 'video' && playing && (
+        <p className="hint">Começou com a cutscene e continua depois dela.</p>
+      )}
+
+      {active && asset && (
+        <div className="np-progress">
+          <div className="np-times">
+            <LiveTime value={position} running={playing} />
+            <span>{fmtTime(end ?? duration)}</span>
+          </div>
+          <WaveProgress
+            peaks={asset.peaks}
+            progress={() => (duration ? position() / duration : 0)}
+            running={playing}
+            dim={dim}
+            label={`Ondas de ${asset.title}`}
+          />
+        </div>
+      )}
+
+      <div className="transport">
+        {row.status !== 'preparing' && (
+          <>
+            <TransportButton
+              icon="stop"
+              label="Parar"
+              disabled={row.status === 'idle'}
+              onClick={() => void controller.stop('music')}
+            />
+            {playing ? (
+              <TransportButton
+                main
+                icon="pause"
+                label="Pausar"
+                onClick={() => void controller.pause('music')}
+              />
+            ) : row.status === 'paused' ? (
+              <TransportButton
+                main
+                icon="play"
+                label="Continuar"
+                onClick={() => void controller.startNow('music')}
+              />
+            ) : (
+              <TransportButton
+                main
+                icon="play"
+                label="Tocar a fila"
+                disabled={row.queue.length === 0}
+                onClick={() => void controller.playQueue()}
+              />
+            )}
+            <TransportButton
+              icon="next"
+              label="Próxima da fila"
+              disabled={row.queue.length === 0 || row.status === 'idle'}
+              onClick={() => void controller.next()}
+            />
+          </>
+        )}
+        <LoopButton mode={row.loop_mode} onChange={(m) => void controller.setLoopMode(m)} />
+        <VolumeSlider
+          value={row.volume}
+          label="Volume do canal Música"
+          onValue={(v) => void controller.setGmVolume('music', v)}
+        />
+      </div>
+      <FadeSettings channel="music" row={row} title="Música" transition />
+    </Card>
+  );
+}
+
+function QueueCard() {
+  const controller = useMediaController()!;
+  const media = useMedia();
+  const queue = media.rows.music?.queue ?? [];
+  const byId = new Map(queue.map((q) => [q.id, q]));
+  const { order, draggingId, itemRef, handleProps } = useDragSort({
+    ids: queue.map((q) => q.id),
+    onReorder: (ids) => void controller.reorderQueue(ids),
+    layout: 'list',
+  });
+  const flipRef = useFlip(order.join('|'), { skip: draggingId });
+
+  return (
+    <Card
+      aria-label="Fila de reprodução"
+      className="media-channel music-queue"
+      title="Fila"
+      eyebrow={queue.length > 0 ? `A seguir · ${queue.length}` : undefined}
+    >
+      {queue.length === 0 ? (
+        <p className="hint queue-empty">
+          Nada na fila. Use <Icon name="queue" size={16} label="pôr na fila" /> na biblioteca ou nos
+          pontos.
+        </p>
+      ) : (
+        <ol className="queue-list" aria-label="Fila">
+          {order.map((id, i) => {
+            const q = byId.get(id);
+            if (!q) return null;
+            const asset = media.assets.find((a) => a.id === q.asset_id);
+            const title = asset?.title ?? '—';
+            const length =
+              (q.to_ms ?? asset?.duration_ms ?? null) === null
+                ? null
+                : (q.to_ms ?? asset!.duration_ms!) - (q.from_ms ?? 0);
+            return (
+              <li
+                key={id}
+                ref={(el) => {
+                  itemRef(id)(el);
+                  flipRef(id)(el);
+                }}
+                className={cx('queue-row', draggingId === id && 'is-dragging')}
+              >
+                <button
+                  type="button"
+                  className="media-ib grip"
+                  aria-label={`Arrastar ${title} (setas mudam a posição)`}
+                  {...handleProps(id)}
+                >
+                  <Icon name="grip" size={18} />
+                </button>
+                <span className="queue-idx">{i + 1}</span>
+                <span className="queue-two">
+                  <span className="queue-title">{title}</span>
+                  <small>{describeItem(asset, q.from_ms, q.to_ms)}</small>
+                </span>
+                <span className="media-len">{fmtTime(length)}</span>
+                <button
+                  type="button"
+                  className="media-ib"
+                  aria-label={`Tirar ${title} da fila`}
+                  onClick={() => void controller.dequeue(id)}
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {queue.length > 0 && (
+        <div className="queue-foot">
+          <Button variant="ghost" size="sm" onClick={() => void controller.clearQueue()}>
+            Limpar fila
+          </Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function LibraryCard({ onEdit }: { onEdit: (id: string) => void }) {
+  const controller = useMediaController()!;
+  const media = useMedia();
+  const list = useLibrary('music');
+  const move = useMoveAsset(list);
+  const remove = useRemoveAsset();
+  const [open, setOpen] = useState<string | null>(null);
+  const flipRef = useFlip(`${list.map((a) => a.id).join('|')}#${open}`);
+  const row = media.rows.music;
+
+  return (
+    <Card aria-label="Biblioteca de músicas" className="media-channel" title="Biblioteca">
+      {list.length === 0 ? (
+        <p className="hint">Nenhuma música ainda. Envie abaixo.</p>
+      ) : (
+        <div className="lib-list">
+          {list.map((a, i) => {
+            const current = row && row.status !== 'idle' && row.asset_id === a.id;
+            const isOpen = open === a.id;
+            return (
+              <Fragment key={a.id}>
+                <div
+                  ref={flipRef(a.id)}
+                  className={cx('lib-row', current && 'is-on', isOpen && 'is-open')}
+                >
+                  <MoveButtons
+                    title={a.title}
+                    index={i}
+                    count={list.length}
+                    onMove={(to) => move(a.id, to)}
+                  />
+                  <button
+                    type="button"
+                    className="lib-title"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpen(isOpen ? null : a.id)}
+                  >
+                    <Icon name="chevron-right" size={16} className="lib-chev" />
+                    <span className="lib-name">{a.title}</span>
+                  </button>
+                  {a.points.length > 0 && (
+                    <span className="note lib-meta">
+                      {a.points.length} {a.points.length === 1 ? 'ponto' : 'pontos'}
+                    </span>
+                  )}
+                  <span className="media-len">{fmtTime(a.duration_ms)}</span>
+                  <button
+                    type="button"
+                    className="media-ib"
+                    aria-label={`Pôr ${a.title} na fila`}
+                    title="Pôr na fila"
+                    onClick={() => void controller.enqueue(a.id)}
+                  >
+                    <Icon name="queue" size={18} />
+                  </button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    aria-label={`Tocar ${a.title}`}
+                    disabled={current}
+                    onClick={() => void controller.prepareMusic(a.id)}
+                  >
+                    {current ? (row.status === 'preparing' ? 'Carregando' : 'Tocando') : 'Tocar'}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon="trash"
+                    aria-label={`Apagar ${a.title}`}
+                    onClick={() => void remove(a)}
+                  />
+                </div>
+                {isOpen && (
+                  <div ref={flipRef(`${a.id}#points`)} className="lib-points">
+                    <PointsPanel asset={a} onEdit={() => onEdit(a.id)} />
+                  </div>
+                )}
+              </Fragment>
+            );
+          })}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/** Under an open library row: the track's points and areas, to play or queue. */
+function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void }) {
+  const controller = useMediaController()!;
+  const hasPeaks = Boolean(asset.peaks);
+  useEffect(() => {
+    if (!hasPeaks) void controller.ensurePeaks(asset.id);
+  }, [controller, asset.id, hasPeaks]);
+
+  if (asset.points.length === 0) {
+    return (
+      <div className="pgrp">
+        <span className="small pnone">Nenhum ponto nesta música.</span>
+        <Button variant="secondary" size="sm" onClick={onEdit}>
+          Marcar pontos
+        </Button>
+      </div>
+    );
+  }
+  const areas = areasOf(asset.points);
+  return (
+    <>
+      <PointsMap
+        peaks={asset.peaks}
+        durationMs={asset.duration_ms}
+        points={asset.points}
+        label={`Pontos em ${asset.title}: ${asset.points.map((p) => `${p.name} ${fmtTime(p.ms)}`).join(', ')}`}
+      />
+      <div className="pgrp">
+        <span className="note plab">começar de</span>
+        <div className="pchips">
+          {asset.points.map((p) => (
+            <span key={p.id} className="pchip">
+              <button
+                type="button"
+                className="pchip-go"
+                aria-label={`Tocar ${asset.title} a partir de ${p.name}`}
+                onClick={() =>
+                  void controller.prepareMusic(asset.id, { from_ms: p.ms, to_ms: null })
+                }
+              >
+                <Icon name="play" size={14} />
+                <span>{p.name}</span>
+                <time>{fmtTime(p.ms)}</time>
+              </button>
+              <button
+                type="button"
+                className="media-ib"
+                aria-label={`Pôr ${asset.title} na fila a partir de ${p.name}`}
+                onClick={() => void controller.enqueue(asset.id, { from_ms: p.ms, to_ms: null })}
+              >
+                <Icon name="queue" size={16} />
+              </button>
+            </span>
+          ))}
+        </div>
+      </div>
+      {areas.length > 0 && (
+        <div className="pgrp">
+          <span className="note plab">áreas</span>
+          <div className="pchips">
+            {areas.map(({ from, to }) => {
+              const name = `${from.name} → ${to.name}`;
+              const item = { from_ms: from.ms, to_ms: to.ms };
+              return (
+                <span key={`${from.id}-${to.id}`} className="pchip is-area">
+                  <button
+                    type="button"
+                    className="pchip-go"
+                    aria-label={`Tocar a área ${name} de ${asset.title}`}
+                    onClick={() => void controller.prepareMusic(asset.id, item)}
+                  >
+                    <Icon name="play" size={14} />
+                    <span>{name}</span>
+                    <time>{fmtTime(to.ms - from.ms)}</time>
+                  </button>
+                  <button
+                    type="button"
+                    className="media-ib"
+                    aria-label={`Pôr na fila a área ${name} de ${asset.title}`}
+                    onClick={() => void controller.enqueue(asset.id, item)}
+                  >
+                    <Icon name="queue" size={16} />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      <div>
+        <Button variant="ghost" size="sm" icon="flag" onClick={onEdit}>
+          Editar pontos
+        </Button>
+      </div>
+    </>
+  );
+}

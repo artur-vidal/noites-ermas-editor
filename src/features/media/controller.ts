@@ -51,6 +51,8 @@ export interface MediaSnapshot {
   /** Cutscene to show when the video channel is active; `loaded` once it can play here. */
   video: { row: PlaybackRow; loaded: boolean; asset: MediaAsset | null } | null;
   localVolume: Record<AudioChannel, number>;
+  /** GM: the volume sent with every sound effect. */
+  sfxVolume: number;
   error: string | null;
 }
 
@@ -59,6 +61,7 @@ const ROW_COLUMNS =
 /** The GM commits the next queue item this long before it is due (everyone gets it in time). */
 const ADVANCE_EARLY_MS = 2500;
 const VOLUME_KEY = 'vagalumes:volume';
+const SFX_VOLUME_KEY = 'vagalumes:sfx-volume';
 const TICK_MS = 1000;
 const TRACK_DEBOUNCE_MS = 150;
 /** Music/ambience recently played stay decoded this many at a time (quick replays). */
@@ -69,6 +72,15 @@ const KEEP_RECENT = 2;
  * previous one's channels are fully removed (React remounts, logins) before subscribing.
  */
 let teardown: Promise<unknown> = Promise.resolve();
+
+function loadSfxVolume(): number {
+  try {
+    const v = Number(localStorage.getItem(SFX_VOLUME_KEY));
+    return localStorage.getItem(SFX_VOLUME_KEY) !== null && v >= 0 && v <= 1 ? v : 1;
+  } catch {
+    return 1;
+  }
+}
 
 function loadVolumes(): Record<AudioChannel, number> {
   const base = { music: 1, ambience: 1, sfx: 1, video: 1 };
@@ -122,6 +134,7 @@ export class MediaController {
   private lastTracked = '';
   private error: string | null = null;
   private localVolume = loadVolumes();
+  private sfxVolume = loadSfxVolume();
   /** Token of the music item the GM already advanced the queue from (once per item). */
   private advancedFrom: string | null = null;
   /** Waveforms being computed (GM), per asset. */
@@ -178,6 +191,7 @@ export class MediaController {
           }
         : null,
       localVolume: { ...this.localVolume },
+      sfxVolume: this.sfxVolume,
       error: this.error,
     };
   }
@@ -237,7 +251,7 @@ export class MediaController {
       .on(
         'broadcast',
         { event: 'sfx' },
-        ({ payload }) => void this.onSfx(payload as { assetId: string }),
+        ({ payload }) => void this.onSfx(payload as { assetId: string; volume?: number }),
       )
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
@@ -671,13 +685,13 @@ export class MediaController {
 
   // ----- sound effects -----
 
-  private async onSfx({ assetId }: { assetId: string }): Promise<void> {
+  private async onSfx({ assetId, volume }: { assetId: string; volume?: number }): Promise<void> {
     if (!this.joined) return;
     // A sound uploaded moments ago may not be in this device's library yet.
     if (!this.assets.has(assetId)) await this.loadAssets();
     const asset = this.assets.get(assetId);
     if (!asset) return;
-    this.engine.playSfx(await this.buffer(asset));
+    this.engine.playSfx(await this.buffer(asset), volume ?? 1);
   }
 
   // ----- GM controls (RLS: only the GM can update playback_state) -----
@@ -863,7 +877,28 @@ export class MediaController {
   }
 
   async playSfx(assetId: string): Promise<void> {
-    await this.sessionChannel?.send({ type: 'broadcast', event: 'sfx', payload: { assetId } });
+    await this.sessionChannel?.send({
+      type: 'broadcast',
+      event: 'sfx',
+      payload: { assetId, volume: this.sfxVolume },
+    });
+  }
+
+  /** GM: the effect volume, sent with each effect (kept on this device). */
+  setSfxVolume(v: number): void {
+    this.sfxVolume = Math.max(0, Math.min(1, v));
+    try {
+      localStorage.setItem(SFX_VOLUME_KEY, String(this.sfxVolume));
+    } catch {
+      // storage unavailable: keep it for this session only
+    }
+    this.emit();
+  }
+
+  /** Nothing playing: prepares the queue's first item. */
+  async playQueue(): Promise<void> {
+    await this.clock.ensure();
+    return this.commit(cmd.prepareFromQueue(this.rows, this.commandContext()));
   }
 
   /** The GM hears a sound effect alone (the click unlocks audio here, joined or not). */
@@ -871,7 +906,7 @@ export class MediaController {
     const asset = this.assets.get(assetId);
     if (!asset) return;
     await this.engine.unlock();
-    this.engine.playSfx(await this.buffer(asset));
+    this.engine.playSfx(await this.buffer(asset), this.sfxVolume);
   }
 
   // ----- GM: library -----

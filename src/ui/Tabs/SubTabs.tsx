@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { cx } from '../cx';
 import { rovingKeyDown } from './roving';
 import './SubTabs.css';
 
-export type SubTabItem = { id: string; label: string };
+export type SubTabItem = { id: string; label: string; badge?: ReactNode };
 
 /**
  * The pill switch inside a tab (Informações: Progresso / Inventário / Vínculos / Biografia).
@@ -56,6 +56,7 @@ export function SubTabs({
             onKeyDown={(e) => rovingKeyDown(e, items, i, onChange)}
           >
             {t.label}
+            {t.badge}
           </button>
         );
       })}
