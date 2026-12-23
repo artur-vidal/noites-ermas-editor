@@ -585,3 +585,70 @@ test('the queue plays on by itself; areas repeat with "repeat this item"', async
     expect(pos!).toBeLessThan(2010);
   }
 });
+
+test('consecutive areas play on without a jump; the queue repeats them; any item can be played now', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await joinSession(gm);
+  await joinSession(ana);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  await upload(gm, 'music', 'degraus.wav', 'audio/wav', toneWav(24, 300));
+  type Api = {
+    __media: {
+      getSnapshot(): {
+        assets: { id: string; title: string }[];
+        rows: Record<string, { status: string; from_ms: number | null }>;
+      };
+      stop(c: string): Promise<void>;
+      clearQueue(): Promise<void>;
+      setSettings(c: string, v: unknown): Promise<void>;
+      setLoopMode(m: string): Promise<void>;
+      setPoints(id: string, p: unknown[]): Promise<void>;
+      enqueue(id: string, item: unknown): Promise<void>;
+      playQueue(): Promise<void>;
+    };
+  };
+  await gm.evaluate(async () => {
+    const m = (window as unknown as Api).__media;
+    const id = m.getSnapshot().assets.find((a) => a.title === 'degraus')!.id;
+    await m.stop('music');
+    await m.clearQueue();
+    // A crossfade must not cut a consecutive area short.
+    await m.setSettings('music', { fade_in_ms: 1500, fade_out_ms: 1500, transition: 'crossfade' });
+    await m.setPoints(id, [
+      { id: 'a', name: 'A', ms: 2000 },
+      { id: 'b', name: 'B', ms: 6000 },
+      { id: 'c', name: 'C', ms: 10000 },
+    ]);
+    await m.setLoopMode('queue');
+    await m.enqueue(id, { from_ms: 2000, to_ms: 6000 });
+    await m.enqueue(id, { from_ms: 6000, to_ms: 10000 });
+    await m.playQueue();
+  });
+  const music = gm.getByRole('region', { name: 'Canal: Música' });
+  await music.getByRole('button', { name: 'Começar' }).click({ timeout: 20_000 });
+
+  // Across the A → B boundary (6 s) the position only moves forward.
+  const fromOf = async () => (await rowsOf(ana)).music as unknown as { from_ms: number | null };
+  let last = -1;
+  const t0 = Date.now();
+  let crossed = false;
+  while (Date.now() - t0 < 9_000 && !crossed) {
+    const pos = (await debug(ana)).actual;
+    if (pos !== null && last >= 0) expect(pos).toBeGreaterThanOrEqual(last - 50);
+    if (pos !== null) last = pos;
+    crossed = (await fromOf()).from_ms === 6000 && last > 6500;
+    await ana.waitForTimeout(200);
+  }
+  expect(crossed).toBe(true);
+  // Repeating the queue: back to A after B.
+  await expect.poll(async () => (await fromOf()).from_ms, { timeout: 10_000 }).toBe(2000);
+
+  // "Tocar agora" on the queued B: it starts at once (everyone has the track).
+  const queue = gm.getByRole('region', { name: 'Fila de reprodução' });
+  await queue.getByRole('button', { name: 'Tocar agora: degraus, área B → C' }).click();
+  await expect.poll(async () => (await fromOf()).from_ms, { timeout: 3_000 }).toBe(6000);
+  expect((await rowsOf(ana)).music?.status).toBe('playing');
+});

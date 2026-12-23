@@ -6,6 +6,7 @@ import type { PlaybackPoint } from './controller';
 import { useMedia, useMediaController } from './mediaContext';
 import { areasOf, fmtPrecise, fmtTime, parseTime } from './mediaFormat';
 import { StartButtons } from './mediaUi';
+import { heardTime } from './audioEngine';
 import { binPeaks, decodeOffline } from './peaks';
 import { positionAt } from './timeline';
 import { LiveTime } from './Waveform';
@@ -285,8 +286,9 @@ function EditorBody({
   const previewPosition = useCallback(() => {
     const a = audio.current;
     if (!a.ctx || !a.src) return headRef.current;
-    const latency = (a.ctx as AudioContext & { outputLatency?: number }).outputLatency ?? 0;
-    return a.from + Math.max(0, a.ctx.currentTime - a.at - latency) * 1000;
+    // Where the sound coming out of the speakers is, not where the audio thread is: a point
+    // marked on what the GM hears lands on it.
+    return a.from + Math.max(0, heardTime(a.ctx) - a.at) * 1000;
   }, []);
 
   const stopPreview = useCallback(() => {

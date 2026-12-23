@@ -1,4 +1,5 @@
 import { RateFollower } from './audioSync';
+import { continuesItem } from './commands';
 import { itemRange, positionAt, type PlaybackRow } from './timeline';
 
 export type AudioChannel = 'music' | 'ambience' | 'sfx' | 'video';
@@ -18,11 +19,13 @@ type FadeRow = Pick<
   PlaybackRow,
   'status' | 'started_at' | 'offset_ms' | 'loop' | 'fade_in_ms' | 'fade_out_ms' | 'transition'
 > &
-  Partial<Pick<PlaybackRow, 'from_ms' | 'to_ms'>>;
+  Partial<Pick<PlaybackRow, 'from_ms' | 'to_ms' | 'token' | 'queue'>>;
 
 interface Voice {
   key: string;
   assetId: string;
+  /** The item it plays (a new token = another item, even in the same track). */
+  token: string | null;
   source: AudioBufferSourceNode;
   gain: GainNode;
   /** AudioContext time at which media position `offsetMs` played. */
@@ -41,6 +44,22 @@ interface Voice {
   anchorMs: number;
   rate: number;
   follower: RateFollower;
+}
+
+/**
+ * The context time of the sample leaving the speakers right now. Measured by the browser
+ * (getOutputTimestamp) where available — the reported latency alone is a coarse estimate
+ * that some browsers update mid-playback, which would look like the music jumped.
+ */
+export function heardTime(ctx: AudioContext): number {
+  const ts = ctx.getOutputTimestamp?.();
+  if (ts && ts.contextTime !== undefined && ts.performanceTime) {
+    const t = ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
+    // Sanity: it can't be ahead of the render clock, nor absurdly far behind it.
+    if (t <= ctx.currentTime + 0.005 && t > ctx.currentTime - 1) return t;
+  }
+  const c = ctx as AudioContext & { outputLatency?: number };
+  return ctx.currentTime - (c.outputLatency ?? c.baseLatency ?? 0);
 }
 
 /**
@@ -83,25 +102,8 @@ export class AudioEngine {
   }
 
   /** Seconds between scheduling a sound and hearing it on this device (estimate). */
-  private outputLatency(): number {
-    const c = this.ctx as (AudioContext & { outputLatency?: number }) | null;
-    return c ? (c.outputLatency ?? c.baseLatency ?? 0) : 0;
-  }
-
-  /**
-   * The context time of the sample leaving the speakers right now. Measured by the browser
-   * (getOutputTimestamp) where available — the reported latency alone is a coarse estimate
-   * that some browsers update mid-playback, which would look like the music jumped.
-   */
   private heardCtxTime(): number {
-    const ctx = this.ctx!;
-    const ts = ctx.getOutputTimestamp?.();
-    if (ts && ts.contextTime !== undefined && ts.performanceTime) {
-      const t = ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
-      // Sanity: it can't be ahead of the render clock, nor absurdly far behind it.
-      if (t <= ctx.currentTime + 0.005 && t > ctx.currentTime - 1) return t;
-    }
-    return ctx.currentTime - this.outputLatency();
+    return heardTime(this.ctx!);
   }
 
   /**
@@ -152,6 +154,31 @@ export class AudioEngine {
       offsetMs = due.positionMs;
     }
 
+    const token = row.token ?? null;
+    const next = row.queue?.[0];
+    /** The next queue item picks up exactly where this one stops (consecutive areas). */
+    const continuedAfter = next
+      ? continuesItem({ asset_id: assetId, to_ms: row.to_ms ?? null }, next)
+      : false;
+    /** This item picks up where the one playing stops: the sound simply goes on. */
+    const continues =
+      !!current &&
+      current.assetId === assetId &&
+      current.token !== token &&
+      !current.loop &&
+      Math.abs(current.rangeEnd - rangeStart) < 1;
+
+    if (continues && pos.waitMs > 0) {
+      // Keep the music going from where it is now, straight into this item: a new source
+      // takes over in a few milliseconds (same audio, same place: inaudible), then plays on.
+      const t = now + SCHEDULE_MARGIN_S;
+      const fromMs = this.positionAtCtx(current, t);
+      if (fromMs < current.rangeEnd - 1) {
+        when = t;
+        offsetMs = fromMs;
+      }
+    }
+
     const gain = this.ctx.createGain();
     gain.connect(this.out[channel]);
     const source = this.ctx.createBufferSource();
@@ -164,11 +191,13 @@ export class AudioEngine {
     }
     source.connect(gain);
 
-    // Fade in, from the shared timeline: everyone (late joiners too, and re-schedules) gets the
-    // same level at the same moment. Measured on the unwrapped position, so loops don't re-fade.
+    // Fade in from the item's start, on the shared timeline: everyone (late joiners too, and
+    // re-schedules) gets the same level at the same moment. Measured on the unwrapped position,
+    // so loops don't re-fade; an item that continues the previous one doesn't fade at all.
     const serverAtWhen = serverNow + (when - now + L) * 1000;
-    const sinceStart = row.offset_ms + (serverAtWhen - (row.started_at ?? serverAtWhen));
-    const fadeIn = row.fade_in_ms;
+    const sinceStart =
+      row.offset_ms - rangeStart + (serverAtWhen - (row.started_at ?? serverAtWhen));
+    const fadeIn = continues ? 0 : row.fade_in_ms;
     let fadeInEnd = when + DECLICK_S;
     gain.gain.setValueAtTime(0, when);
     if (fadeIn > 0 && sinceStart < fadeIn) {
@@ -176,11 +205,13 @@ export class AudioEngine {
       fadeInEnd = when + (fadeIn - Math.max(0, sinceStart)) / 1000;
     }
     gain.gain.linearRampToValueAtTime(1, fadeInEnd);
-    // Fade out at the natural end of a non-looping item (the track's end or the area's).
-    if (!row.loop && row.fade_out_ms > 0) {
+    // Fade out at the natural end of a non-looping item (the track's end or the area's) —
+    // just a click-free edge when the next area continues it (that one takes over before).
+    if (!row.loop) {
       const endAt = when + (rangeEnd - offsetMs) / 1000;
-      const fadeFrom = Math.max(fadeInEnd, endAt - row.fade_out_ms / 1000);
-      if (fadeFrom < endAt) {
+      const fade = continuedAfter ? DECLICK_S : row.fade_out_ms / 1000;
+      const fadeFrom = Math.max(fadeInEnd, endAt - fade);
+      if (fade > 0 && fadeFrom < endAt) {
         gain.gain.setValueAtTime(1, fadeFrom);
         gain.gain.linearRampToValueAtTime(0, endAt);
       }
@@ -193,19 +224,23 @@ export class AudioEngine {
     }
 
     if (current) {
-      if (current.assetId !== assetId) {
-        // A different track replaces this one: crossfade from the new start, or (sequence)
-        // fade out so it's silent exactly when the new one starts.
+      if (continues) {
+        this.fadeOut(current, SWAP_S, when);
+      } else if (current.assetId !== assetId || current.token !== token) {
+        // Another item replaces this one (another track, or another part of it): crossfade
+        // from the new start, or (sequence) fade out so it's silent exactly when it starts.
         const out = Math.max(SWAP_S, row.fade_out_ms / 1000);
         const from = row.transition === 'sequence' ? Math.max(now, when - out) : when;
         this.fadeOut(current, out, from);
       } else {
+        // The same item re-scheduled (drift fix, jump, loop change): a quick, inaudible swap.
         this.fadeOut(current, SWAP_S, when);
       }
     }
     this.voices[channel] = {
       key,
       assetId,
+      token,
       source,
       gain,
       ctxStart: when,

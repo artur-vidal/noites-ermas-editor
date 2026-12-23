@@ -497,7 +497,8 @@ export class MediaController {
       if (row.status === 'playing') {
         this.engine.play(
           channel,
-          `${asset.id}|${row.token}|${row.started_at}|${row.offset_ms}|${row.loop}|${row.from_ms}|${row.to_ms}`,
+          // Whether the next queue item continues this one changes how its end is scheduled.
+          `${asset.id}|${row.token}|${row.started_at}|${row.offset_ms}|${row.loop}|${row.from_ms}|${row.to_ms}|${row.queue[0] ? cmd.continuesItem(row, row.queue[0]) : false}`,
           asset.id,
           buffer,
           row,
@@ -667,7 +668,9 @@ export class MediaController {
     const music = this.rows.music;
     const at = cmd.nextStartsAt(this.rows, ctx);
     if (music?.token && at !== null && this.advancedFrom !== music.token) {
-      if (ctx.now >= at - ADVANCE_EARLY_MS) {
+      // Early, but never before the current item has begun: short items would otherwise
+      // chain one advance after another before any of them got to play.
+      if (ctx.now >= Math.max(at - ADVANCE_EARLY_MS, music.started_at ?? 0)) {
         this.advancedFrom = music.token;
         void this.commit(cmd.advance(this.rows, ctx, Math.max(at, ctx.now + ctx.lead)));
       }
@@ -818,6 +821,24 @@ export class MediaController {
   async clearQueue(): Promise<void> {
     await this.clock.ensure();
     return this.commit(cmd.clearQueue(this.rows, this.commandContext()));
+  }
+
+  /**
+   * Jumps to an item of the queue: at once when everyone already has its track (the one
+   * playing, or the next one, preloaded), otherwise it is prepared ("Começar" once loaded).
+   */
+  async playQueued(id: string): Promise<void> {
+    await this.clock.ensure();
+    const music = this.rows.music;
+    const item = music?.queue.find((q) => q.id === id);
+    if (!music || !item) return;
+    const loaded = item.asset_id === music.asset_id || item.asset_id === music.queue[0]?.asset_id;
+    if (music.token) this.advancedFrom = music.token;
+    if (!loaded) {
+      this.musicAudible =
+        music.status === 'playing' || (music.status === 'preparing' && this.musicAudible);
+    }
+    return this.commit(cmd.playQueued(this.rows, this.commandContext(), id, loaded));
   }
 
   /** "Próxima": jumps to the queue's next item now. */

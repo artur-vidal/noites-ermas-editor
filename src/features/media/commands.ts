@@ -287,10 +287,48 @@ export function nextStartsAt(rows: Rows, ctx: CommandContext): number | null {
   const duration = ctx.durationOf(music.asset_id);
   const end = itemEndsAt(music, duration);
   if (end === null) return null;
-  if (music.transition !== 'crossfade') return end;
+  // The next area picks up exactly where this one stops: no overlap, it simply goes on.
+  if (music.transition !== 'crossfade' || continuesItem(music, music.queue[0]!)) return end;
   const { start, end: itemEnd } = itemRange(music, duration);
   const length = itemEnd === null ? 0 : itemEnd - start;
   return end - Math.min(music.fade_out_ms, length / 2);
+}
+
+/** `next` starts in the same track exactly where the current item ends (consecutive areas). */
+export function continuesItem(
+  current: Pick<PlaybackRow, 'asset_id' | 'to_ms'>,
+  next: Pick<QueueItem, 'asset_id' | 'from_ms'>,
+): boolean {
+  return (
+    current.asset_id !== null &&
+    current.asset_id === next.asset_id &&
+    current.to_ms !== null &&
+    next.from_ms !== null &&
+    Math.abs(current.to_ms - next.from_ms) < 1
+  );
+}
+
+/**
+ * The queue once its item at `index` becomes the current one. Repeating the queue keeps the
+ * cycle: what comes after it, then the item that was playing (`withCurrent`), then what it
+ * skipped. Otherwise the skipped items leave the queue, as in music apps.
+ */
+function queueAfter(music: PlaybackRow, ctx: CommandContext, index: number, withCurrent: boolean) {
+  const skipped = music.queue.slice(0, index);
+  const after = music.queue.slice(index + 1);
+  if (music.loop_mode !== 'queue') return after;
+  const current: QueueItem[] =
+    withCurrent && music.asset_id
+      ? [
+          {
+            id: ctx.newToken(),
+            asset_id: music.asset_id,
+            from_ms: music.from_ms,
+            to_ms: music.to_ms,
+          },
+        ]
+      : [];
+  return [...after, ...current, ...skipped];
 }
 
 /**
@@ -301,19 +339,7 @@ export function advance(rows: Rows, ctx: CommandContext, at: number): Changes {
   const music = rows.music;
   const next = music?.queue[0];
   if (!music || !next) return {};
-  const rest = music.queue.slice(1);
-  const queue: QueueItem[] =
-    music.loop_mode === 'queue' && music.asset_id
-      ? [
-          ...rest,
-          {
-            id: ctx.newToken(),
-            asset_id: music.asset_id,
-            from_ms: music.from_ms,
-            to_ms: music.to_ms,
-          },
-        ]
-      : rest;
+  const queue = queueAfter(music, ctx, 0, true);
   return {
     music: {
       asset_id: next.asset_id,
@@ -339,6 +365,39 @@ export function prepareFromQueue(rows: Rows, ctx: CommandContext): Changes {
   const queue = music.queue.slice(1);
   const prepared = prepareMusic(rows, ctx, next.asset_id, next).music!;
   return { music: { ...prepared, queue, loop: musicLoops(music.loop_mode, queue.length) } };
+}
+
+/**
+ * Jump to any item of the queue. When everyone already has its track (`loaded`: the track
+ * playing now, or the next one, preloaded) and something is playing, it starts at once;
+ * otherwise it is prepared like any other start (everyone loads, then "Começar").
+ */
+export function playQueued(rows: Rows, ctx: CommandContext, id: string, loaded: boolean): Changes {
+  const music = rows.music;
+  const index = music ? music.queue.findIndex((q) => q.id === id) : -1;
+  if (!music || index < 0) return {};
+  const item = music.queue[index]!;
+  const active = music.status === 'playing' || music.status === 'paused';
+  const queue = queueAfter(music, ctx, index, active);
+  const loop = musicLoops(music.loop_mode, queue.length);
+  if (!(loaded && active)) {
+    return { music: { ...prepareMusic(rows, ctx, item.asset_id, item).music!, queue, loop } };
+  }
+  return {
+    music: {
+      asset_id: item.asset_id,
+      status: 'playing',
+      token: ctx.newToken(),
+      started_at: ctx.now + ctx.lead,
+      offset_ms: item.from_ms ?? 0,
+      from_ms: item.from_ms,
+      to_ms: item.to_ms,
+      start_with: null,
+      queue,
+      loop,
+    },
+    ...stopAmbience(rows),
+  };
 }
 
 /** "Próxima": the next item starts now (everyone has it loaded already). */

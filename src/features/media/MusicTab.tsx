@@ -292,6 +292,15 @@ function QueueCard() {
                 <button
                   type="button"
                   className="media-ib"
+                  aria-label={`Tocar agora: ${title}, ${describeItem(asset, q.from_ms, q.to_ms)}`}
+                  title="Tocar agora"
+                  onClick={() => void controller.playQueued(id)}
+                >
+                  <Icon name="play" size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="media-ib"
                   aria-label={`Tirar ${title} da fila`}
                   onClick={() => void controller.dequeue(id)}
                 >
