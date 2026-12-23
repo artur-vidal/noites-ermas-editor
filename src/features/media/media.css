@@ -1194,11 +1194,14 @@
   left: 0;
   right: 0;
   top: 0;
+  z-index: 1;
   height: 26px;
   border-bottom: 1px solid var(--rule);
-  pointer-events: none;
+  cursor: ew-resize;
+  user-select: none;
 }
 .pe-ruler span {
+  pointer-events: none;
   position: absolute;
   top: 0;
   height: 100%;
@@ -1293,7 +1296,9 @@
   position: absolute;
   top: 0;
   bottom: 0;
+  left: 0;
   width: 1.5px;
+  will-change: transform;
   background: var(--ink);
 }
 .pe-mini-view {

@@ -120,9 +120,10 @@ export function PointsEditor({ assetId, onClose }: { assetId: string; onClose: (
         title="Pontos de reprodução"
         actions={
           <Tip label="Ajuda: como marcar">
-            Clique na onda para mover a agulha; arraste para rolar; Ctrl + roda do mouse dá zoom.
-            Ouvir toca só para você (espaço também). Marcar ponto (ou M) cria um ponto na agulha;
-            arraste a bandeira para ajustá-lo. Dois pontos seguidos formam uma área.
+            Clique na onda para mover a agulha; arraste a onda para rolar, ou a régua de tempo (no
+            topo) para levar a agulha; Ctrl + roda do mouse dá zoom. Ouvir toca só para você (espaço
+            também). Marcar ponto (ou M) cria um ponto na agulha; arraste a bandeira para ajustá-lo.
+            Dois pontos seguidos formam uma área.
           </Tip>
         }
       >
@@ -206,6 +207,19 @@ function EditorBody({
   );
   const [head, setHeadState] = useState(0);
   const headRef = useRef(0);
+  /**
+   * The view pages along with the preview while the needle is in it. Moving the view away
+   * from the needle lets the GM look elsewhere; playing from somewhere, or "Seguir agulha",
+   * brings it back.
+   */
+  const followRef = useRef(true);
+  const [following, setFollowingState] = useState(true);
+  const setFollowing = useCallback((on: boolean) => {
+    followRef.current = on;
+    setFollowingState(on);
+  }, []);
+  /** The GM is dragging the needle along the time ruler: the preview doesn't move it. */
+  const scrubbing = useRef(false);
   const [previewing, setPreviewing] = useState(false);
   const [moving, setMoving] = useState<{ id: string; ms: number } | null>(null);
   const [hoverArea, setHoverArea] = useState<string | null>(null);
@@ -240,7 +254,9 @@ function EditorBody({
         needle.current.style.transform = `translateX(${x}px)`;
         needle.current.style.opacity = x < 0 || x > w ? '0' : '1';
       }
-      if (miniNeedle.current) miniNeedle.current.style.left = `${(ms / duration) * 100}%`;
+      const m = miniNeedle.current;
+      if (m)
+        m.style.transform = `translateX(${(ms / duration) * (m.parentElement?.clientWidth ?? 0)}px)`;
       if (clock.current) clock.current.textContent = fmtPrecise(ms);
     },
     [duration],
@@ -334,9 +350,10 @@ function EditorBody({
         setPreviewing(false);
         setHead(duration);
       };
+      setFollowing(true);
       setPreviewing(true);
     },
-    [buffer, duration, setHead],
+    [buffer, duration, setHead, setFollowing],
   );
 
   // While the GM previews, the session's music and ambience step aside on this device only.
@@ -345,17 +362,20 @@ function EditorBody({
     return () => controller.engine.setPreviewing(false);
   }, [controller, previewing]);
 
-  // Needle follows the preview; the view pages along when it runs off the right edge.
+  // Needle follows the preview; while following, the view pages along at the right edge.
   useEffect(() => {
     if (!previewing) return;
     let frame = 0;
     const loop = () => {
+      frame = requestAnimationFrame(loop);
+      if (scrubbing.current) return;
       const t = previewPosition();
       headRef.current = t;
       const v = viewRef.current;
-      if (t > v.start + v.span || t < v.start) setView({ start: t - v.span * 0.05, span: v.span });
+      if (followRef.current && (t > v.start + v.span || t < v.start)) {
+        setView({ start: t - v.span * 0.05, span: v.span });
+      }
       paintNeedle(t);
-      frame = requestAnimationFrame(loop);
     };
     loop();
     return () => {
@@ -398,6 +418,24 @@ function EditorBody({
     return v.start + ((clientX - r.left) / r.width) * v.span;
   };
 
+  /** The GM moves the view: following goes on only while the needle stays in it. */
+  const moveView = useCallback(
+    (v: View) => {
+      setView(v);
+      const n = viewRef.current;
+      setFollowing(headRef.current >= n.start && headRef.current <= n.start + n.span);
+    },
+    [setView, setFollowing],
+  );
+
+  /** Back to the needle: the view shows it and follows the preview again. */
+  const followNeedle = () => {
+    const v = viewRef.current;
+    const t = headRef.current;
+    if (t < v.start || t > v.start + v.span) setView({ start: t - v.span * 0.05, span: v.span });
+    setFollowing(true);
+  };
+
   const zoomTo = (zoom: number, around?: number) => {
     const v = viewRef.current;
     const span = duration / clamp(zoom, 1, MAX_ZOOM);
@@ -407,7 +445,7 @@ function EditorBody({
         ? headRef.current
         : v.start + v.span / 2);
     const ratio = (anchor - v.start) / v.span;
-    setView({ span, start: anchor - ratio * span });
+    moveView({ span, start: anchor - ratio * span });
   };
 
   // Ctrl/⌘ + wheel zooms around the pointer; Shift + wheel (or a sideways wheel) pans. A plain
@@ -423,16 +461,16 @@ function EditorBody({
         const anchor = msAt(e.clientX);
         const span = v.span * factor;
         const ratio = (anchor - v.start) / v.span;
-        setView({ span, start: anchor - ratio * span });
+        moveView({ span, start: anchor - ratio * span });
       } else if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
         e.preventDefault();
         const d = (e.shiftKey ? e.deltaY : e.deltaX) / el.clientWidth;
-        setView({ span: v.span, start: v.start + d * v.span });
+        moveView({ span: v.span, start: v.start + d * v.span });
       }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [setView]);
+  }, [moveView]);
 
   /** A press on the waveform: a click moves the needle, a drag pans the view. */
   const onWavePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -446,7 +484,7 @@ function EditorBody({
       const dx = ev.clientX - startX;
       if (!panning && Math.abs(dx) < PAN_THRESHOLD) return;
       panning = true;
-      setView({
+      moveView({
         span: startView.span,
         start: startView.start - (dx / el.clientWidth) * startView.span,
       });
@@ -457,6 +495,42 @@ function EditorBody({
       el.removeEventListener('pointercancel', up);
       if (panning) return;
       const t = msAt(ev.clientX);
+      setFollowing(true);
+      if (previewing) void startPreview(t);
+      else setHead(t);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  };
+
+  /**
+   * The time ruler: press or drag to move the needle (the view stays put). While previewing,
+   * the sound jumps there on release.
+   */
+  const onRulerPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    const el = e.currentTarget;
+    el.setPointerCapture(e.pointerId);
+    e.preventDefault(); // no text selection (it would cancel the drag)
+    scrubbing.current = true;
+    let t = 0;
+    const to = (clientX: number) => {
+      t = clamp(msAt(clientX), 0, duration);
+      headRef.current = t;
+      paintNeedle(t);
+    };
+    to(e.clientX);
+    const move = (ev: PointerEvent) => to(ev.clientX);
+    const up = (ev: PointerEvent) => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      // A cancelled drag has no position: it stays where it was last.
+      if (ev.type === 'pointerup') to(ev.clientX);
+      scrubbing.current = false;
+      setFollowing(true);
       if (previewing) void startPreview(t);
       else setHead(t);
     };
@@ -474,7 +548,7 @@ function EditorBody({
       const r = el.getBoundingClientRect();
       const t = ((clientX - r.left) / r.width) * duration;
       const v = viewRef.current;
-      setView({ span: v.span, start: t - v.span / 2 });
+      moveView({ span: v.span, start: t - v.span / 2 });
     };
     centre(e.clientX);
     const move = (ev: PointerEvent) => centre(ev.clientX);
@@ -553,6 +627,11 @@ function EditorBody({
           {fmtPrecise(head)}
         </span>
         {previewing && <span className="note pe-alone">ouvindo só você</span>}
+        {previewing && !following && (
+          <Button variant="ghost" size="sm" onClick={followNeedle}>
+            Seguir agulha
+          </Button>
+        )}
         <span className="pe-spacer" />
         <div className="pe-zoom" role="group" aria-label="Zoom">
           <button
@@ -588,7 +667,7 @@ function EditorBody({
             className="media-ib"
             aria-label="Ver a música inteira"
             title="Ver a música inteira"
-            onClick={() => setView({ start: 0, span: duration })}
+            onClick={() => moveView({ start: 0, span: duration })}
           >
             <Icon name="fit" size={16} />
           </button>
@@ -617,7 +696,12 @@ function EditorBody({
           e.preventDefault();
         }}
       >
-        <div className="pe-ruler" aria-hidden="true">
+        <div
+          className="pe-ruler"
+          aria-hidden="true"
+          title="Arraste para mover a agulha"
+          onPointerDown={onRulerPointerDown}
+        >
           {ticksFor(view).map((t) => (
             <span key={t.ms} style={{ left: x(t.ms) }}>
               {t.label}
@@ -764,7 +848,7 @@ function EditorBody({
                     title="Mostrar a área na onda"
                     onClick={() => {
                       const pad = (to.ms - from.ms) * 0.08;
-                      setView({ start: from.ms - pad, span: to.ms - from.ms + 2 * pad });
+                      moveView({ start: from.ms - pad, span: to.ms - from.ms + 2 * pad });
                       setHead(from.ms);
                     }}
                   >

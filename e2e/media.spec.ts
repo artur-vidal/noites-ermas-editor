@@ -692,3 +692,57 @@ test('consecutive areas play on without a jump; the queue repeats them; any item
   await expect(queue.getByRole('listitem')).toHaveCount(2);
   await expect(queue.locator('li[aria-current="true"]')).toContainText('área B → C');
 });
+
+test('points editor: the view can leave the needle while previewing; the ruler moves the needle', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  await upload(gm, 'music', 'longa.wav', 'audio/wav', toneWav(40, 500));
+  const library = gm.getByRole('region', { name: 'Biblioteca de músicas' });
+  await library.getByRole('button', { name: 'longa', exact: true }).click();
+  await library.getByRole('button', { name: /^(Marcar|Editar) pontos$/ }).click();
+  const wave = gm.getByRole('slider', { name: 'Onda de longa' });
+  await expect(wave).toBeVisible({ timeout: 20_000 });
+  const viewBox = gm.locator('.pe-mini-view');
+  const viewLeft = () => viewBox.evaluate((el) => (el as HTMLElement).style.left);
+
+  // Zoom in, listen from the start, then drag the view far ahead of the needle.
+  await gm.getByRole('button', { name: 'Mais zoom' }).click();
+  await gm.getByRole('button', { name: 'Mais zoom' }).click();
+  await gm.getByRole('button', { name: 'Ouvir (só você)' }).click();
+  const box = (await wave.boundingBox())!;
+  const y = box.y + box.height * 0.7;
+  await gm.mouse.move(box.x + box.width * 0.9, y);
+  await gm.mouse.down();
+  await gm.mouse.move(box.x + box.width * 0.1, y, { steps: 8 });
+  await gm.mouse.up();
+  const away = await viewLeft();
+  expect(parseFloat(away)).toBeGreaterThan(10);
+  // The preview keeps playing and the view stays where the GM left it.
+  await expect(gm.getByRole('button', { name: 'Seguir agulha' })).toBeVisible();
+  await gm.waitForTimeout(1500);
+  expect(await viewLeft()).toBe(away);
+  // "Seguir agulha": back to the needle.
+  await gm.getByRole('button', { name: 'Seguir agulha' }).click();
+  await expect.poll(async () => parseFloat(await viewLeft())).toBeLessThan(10);
+  await expect(gm.getByRole('button', { name: 'Seguir agulha' })).toBeHidden();
+  await gm.getByRole('button', { name: 'Parar de ouvir' }).click();
+
+  // Dragging along the ruler moves the needle, not the view.
+  const before = await viewLeft();
+  const ruler = gm.locator('.pe-ruler');
+  const r = (await ruler.boundingBox())!;
+  await gm.mouse.move(r.x + r.width * 0.2, r.y + r.height / 2);
+  await gm.mouse.down();
+  await gm.mouse.move(r.x + r.width * 0.6, r.y + r.height / 2, { steps: 6 });
+  await gm.mouse.up();
+  expect(await viewLeft()).toBe(before);
+  const view = await viewBox.evaluate((el) => ({
+    left: parseFloat((el as HTMLElement).style.left),
+    width: parseFloat((el as HTMLElement).style.width),
+  }));
+  const expected = ((view.left + view.width * 0.6) / 100) * 40_000;
+  const now = Number(await wave.getAttribute('aria-valuenow'));
+  expect(Math.abs(now - expected)).toBeLessThan(400);
+});
