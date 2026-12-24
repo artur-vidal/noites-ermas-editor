@@ -539,9 +539,39 @@
   min-width: 22px;
   text-align: right;
 }
-/* Nothing in the tree is selected as text while a track is dragged. */
+/* Rows a search (or a closed folder) hides stay mounted, just not shown. */
+.lib-tree [hidden] {
+  display: none;
+}
+/* A long library: rows off screen are skipped (layout and paint) until they come into view. */
+.lib-tree > .lib-row:not(.lib-root):not(.is-dragging) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+/* Nothing in the tree is selected as text while a row is dragged. */
 .lib-tree {
+  position: relative;
   user-select: none;
+}
+/* Where a dragged row would land (moved by transform). */
+.lib-drop-line {
+  position: absolute;
+  z-index: 4;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--glow-ink);
+  opacity: 0;
+  pointer-events: none;
+}
+.lib-drop-line.is-on {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--paper-raised);
+}
+.lib-drop-line.is-nested {
+  left: 28px;
 }
 .lib-nested {
   padding-left: 28px;

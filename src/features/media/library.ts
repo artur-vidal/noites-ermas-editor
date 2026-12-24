@@ -88,3 +88,71 @@ export function rootAfterDeleting(tree: RootItem[], folderId: string) {
     return item.tracks.map((t) => ({ id: t.id, folder: false }));
   });
 }
+
+/** What is dragged in the music library. */
+export type DragItem = { kind: 'track' | 'folder'; id: string };
+/** The root's container id (folders are containers too, by their ids). */
+export const ROOT = 'root';
+/**
+ * Where a dragged item lands: a container (the root, or a folder by id) and a position among
+ * its items as they are now (the dragged item included, if it is there).
+ */
+export type DropAt = { container: string; index: number };
+
+export type Placement =
+  /** The root's new order; `trackId` left its folder for the root. */
+  | { kind: 'root'; items: { id: string; folder: boolean }[]; trackId: string | null }
+  /** A folder's new order of tracks; `trackId` is the one placed in it. */
+  | { kind: 'folder'; folderId: string; ids: string[]; trackId: string };
+
+const rootEntry = (i: RootItem) =>
+  i.kind === 'folder' ? { id: i.folder.id, folder: true } : { id: i.asset.id, folder: false };
+
+/**
+ * The new arrangement once `item` is dropped at `at`, or null when nothing changes (or the
+ * drop isn't allowed: folders only live in the root).
+ */
+export function placeItem(tree: RootItem[], item: DragItem, at: DropAt): Placement | null {
+  if (item.kind === 'folder' && at.container !== ROOT) return null;
+  // Where it is now.
+  let from: DropAt | null = null;
+  tree.forEach((i, k) => {
+    if (i.kind === 'folder' && item.kind === 'folder' && i.folder.id === item.id)
+      from = { container: ROOT, index: k };
+    if (i.kind === 'track' && item.kind === 'track' && i.asset.id === item.id)
+      from = { container: ROOT, index: k };
+    if (i.kind === 'folder' && item.kind === 'track') {
+      const t = i.tracks.findIndex((x) => x.id === item.id);
+      if (t >= 0) from = { container: i.folder.id, index: t };
+    }
+  });
+  if (!from) return null;
+  const src: DropAt = from;
+  let index = at.index;
+  if (src.container === at.container) {
+    if (src.index < index) index -= 1;
+    if (index === src.index) return null;
+  }
+  if (at.container === ROOT) {
+    const moving =
+      src.container === ROOT
+        ? tree[src.index]!
+        : (() => {
+            const f = tree.find((i) => i.kind === 'folder' && i.folder.id === src.container);
+            const t = f && f.kind === 'folder' ? f.tracks[src.index]! : null;
+            return { kind: 'track' as const, asset: t! };
+          })();
+    const rest = tree.filter((i) => rootKey(i) !== rootKey(moving));
+    rest.splice(Math.max(0, Math.min(rest.length, index)), 0, moving);
+    return {
+      kind: 'root',
+      items: rest.map(rootEntry),
+      trackId: item.kind === 'track' && src.container !== ROOT ? item.id : null,
+    };
+  }
+  const folder = tree.find((i) => i.kind === 'folder' && i.folder.id === at.container);
+  if (!folder || folder.kind !== 'folder') return null;
+  const ids = folder.tracks.map((t) => t.id).filter((id) => id !== item.id);
+  ids.splice(Math.max(0, Math.min(ids.length, index)), 0, item.id);
+  return { kind: 'folder', folderId: at.container, ids, trackId: item.id };
+}

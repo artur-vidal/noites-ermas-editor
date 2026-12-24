@@ -21,6 +21,11 @@ export function useFlip(
   { enter = true, skip = null }: { enter?: boolean; skip?: string | null } = {},
 ) {
   const nodes = useRef(new Map<string, HTMLElement>());
+  // Which row to leave alone: read when the list changes (a change of it alone moves nothing).
+  const skipRef = useRef(skip);
+  useEffect(() => {
+    skipRef.current = skip;
+  }, [skip]);
   const refs = useRef(new Map<string, (el: HTMLElement | null) => void>());
   const last = useRef(new Map<string, Pos>());
   /** Positions recorded at least once (nothing animates before that). */
@@ -80,35 +85,50 @@ export function useFlip(
     }
     const time = ms(DURATION.base);
     const animate = time > 0;
+    // Read every position first, then start the animations: reading a position after an
+    // animation started forces the browser to lay the page out again, once per row.
     const next = new Map<string, Pos>();
     for (const [key, el] of nodes.current) {
-      const pos = { left: el.offsetLeft, top: el.offsetTop };
-      next.set(key, pos);
-      if (!animate || key === skip || typeof el.animate !== 'function') continue;
-      const prev = last.current.get(key);
-      if (!prev) {
-        if (!enter) continue;
-        el.animate(
-          [
-            { opacity: 0, transform: 'translateY(4px)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: time, easing: EASING.out },
-        );
-        continue;
+      next.set(key, { left: el.offsetLeft, top: el.offsetTop });
+    }
+    if (animate) {
+      // Only rows on (or near) the screen animate: off-screen ones just take their new place.
+      // A long list (a big music library) would otherwise run hundreds of animations at once.
+      const margin = window.innerHeight / 2;
+      const onScreen = new Set<string>();
+      for (const [key, el] of nodes.current) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > -margin && r.top < window.innerHeight + margin) onScreen.add(key);
       }
-      const dx = prev.left - pos.left;
-      const dy = prev.top - pos.top;
-      if (dx || dy) {
-        el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
-          duration: time,
-          easing: EASING.out,
-        });
+      for (const [key, el] of nodes.current) {
+        if (key === skipRef.current || !onScreen.has(key) || typeof el.animate !== 'function')
+          continue;
+        const pos = next.get(key)!;
+        const prev = last.current.get(key);
+        if (!prev) {
+          if (!enter) continue;
+          el.animate(
+            [
+              { opacity: 0, transform: 'translateY(4px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            { duration: time, easing: EASING.out },
+          );
+          continue;
+        }
+        const dx = prev.left - pos.left;
+        const dy = prev.top - pos.top;
+        if (dx || dy) {
+          el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+            duration: time,
+            easing: EASING.out,
+          });
+        }
       }
     }
     for (const key of refs.current.keys()) if (!nodes.current.has(key)) refs.current.delete(key);
     last.current = next;
-  }, [version, enter, skip, measureAll]);
+  }, [version, enter, measureAll]);
 
   return flipRef;
 }

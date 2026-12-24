@@ -3,6 +3,7 @@ import { subscribeThenLoad } from '../../lib/realtime';
 import { AudioEngine, type AudioChannel } from './audioEngine';
 import { ServerClock } from './clock';
 import * as cmd from './commands';
+import type { Placement } from './library';
 import { isPlayable } from './mediaFormat';
 import { decodeOffline, storedPeaks } from './peaks';
 import {
@@ -487,6 +488,33 @@ export class MediaController {
     this.applyRootOrder(root);
     this.emit();
     const { error } = await this.client.rpc('reorder_media_root', { p_items: root });
+    if (error) await this.reloadLibrary(error);
+  }
+
+  /** A drag in the music library landed (see library.placeItem): shown at once, then saved. */
+  async place(p: Placement): Promise<void> {
+    const moved = p.trackId ? this.assets.get(p.trackId) : undefined;
+    const folderId = p.kind === 'folder' ? p.folderId : null;
+    const changesFolder = moved !== undefined && (moved.folder_id ?? null) !== folderId;
+    if (moved && changesFolder) this.assets.set(moved.id, { ...moved, folder_id: folderId });
+    if (p.kind === 'root') this.applyRootOrder(p.items);
+    else
+      p.ids.forEach((id, i) => {
+        const a = this.assets.get(id);
+        if (a) this.assets.set(id, { ...a, sort_order: i });
+      });
+    this.emit();
+    if (moved && changesFolder) {
+      const { error } = await this.client
+        .from('media_assets')
+        .update({ folder_id: folderId })
+        .eq('id', moved.id);
+      if (error) return this.reloadLibrary(error);
+    }
+    const { error } =
+      p.kind === 'root'
+        ? await this.client.rpc('reorder_media_root', { p_items: p.items })
+        : await this.client.rpc('reorder_media', { p_ids: p.ids });
     if (error) await this.reloadLibrary(error);
   }
 

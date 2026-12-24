@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { MediaAsset, MediaFolder } from './controller';
 import {
   matchesSearch,
+  placeItem,
   moveInList,
   musicTree,
   rootAfterDeleting,
@@ -65,5 +66,57 @@ describe('the music library tree', () => {
       { id: 'b', folder: false },
       { id: 'f2', folder: true },
     ]);
+  });
+});
+
+describe('dragging in the music library', () => {
+  const folders = [folder('f1', 1), folder('f2', 3)];
+  const tracks = [track('a', 0), track('b', 2), track('x', 0, 'f1'), track('y', 1, 'f1')];
+  const tree = musicTree(tracks, folders); // a, f1[x, y], b, f2[]
+
+  it('reorders the root (positions count the dragged item, as they are now)', () => {
+    expect(placeItem(tree, { kind: 'track', id: 'a' }, { container: 'root', index: 3 })).toEqual({
+      kind: 'root',
+      items: [
+        { id: 'f1', folder: true },
+        { id: 'b', folder: false },
+        { id: 'a', folder: false },
+        { id: 'f2', folder: true },
+      ],
+      trackId: null,
+    });
+    // Folders move in the root too; dropping right where it is changes nothing.
+    expect(
+      placeItem(tree, { kind: 'folder', id: 'f2' }, { container: 'root', index: 0 })!.kind,
+    ).toBe('root');
+    expect(placeItem(tree, { kind: 'track', id: 'a' }, { container: 'root', index: 1 })).toBeNull();
+  });
+
+  it('reorders inside a folder, moves into one, and out to the root', () => {
+    expect(placeItem(tree, { kind: 'track', id: 'y' }, { container: 'f1', index: 0 })).toEqual({
+      kind: 'folder',
+      folderId: 'f1',
+      ids: ['y', 'x'],
+      trackId: 'y',
+    });
+    expect(placeItem(tree, { kind: 'track', id: 'b' }, { container: 'f1', index: 1 })).toEqual({
+      kind: 'folder',
+      folderId: 'f1',
+      ids: ['x', 'b', 'y'],
+      trackId: 'b',
+    });
+    const out = placeItem(tree, { kind: 'track', id: 'x' }, { container: 'root', index: 0 });
+    expect(out).toMatchObject({ kind: 'root', trackId: 'x' });
+    expect(out!.kind === 'root' && out!.items.map((i) => i.id)).toEqual([
+      'x',
+      'a',
+      'f1',
+      'b',
+      'f2',
+    ]);
+  });
+
+  it('folders stay in the root', () => {
+    expect(placeItem(tree, { kind: 'folder', id: 'f2' }, { container: 'f1', index: 0 })).toBeNull();
   });
 });

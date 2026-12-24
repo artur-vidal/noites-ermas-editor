@@ -93,6 +93,8 @@ export async function resetPlayerSheet() {
     }),
   });
   await fetch(`${url}/rest/v1/media_assets?kind=neq.__none__`, { method: 'DELETE', headers });
+  // The music library's folders too (left over from earlier runs, they shift the rows).
+  await fetch(`${url}/rest/v1/media_folders?name=neq.__none__`, { method: 'DELETE', headers });
   // GM notes removed.
   await fetch(`${url}/rest/v1/gm_notes?character_id=not.is.null`, { method: 'DELETE', headers });
   // GM list changes removed.

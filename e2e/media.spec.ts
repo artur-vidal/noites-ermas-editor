@@ -1184,7 +1184,7 @@ test('the points editor has its own page: address, reload, back', async ({ brows
   });
 });
 
-test('music library: folders in a root, drag (with scrolling) and menu, arrows, search', async ({
+test('music library: folders in a root; the grip reorders and moves (with scrolling), menu, keys, search', async ({
   browser,
 }) => {
   const gm = await login(browser, E2E_USERS.gm);
@@ -1241,28 +1241,38 @@ test('music library: folders in a root, drag (with scrolling) and menu, arrows, 
 
   // Drag a track from the bottom of a long library up to the folder: the page scrolls.
   await gm.setViewportSize({ width: 1280, height: 560 });
-  const grip = lib.getByRole('button', { name: `Arrastar Feira ${R} para uma pasta` });
+  const gripOf = (n: string) =>
+    lib.getByRole('button', { name: `Mover ${n} ${R} (arraste, ou ↑ ↓)` });
+  const grip = gripOf('Feira');
   await grip.scrollIntoViewIfNeeded();
   const g = (await grip.boundingBox())!;
   await gm.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await gm.mouse.down();
   await gm.mouse.move(g.x + g.width / 2, g.y - 20, { steps: 4 });
   await gm.mouse.move(g.x + g.width / 2, 8, { steps: 6 });
+  // The page scrolls up by itself while the pointer sits at the window's top edge: once the
+  // folder shows, go straight to it (out of the edge, so the scrolling stops).
   await expect
     .poll(async () => (await folderButton.boundingBox())?.y ?? -1, { timeout: 8_000 })
-    .toBeGreaterThan(90);
+    .toBeGreaterThan(120);
   const f = (await folderButton.boundingBox())!;
-  await gm.mouse.move(f.x + 40, f.y + f.height / 2, { steps: 4 });
+  await gm.mouse.move(f.x + 40, f.y + f.height / 2);
+  // Out of the edge the scrolling stops; aim again at where the folder settled.
+  await gm.waitForTimeout(150);
+  const f2 = (await folderButton.boundingBox())!;
+  await gm.mouse.move(f2.x + 44, f2.y + f2.height / 2);
   await gm.mouse.up();
   await expect.poll(() => folderOf('Feira')).toBe(`Combate ${R}`);
-  await gm.setViewportSize({ width: 1280, height: 720 });
+  // The rest without scrolling: a window tall enough for the whole library.
+  await gm.setViewportSize({ width: 1280, height: 2400 });
 
   // The "mover para…" menu does the same (keyboard, touch).
   await lib
     .getByRole('combobox', { name: `Mover Batalha ${R} para…` })
     .selectOption({ label: `Combate ${R}` });
   await expect.poll(() => folderOf('Batalha')).toBe(`Combate ${R}`);
-  // Inside the folder, the arrows move a track among its tracks.
+  // No arrows in the music library: the grip does it all.
+  await expect(lib.getByRole('button', { name: /^Subir / })).toHaveCount(0);
   const inFolder = async () => {
     const s = await snap();
     const id = s.folders.find((x) => x.name === `Combate ${R}`)!.id;
@@ -1272,20 +1282,69 @@ test('music library: folders in a root, drag (with scrolling) and menu, arrows, 
       .map((a) => a.title.split(' ')[0]);
   };
   await expect.poll(inFolder).toEqual(['Feira', 'Batalha']);
-  await lib.getByRole('button', { name: `Subir Batalha ${R}` }).click();
+  // Inside the folder: ↑ on the grip moves a track up among its tracks.
+  await gripOf('Batalha').focus();
+  await gm.keyboard.press('ArrowUp');
   await expect.poll(inFolder).toEqual(['Batalha', 'Feira']);
-  // In the root, the folder moves among the folders and loose tracks.
-  await expect(lib.getByRole('button', { name: `Subir Combate ${R}` })).toBeDisabled();
-  await lib.getByRole('button', { name: `Descer Combate ${R}` }).click();
-  await expect(lib.getByRole('button', { name: `Subir Combate ${R}` })).toBeEnabled();
+  /** Drags a grip and drops it on the upper or lower part of a row. */
+  const dragOnto = async (handle: typeof grip, rowOf: string, part: number) => {
+    // Centred, away from the window's edges (where the page would start scrolling).
+    await handle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const g2 = (await handle.boundingBox())!;
+    const target = lib.locator('.lib-row', { hasText: rowOf }).first();
+    await gm.mouse.move(g2.x + g2.width / 2, g2.y + g2.height / 2);
+    await gm.mouse.down();
+    await gm.mouse.move(g2.x + g2.width / 2, g2.y + g2.height / 2 + 12, { steps: 3 });
+    const t = (await target.boundingBox())!;
+    await gm.mouse.move(t.x + 60, t.y + t.height * part, { steps: 6 });
+    await gm.mouse.up();
+  };
+  // Dragging reorders inside a folder too: Feira dropped on Batalha's upper half goes first.
+  await dragOnto(gripOf('Feira'), `Batalha ${R}`, 0.2);
+  await expect.poll(inFolder).toEqual(['Feira', 'Batalha']);
+  // ...and out of the folder, between two loose tracks of the root.
+  const rootOrder = async () => {
+    const s = await snap();
+    const mine = (t: string) => t.endsWith(` ${R}`);
+    return [
+      ...s.folders.filter((f) => mine(f.name)).map((f) => ({ n: f.name, o: f.sort_order })),
+      ...s.assets
+        .filter((a) => a.kind === 'music' && !a.folder_id && mine(a.title))
+        .map((a) => ({ n: a.title, o: a.sort_order })),
+    ]
+      .sort((a, b) => a.o - b.o)
+      .map((x) => x.n.split(' ')[0]);
+  };
+  await dragOnto(gripOf('Batalha'), `Chuva ${R}`, 0.2);
+  await expect.poll(() => folderOf('Batalha')).toBe('Raiz');
+  await expect
+    .poll(async () => {
+      const o = await rootOrder();
+      return o.indexOf('Batalha') === o.indexOf('Chuva') - 1;
+    })
+    .toBe(true);
+  // A folder moves in the root by its grip as well.
+  const before = (await rootOrder()).indexOf('Combate');
+  await dragOnto(
+    lib.getByRole('button', { name: `Mover a pasta Combate ${R} (arraste, ou ↑ ↓)` }),
+    `Ruínas ${R}`,
+    0.8,
+  );
+  await expect.poll(async () => (await rootOrder()).indexOf('Combate')).not.toBe(before);
+  await expect
+    .poll(async () => {
+      const o = await rootOrder();
+      return o.indexOf('Combate') === o.indexOf('Ruínas') + 1;
+    })
+    .toBe(true);
 
-  // Search: matching tracks, in their folders; the arrows rest meanwhile.
+  // Search: matching tracks, in their folders; dragging rests meanwhile.
   const search = lib.getByRole('searchbox', { name: 'Buscar música' });
-  await search.fill(`batalha ${R}`);
-  await expect(lib.getByRole('button', { name: `Tocar Batalha ${R}` })).toBeVisible();
+  await search.fill(`feira ${R}`);
+  await expect(lib.getByRole('button', { name: `Tocar Feira ${R}` })).toBeVisible();
   await expect(lib.getByRole('button', { name: `Tocar Taverna ${R}` })).toHaveCount(0);
   await expect(folderButton).toBeVisible();
-  await expect(lib.getByRole('button', { name: `Subir Batalha ${R}` })).toBeDisabled();
+  await expect(gripOf('Feira')).toBeDisabled();
   await lib.getByRole('button', { name: 'Limpar a busca' }).click();
   await expect(lib.getByRole('button', { name: `Tocar Taverna ${R}` })).toBeVisible();
 
