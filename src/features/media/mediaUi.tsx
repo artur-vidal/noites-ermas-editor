@@ -169,16 +169,18 @@ export function FadeSettings({
   );
 }
 
-/** Up / down arrows that move an item in its library. */
+/** Up / down arrows that move an item in its library (off while a search filters it). */
 export function MoveButtons({
   title,
   index,
   count,
+  disabled = false,
   onMove,
 }: {
   title: string;
   index: number;
   count: number;
+  disabled?: boolean;
   onMove: (to: number) => void;
 }) {
   return (
@@ -187,7 +189,7 @@ export function MoveButtons({
         type="button"
         className="icon-btn"
         aria-label={`Subir ${title}`}
-        disabled={index === 0}
+        disabled={disabled || index === 0}
         onClick={() => onMove(index - 1)}
       >
         <Icon name="chevron-up" size={16} />
@@ -196,12 +198,48 @@ export function MoveButtons({
         type="button"
         className="icon-btn"
         aria-label={`Descer ${title}`}
-        disabled={index === count - 1}
+        disabled={disabled || index === count - 1}
         onClick={() => onMove(index + 1)}
       >
         <Icon name="chevron-down" size={16} />
       </button>
     </span>
+  );
+}
+
+/** The search box over a library: filters by title (no case, no accents). */
+export function SearchField({
+  value,
+  onChange,
+  label,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  label: string;
+}) {
+  return (
+    <div className="lib-search" role="search">
+      <Icon name="search" size={16} className="lib-search-icon" />
+      <input
+        type="search"
+        value={value}
+        placeholder="Buscar"
+        aria-label={label}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && onChange('')}
+      />
+      {value && (
+        <button
+          type="button"
+          className="media-ib"
+          aria-label="Limpar a busca"
+          title="Limpar a busca"
+          onClick={() => onChange('')}
+        >
+          <Icon name="close" size={14} />
+        </button>
+      )}
+    </div>
   );
 }
 

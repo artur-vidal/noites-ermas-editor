@@ -1183,3 +1183,138 @@ test('the points editor has its own page: address, reload, back', async ({ brows
     timeout: 20_000,
   });
 });
+
+test('music library: folders in a root, drag (with scrolling) and menu, arrows, search', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  const R = String(Date.now() % 100000);
+  const names = [
+    'Taverna',
+    'Batalha',
+    'Emboscada',
+    'Chuva',
+    'Floresta',
+    'Ruínas',
+    'Porto',
+    'Feira',
+  ];
+  const strip = gm.getByRole('form', { name: 'Enviar músicas' });
+  await strip.getByLabel(/^Arquivos de/).setInputFiles(
+    names.map((n, i) => ({
+      name: `${n} ${R}.wav`,
+      mimeType: 'audio/wav',
+      buffer: toneWav(1, 300 + i * 40),
+    })),
+  );
+  await strip.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(strip.getByText(/Enviado:/)).toBeVisible({ timeout: 30_000 });
+  const lib = gm.getByRole('region', { name: 'Biblioteca de músicas' });
+  type Snap = {
+    folders: { id: string; name: string; sort_order: number }[];
+    assets: {
+      id: string;
+      title: string;
+      kind: string;
+      folder_id: string | null;
+      sort_order: number;
+    }[];
+  };
+  const snap = () =>
+    gm.evaluate(() =>
+      (window as unknown as { __media: { getSnapshot(): Snap } }).__media.getSnapshot(),
+    );
+  const folderOf = async (title: string) => {
+    const s = await snap();
+    const a = s.assets.find((x) => x.title === `${title} ${R}`)!;
+    return s.folders.find((f) => f.id === a.folder_id)?.name ?? 'Raiz';
+  };
+
+  // A new folder sits at the top of the root, ready to be named.
+  await lib.getByRole('button', { name: 'Nova pasta' }).click();
+  const nameBox = lib.getByRole('textbox', { name: /^Nome da pasta/ });
+  await nameBox.fill(`Combate ${R}`);
+  await nameBox.press('Enter');
+  const folderButton = lib.getByRole('button', { name: `Pasta Combate ${R}`, exact: true });
+  await expect(folderButton).toBeVisible();
+
+  // Drag a track from the bottom of a long library up to the folder: the page scrolls.
+  await gm.setViewportSize({ width: 1280, height: 560 });
+  const grip = lib.getByRole('button', { name: `Arrastar Feira ${R} para uma pasta` });
+  await grip.scrollIntoViewIfNeeded();
+  const g = (await grip.boundingBox())!;
+  await gm.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await gm.mouse.down();
+  await gm.mouse.move(g.x + g.width / 2, g.y - 20, { steps: 4 });
+  await gm.mouse.move(g.x + g.width / 2, 8, { steps: 6 });
+  await expect
+    .poll(async () => (await folderButton.boundingBox())?.y ?? -1, { timeout: 8_000 })
+    .toBeGreaterThan(90);
+  const f = (await folderButton.boundingBox())!;
+  await gm.mouse.move(f.x + 40, f.y + f.height / 2, { steps: 4 });
+  await gm.mouse.up();
+  await expect.poll(() => folderOf('Feira')).toBe(`Combate ${R}`);
+  await gm.setViewportSize({ width: 1280, height: 720 });
+
+  // The "mover para…" menu does the same (keyboard, touch).
+  await lib
+    .getByRole('combobox', { name: `Mover Batalha ${R} para…` })
+    .selectOption({ label: `Combate ${R}` });
+  await expect.poll(() => folderOf('Batalha')).toBe(`Combate ${R}`);
+  // Inside the folder, the arrows move a track among its tracks.
+  const inFolder = async () => {
+    const s = await snap();
+    const id = s.folders.find((x) => x.name === `Combate ${R}`)!.id;
+    return s.assets
+      .filter((a) => a.folder_id === id)
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((a) => a.title.split(' ')[0]);
+  };
+  await expect.poll(inFolder).toEqual(['Feira', 'Batalha']);
+  await lib.getByRole('button', { name: `Subir Batalha ${R}` }).click();
+  await expect.poll(inFolder).toEqual(['Batalha', 'Feira']);
+  // In the root, the folder moves among the folders and loose tracks.
+  await expect(lib.getByRole('button', { name: `Subir Combate ${R}` })).toBeDisabled();
+  await lib.getByRole('button', { name: `Descer Combate ${R}` }).click();
+  await expect(lib.getByRole('button', { name: `Subir Combate ${R}` })).toBeEnabled();
+
+  // Search: matching tracks, in their folders; the arrows rest meanwhile.
+  const search = lib.getByRole('searchbox', { name: 'Buscar música' });
+  await search.fill(`batalha ${R}`);
+  await expect(lib.getByRole('button', { name: `Tocar Batalha ${R}` })).toBeVisible();
+  await expect(lib.getByRole('button', { name: `Tocar Taverna ${R}` })).toHaveCount(0);
+  await expect(folderButton).toBeVisible();
+  await expect(lib.getByRole('button', { name: `Subir Batalha ${R}` })).toBeDisabled();
+  await lib.getByRole('button', { name: 'Limpar a busca' }).click();
+  await expect(lib.getByRole('button', { name: `Tocar Taverna ${R}` })).toBeVisible();
+
+  // Deleting the folder: its tracks go back to the root.
+  await lib.getByRole('button', { name: `Apagar a pasta Combate ${R}` }).click();
+  await gm.getByRole('button', { name: 'Apagar pasta' }).click();
+  await expect(folderButton).toHaveCount(0);
+  await expect.poll(() => folderOf('Feira')).toBe('Raiz');
+  await expect.poll(() => folderOf('Batalha')).toBe('Raiz');
+});
+
+test('ambience and cutscene libraries can be searched', async ({ browser }) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  const R = String(Date.now() % 100000);
+  await upload(gm, 'ambience', `Chuva Forte ${R}.wav`, 'audio/wav', toneWav(1, 200));
+  await upload(gm, 'ambience', `Vento ${R}.wav`, 'audio/wav', toneWav(1, 250));
+  const list = gm.getByRole('region', { name: 'Lista de ambientes' });
+  await list.getByRole('searchbox', { name: 'Buscar ambiente' }).fill(`chuva ${R}`);
+  await expect(list.getByRole('button', { name: `Tocar Chuva Forte ${R}` })).toBeVisible();
+  await expect(list.getByRole('button', { name: `Tocar Vento ${R}` })).toHaveCount(0);
+  await list.getByRole('searchbox', { name: 'Buscar ambiente' }).fill(`nada ${R}`);
+  await expect(list.getByText('Nada encontrado.')).toBeVisible();
+  // Cutscenes have the same search (the sample cutscene isn't in the repo).
+  if (!existsSync(CUTSCENE)) return;
+  await upload(gm, 'video', `Abertura ${R}.mp4`, 'video/mp4', readFileSync(CUTSCENE));
+  const videos = gm.getByRole('region', { name: 'Lista de cutscenes' });
+  await videos.getByRole('searchbox', { name: 'Buscar cutscene' }).fill(`abertura ${R}`);
+  await expect(videos.getByRole('button', { name: `Exibir Abertura ${R}` })).toBeVisible();
+  await videos.getByRole('searchbox', { name: 'Buscar cutscene' }).fill(`zz ${R}`);
+  await expect(videos.getByText('Nada encontrado.')).toBeVisible();
+});

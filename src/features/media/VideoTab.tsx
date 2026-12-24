@@ -7,11 +7,13 @@ import { fmtTime } from './mediaFormat';
 import {
   MoveButtons,
   ReadyList,
+  SearchField,
   StartButtons,
   StatusBadge,
   UploadStrip,
   VolumeSlider,
 } from './mediaUi';
+import { matchesSearch, normalizeSearch } from './library';
 import { useLibrary, useMoveAsset, useRemoveAsset } from './useMediaLibrary';
 
 /** Cutscenes: everyone loads, the GM starts; music and ambience stop (or pause) meanwhile. */
@@ -25,6 +27,9 @@ export function VideoTab() {
   const move = useMoveAsset(list);
   const remove = useRemoveAsset();
   const flipRef = useFlip(list.map((a) => a.id).join('|'));
+  const [query, setQuery] = useState('');
+  const searching = normalizeSearch(query) !== '';
+  const shown = list.filter((a) => matchesSearch(a.title, query));
   const [withMusic, setWithMusic] = useState('');
   const [pauseAudio, setPauseAudio] = useState(false);
   if (!row) return null;
@@ -101,11 +106,16 @@ export function VideoTab() {
       </Card>
 
       <Card aria-label="Lista de cutscenes" className="media-channel" title="Cutscenes">
+        {list.length > 0 && (
+          <SearchField value={query} onChange={setQuery} label="Buscar cutscene" />
+        )}
         {list.length === 0 ? (
           <p className="hint">Nenhuma cutscene ainda. Envie abaixo.</p>
         ) : (
           <div className="lib-list">
-            {list.map((a, i) => {
+            {shown.length === 0 && <p className="hint lib-none">Nada encontrado.</p>}
+            {shown.map((a) => {
+              const i = list.indexOf(a);
               const on = row.status !== 'idle' && row.asset_id === a.id;
               return (
                 <div key={a.id} ref={flipRef(a.id)} className={cx('lib-row', on && 'is-on')}>
@@ -113,6 +123,7 @@ export function VideoTab() {
                     title={a.title}
                     index={i}
                     count={list.length}
+                    disabled={searching}
                     onMove={(to) => move(a.id, to)}
                   />
                   <span className="lib-name">{a.title}</span>

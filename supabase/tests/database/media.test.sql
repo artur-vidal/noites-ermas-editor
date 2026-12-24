@@ -2,7 +2,7 @@
 -- channel (or a sound effect), so the GM's upcoming cutscenes and tracks stay secret.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(37);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'mestre@noites-ermas.local', '{"username":"mestre"}'),
@@ -60,6 +60,20 @@ select lives_ok(
 select throws_ok(
   $$update public.media_assets set end_ms = 100 where title = 'Tema'$$,
   '23514', null, 'the end always comes after the start');
+-- Folders of the music library (GM only).
+insert into public.media_folders (id, name, sort_order) values
+  ('00000000-0000-0000-0000-0000000000d1', 'Batalhas', 0);
+update public.media_assets set folder_id = '00000000-0000-0000-0000-0000000000d1'
+where title = 'Depois';
+select public.reorder_media_root(
+  '[{"id":"00000000-0000-0000-0000-0000000000f1","folder":false},{"id":"00000000-0000-0000-0000-0000000000d1","folder":true}]');
+select is(
+  (select array[(select sort_order from public.media_assets where title = 'Tema'),
+                (select sort_order from public.media_folders where name = 'Batalhas')]),
+  array[0, 1], 'the root order covers folders and loose tracks together');
+select throws_ok(
+  $$insert into public.media_folders (name) values ('   ')$$,
+  '23514', null, 'a folder needs a name');
 select public.set_playback(
   '[{"channel":"music","asset_id":"00000000-0000-0000-0000-0000000000f1","status":"playing","offset_ms":0,"loop":false,"volume":1,"fade_in_ms":0,"fade_out_ms":0,"transition":"crossfade","from_ms":1000,"to_ms":9000,"loop_mode":"off","queue":[{"id":"q1","asset_id":"00000000-0000-0000-0000-0000000000f4","from_ms":null,"to_ms":null},{"id":"q2","asset_id":"00000000-0000-0000-0000-0000000000f5","from_ms":null,"to_ms":null}]}]');
 select is(
@@ -112,11 +126,19 @@ update public.playback_state set queue_current = 'q2', loop_mode = 'queue' where
 set local role authenticated;
 select ok(exists(select 1 from public.media_assets where title = 'Próxima'),
   'after the last item, repeating the queue: the first is next');
+select is((select count(*)::int from public.media_folders), 0, 'players see no folders');
+select throws_ok(
+  $$insert into public.media_folders (name) values ('Minha')$$,
+  '42501', null, 'players cannot make folders');
 select public.reorder_media(array['00000000-0000-0000-0000-0000000000f4']::uuid[]);
 select is((select sort_order from public.media_assets where title = 'Próxima'), 2,
   'players cannot reorder the library');
 
 reset role;
+delete from public.media_folders where name = 'Batalhas';
+select ok(
+  (select folder_id is null from public.media_assets where title = 'Depois'),
+  'deleting a folder leaves its tracks in the root');
 set local role anon;
 select throws_ok('select count(*) from public.playback_state', '42501', null, 'anon cannot read playback');
 

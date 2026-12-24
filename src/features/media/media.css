@@ -479,6 +479,132 @@
   color: var(--pencil);
   font-size: 16px;
 }
+.lib-meta .vg-icon {
+  vertical-align: -2px;
+}
+
+/* Search over a library. */
+.lib-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 4px 0 12px;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper-sunken);
+}
+.lib-search:focus-within {
+  border-color: var(--glow-ink);
+}
+.lib-search-icon {
+  flex: none;
+  color: var(--pencil);
+}
+.lib-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 500 15px var(--font-sans);
+  outline: none;
+}
+.lib-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.lib-none {
+  padding: 12px 4px;
+}
+
+/* The music library as a tree: the root, its folders, the tracks inside them. */
+.lib-root {
+  min-height: 48px;
+  gap: 10px;
+  padding-left: 8px;
+}
+.lib-root .lib-name {
+  font-weight: 600;
+}
+.lib-root-icon,
+.lib-folder-icon {
+  flex: none;
+  color: var(--glow-ink);
+}
+.lib-folder .lib-name {
+  font-weight: 600;
+}
+.lib-count {
+  min-width: 22px;
+  text-align: right;
+}
+/* Nothing in the tree is selected as text while a track is dragged. */
+.lib-tree {
+  user-select: none;
+}
+.lib-nested {
+  padding-left: 28px;
+}
+.lib-points.lib-nested {
+  padding-left: 40px;
+}
+.lib-folder-empty {
+  margin: 0;
+  padding: 10px 0 12px 64px;
+  border-bottom: 1px solid var(--rule);
+}
+/* A drop target while a track is dragged over it. */
+.lib-row.is-drop,
+.lib-folder-empty.is-drop {
+  background: var(--glow-soft);
+  outline: 1.5px dashed var(--glow-ink);
+  outline-offset: -2px;
+}
+/* The dragged track follows the pointer (transform); targets below it get the pointer. */
+.lib-row.is-dragging {
+  position: relative;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0.85;
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-note);
+}
+.lib-row .grip {
+  width: 28px;
+  cursor: grab;
+  touch-action: none;
+}
+.lib-row.is-dragging .grip {
+  cursor: grabbing;
+}
+/* "Mover para…": an icon with the native menu over it (keyboard and touch friendly). */
+.lib-move {
+  position: relative;
+}
+.lib-move select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.lib-move:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.lib-rename {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border: 0;
+  border-bottom: 1.5px solid var(--glow-ink);
+  background: transparent;
+  color: var(--ink);
+  font: 600 15px var(--font-sans);
+  outline: none;
+}
 .move-btns {
   display: flex;
   flex-direction: column;

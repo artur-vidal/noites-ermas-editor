@@ -281,6 +281,29 @@ export const ICONS = {
       <path d="M5 12h14" />
     </>
   ),
+  folder: (
+    <>
+      <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.2h7.4A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" />
+    </>
+  ),
+  'folder-open': (
+    <>
+      <path d="M4 18.5V7.5A2.5 2.5 0 0 1 6.5 5h3l2 2.2h6A2.5 2.5 0 0 1 20 9.7V11" />
+      <path d="M4 19.5l2.4-7.1A1.5 1.5 0 0 1 7.8 11.4h13.1l-2.6 7.4a1.5 1.5 0 0 1-1.4 1H4.6" />
+    </>
+  ),
+  'folder-plus': (
+    <>
+      <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.2h7.4A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" />
+      <path d="M12 10.5v6M9 13.5h6" />
+    </>
+  ),
+  'folder-move': (
+    <>
+      <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.2h7.4A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" />
+      <path d="M8.5 13.5h7M12.8 10.8l2.7 2.7-2.7 2.7" />
+    </>
+  ),
 } satisfies Record<string, JSX.Element>;
 
 export type IconName = keyof typeof ICONS;
@@ -335,4 +358,8 @@ export const ICON_LABELS: Record<IconName, string> = {
   'chevron-up': 'Subir',
   'chevron-down': 'Descer',
   minus: 'Diminuir',
+  folder: 'Pasta',
+  'folder-open': 'Pasta aberta',
+  'folder-plus': 'Nova pasta',
+  'folder-move': 'Mover para pasta',
 };

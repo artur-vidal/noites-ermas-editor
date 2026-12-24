@@ -25,6 +25,14 @@ export interface PlaybackPoint {
   ms: number;
 }
 
+/** A folder of the music library (GM only; one level: the root holds folders and tracks). */
+export interface MediaFolder {
+  id: string;
+  name: string;
+  /** Position in the root, shared with the loose tracks. */
+  sort_order: number;
+}
+
 export interface MediaAsset {
   id: string;
   kind: MediaKind;
@@ -42,16 +50,20 @@ export interface MediaAsset {
   start_ms: number;
   /** Music only: where it ends ("Fim"); null: the file's end. Nothing plays after it. */
   end_ms: number | null;
+  /** Music only: the folder it is in (null: the root). Its `sort_order` is within it. */
+  folder_id: string | null;
 }
 
 const ASSET_COLUMNS =
-  'id, kind, title, storage_path, duration_ms, size_bytes, sort_order, peaks, points, start_ms, end_ms';
+  'id, kind, title, storage_path, duration_ms, size_bytes, sort_order, peaks, points, start_ms, end_ms, folder_id';
 
 export interface MediaSnapshot {
   joined: boolean;
   rows: Partial<Record<Channel, PlaybackRow>>;
   /** The library has been read at least once (until then, an unknown id may just be loading). */
   assetsLoaded: boolean;
+  /** GM: the music library's folders, in root order (players get none). */
+  folders: MediaFolder[];
   /**
    * The music as heard now. The next queue item is committed a few seconds before it takes
    * over; until then this is still the item playing (what the player shows).
@@ -164,6 +176,7 @@ export class MediaController {
   /** Bumped by "Parar efeitos": an effect still downloading when it came won't play after it. */
   private sfxGen = 0;
   private assetsLoaded = false;
+  private folders: MediaFolder[] = [];
   /** While a new music loads: the music that was on (see MediaSnapshot.musicBefore). */
   private musicBefore: PlaybackRow | null = null;
   /** The music item still heard while the next one is scheduled to take over. */
@@ -214,6 +227,9 @@ export class MediaController {
       joined: this.joined,
       rows: { ...this.rows },
       assetsLoaded: this.assetsLoaded,
+      folders: [...this.folders].sort(
+        (a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'pt-BR'),
+      ),
       musicHeard: this.heardMusic ?? this.rows.music,
       musicBefore: this.musicBefore,
       assets: [...this.assets.values()].sort(
@@ -252,6 +268,10 @@ export class MediaController {
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'media_assets' }, () => {
         void this.loadAssets();
+      })
+      // Only the GM can read folders (RLS): players get no events from it.
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'media_folders' }, () => {
+        void this.loadFolders();
       });
     // Loaded once joined (and after every reconnect), not also right away.
     this.stopLoadFallback = subscribeThenLoad(this.rowsChannel, () => void this.loadAll());
@@ -348,7 +368,7 @@ export class MediaController {
   }
 
   private async loadAll(): Promise<void> {
-    await this.loadAssets();
+    await Promise.all([this.loadAssets(), this.loadFolders()]);
     const { data, error } = await this.client.from('playback_state').select(ROW_COLUMNS);
     if (error) {
       this.error = error.message;
@@ -382,6 +402,110 @@ export class MediaController {
     this.assetsLoaded = true;
     // A playback order may have arrived before its asset was known here: re-apply.
     await this.apply();
+  }
+
+  private async loadFolders(): Promise<void> {
+    if (!this.user.isGm) return;
+    const { data, error } = await this.client.from('media_folders').select('id, name, sort_order');
+    if (error) this.error = error.message;
+    else this.folders = (data ?? []) as MediaFolder[];
+    this.emit();
+  }
+
+  // ----- GM: the music library's folders -----
+
+  /** A failed write: show it and re-read what the server has. */
+  private async reloadLibrary(error: { message: string }): Promise<void> {
+    this.error = error.message;
+    await Promise.all([this.loadAssets(), this.loadFolders()]);
+  }
+
+  /** A new folder at the top of the root. */
+  async createFolder(name: string): Promise<string | null> {
+    const top = Math.min(
+      0,
+      ...this.folders.map((f) => f.sort_order),
+      ...[...this.assets.values()]
+        .filter((a) => a.kind === 'music' && !a.folder_id)
+        .map((a) => a.sort_order),
+    );
+    const folder: MediaFolder = { id: crypto.randomUUID(), name: name.trim(), sort_order: top - 1 };
+    this.folders = [...this.folders, folder];
+    this.emit();
+    const { error } = await this.client.from('media_folders').insert(folder);
+    if (error) {
+      await this.reloadLibrary(error);
+      return null;
+    }
+    return folder.id;
+  }
+
+  async renameFolder(id: string, name: string): Promise<void> {
+    const clean = name.trim();
+    if (!clean) return;
+    this.folders = this.folders.map((f) => (f.id === id ? { ...f, name: clean } : f));
+    this.emit();
+    const { error } = await this.client.from('media_folders').update({ name: clean }).eq('id', id);
+    if (error) await this.reloadLibrary(error);
+  }
+
+  /**
+   * Deletes a folder; its tracks go back to the root, in its place (`root` is the root order
+   * that results, see library.rootAfterDeleting).
+   */
+  async deleteFolder(id: string, root: { id: string; folder: boolean }[]): Promise<void> {
+    for (const a of this.assets.values()) {
+      if (a.folder_id === id) this.assets.set(a.id, { ...a, folder_id: null });
+    }
+    this.folders = this.folders.filter((f) => f.id !== id);
+    this.applyRootOrder(root);
+    this.emit();
+    const moved = await this.client
+      .from('media_assets')
+      .update({ folder_id: null })
+      .eq('folder_id', id);
+    if (moved.error) return this.reloadLibrary(moved.error);
+    const ordered = await this.client.rpc('reorder_media_root', { p_items: root });
+    if (ordered.error) return this.reloadLibrary(ordered.error);
+    const deleted = await this.client.from('media_folders').delete().eq('id', id);
+    if (deleted.error) await this.reloadLibrary(deleted.error);
+  }
+
+  private applyRootOrder(root: { id: string; folder: boolean }[]): void {
+    root.forEach((item, i) => {
+      if (item.folder) {
+        this.folders = this.folders.map((f) => (f.id === item.id ? { ...f, sort_order: i } : f));
+      } else {
+        const a = this.assets.get(item.id);
+        if (a) this.assets.set(a.id, { ...a, sort_order: i });
+      }
+    });
+  }
+
+  /** A new root order: folders and loose tracks together. */
+  async reorderRoot(root: { id: string; folder: boolean }[]): Promise<void> {
+    this.applyRootOrder(root);
+    this.emit();
+    const { error } = await this.client.rpc('reorder_media_root', { p_items: root });
+    if (error) await this.reloadLibrary(error);
+  }
+
+  /** Moves a track into a folder (null: the root), at its end. */
+  async moveToFolder(assetId: string, folderId: string | null): Promise<void> {
+    const a = this.assets.get(assetId);
+    if (!a || a.folder_id === folderId) return;
+    const siblings = [...this.assets.values()].filter(
+      (x) => x.kind === 'music' && x.id !== assetId && (x.folder_id ?? null) === folderId,
+    );
+    const rootFolders = folderId === null ? this.folders.map((f) => f.sort_order) : [];
+    const sort_order = Math.max(-1, ...siblings.map((x) => x.sort_order), ...rootFolders) + 1;
+    this.assets.set(assetId, { ...a, folder_id: folderId, sort_order });
+    this.emit();
+    const { error } = await this.client
+      .from('media_assets')
+      .update({ folder_id: folderId, sort_order })
+      .eq('id', assetId);
+    if (error) await this.reloadLibrary(error);
   }
 
   /** The row points to an asset this client doesn't know yet → refresh the library once. */
