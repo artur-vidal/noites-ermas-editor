@@ -91,10 +91,13 @@ export function PointsEditor({ assetId, onClose }: { assetId: string; onClose: (
   const controller = useMediaController()!;
   const media = useMedia();
   const asset = media.assets.find((a) => a.id === assetId);
+  const known = Boolean(asset);
   const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Opened by its address, the library may still be loading.
+    if (!known) return;
     let alive = true;
     controller
       .fetchAudio(assetId)
@@ -104,7 +107,7 @@ export function PointsEditor({ assetId, onClose }: { assetId: string; onClose: (
     return () => {
       alive = false;
     };
-  }, [controller, assetId]);
+  }, [controller, assetId, known]);
 
   const duration = buffer ? buffer.duration * 1000 : (asset?.duration_ms ?? 0);
   const peaks = useMemo(
@@ -112,6 +115,7 @@ export function PointsEditor({ assetId, onClose }: { assetId: string; onClose: (
     [buffer],
   );
 
+  if (!asset && !media.assetsLoaded) return <p className="hint">Carregando a música…</p>;
   if (!asset) {
     return (
       <Card title="Pontos de reprodução">
@@ -127,7 +131,7 @@ export function PointsEditor({ assetId, onClose }: { assetId: string; onClose: (
       <Card
         aria-label="Pontos de reprodução"
         className="media-channel pe"
-        title="Pontos de reprodução"
+        title={asset.title}
         actions={
           <Tip label="Ajuda: como marcar">
             Clique na onda para mover a agulha; arraste a onda para rolar, ou a régua de tempo (no
@@ -139,7 +143,6 @@ export function PointsEditor({ assetId, onClose }: { assetId: string; onClose: (
           </Tip>
         }
       >
-        <p className="pe-track">{asset.title}</p>
         {error ? (
           <p className="form-error">Não deu para abrir a música: {error}</p>
         ) : !peaks || !buffer ? (

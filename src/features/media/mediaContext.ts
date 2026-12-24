@@ -10,6 +10,7 @@ export function useMediaController(): MediaController | null {
 const EMPTY: MediaSnapshot = {
   joined: false,
   rows: {},
+  assetsLoaded: false,
   musicHeard: undefined,
   musicBefore: null,
   assets: [],

@@ -1131,11 +1131,6 @@
 .pe-strip .row-actions {
   margin: 0;
 }
-.pe-track {
-  margin: -6px 0 0;
-  font: italic 500 24px/1.1 var(--font-serif);
-  color: var(--ink);
-}
 .pe-body {
   display: flex;
   flex-direction: column;

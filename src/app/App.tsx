@@ -28,6 +28,9 @@ const ActionsPage = lazyPage(() =>
 const MediaPage = lazyPage(() =>
   import('../features/media/MediaPage').then((m) => ({ default: m.MediaPage })),
 );
+const PointsPage = lazyPage(() =>
+  import('../features/media/PointsPage').then((m) => ({ default: m.PointsPage })),
+);
 const CombatPage = lazyPage(() =>
   import('../features/combat/CombatPage').then((m) => ({ default: m.CombatPage })),
 );
@@ -117,6 +120,7 @@ export function App() {
                                   <Route path="combate" element={<CombatPage />} />
                                   <Route path="handouts" element={<HandoutsPage />} />
                                   <Route path="midia" element={<MediaPage />} />
+                                  <Route path="midia/pontos/:id" element={<PointsPage />} />
                                   <Route path="historico/:id" element={<HistoryPage />} />
                                   <Route path="backup" element={<BackupPage />} />
                                 </Route>

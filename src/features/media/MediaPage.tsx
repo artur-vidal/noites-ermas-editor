@@ -3,6 +3,7 @@ import { Tip } from '../../ui';
 import { SubTabs } from '../../ui/Tabs/SubTabs';
 import { AmbienceTab } from './AmbienceTab';
 import { useMedia, useMediaController } from './mediaContext';
+import { MEDIA_TAB_KEY as TAB_KEY } from './mediaRoutes';
 import { MusicTab } from './MusicTab';
 import { SfxTab } from './SfxTab';
 import { VideoTab } from './VideoTab';
@@ -16,7 +17,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'sfx', label: 'Efeitos' },
   { id: 'video', label: 'Cutscenes' },
 ];
-const TAB_KEY = 'vg-media-tab';
 
 function initialTab(): TabId {
   try {

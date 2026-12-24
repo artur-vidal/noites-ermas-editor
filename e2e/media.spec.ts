@@ -754,7 +754,7 @@ test('points editor: the view can leave the needle while previewing; the ruler m
   await upload(gm, 'music', 'longa.wav', 'audio/wav', toneWav(40, 500));
   const library = gm.getByRole('region', { name: 'Biblioteca de músicas' });
   await library.getByRole('button', { name: 'longa', exact: true }).click();
-  await library.getByRole('button', { name: /^(Marcar|Editar) pontos$/ }).click();
+  await library.getByRole('link', { name: /^(Marcar|Editar) pontos$/ }).click();
   const wave = gm.getByRole('slider', { name: 'Onda de longa' });
   await expect(wave).toBeVisible({ timeout: 20_000 });
   const viewBox = gm.locator('.pe-mini-view');
@@ -1056,7 +1056,7 @@ test('points editor: the Fim shows at the end of the wave, like the Início at i
   });
   const library = gm.getByRole('region', { name: 'Biblioteca de músicas' });
   await library.getByRole('button', { name: 'bordas', exact: true }).click();
-  await library.getByRole('button', { name: /^(Marcar|Editar) pontos$/ }).click();
+  await library.getByRole('link', { name: /^(Marcar|Editar) pontos$/ }).click();
   const wave = gm.getByRole('slider', { name: 'Onda de bordas' });
   await expect(wave).toBeVisible({ timeout: 20_000 });
   const w = (await wave.boundingBox())!;
@@ -1087,7 +1087,7 @@ test('points editor: dragging a mark to the very end (or out of view) keeps it a
   await upload(gm, 'music', 'quebrada.wav', 'audio/wav', toneWav(20.000725, 450));
   const library = gm.getByRole('region', { name: 'Biblioteca de músicas' });
   await library.getByRole('button', { name: 'quebrada', exact: true }).click();
-  await library.getByRole('button', { name: /^(Marcar|Editar) pontos$/ }).click();
+  await library.getByRole('link', { name: /^(Marcar|Editar) pontos$/ }).click();
   const wave = gm.getByRole('slider', { name: 'Onda de quebrada' });
   await expect(wave).toBeVisible({ timeout: 20_000 });
   const endFlag = gm.locator('.pe-pt.is-end .pe-flag');
@@ -1145,4 +1145,41 @@ test('points editor: dragging a mark to the very end (or out of view) keeps it a
           .assets.find((a) => a.title === 'quebrada')!.points[0]?.ms ?? null,
     );
   await expect.poll(pointMs).toBeLessThan(before - 500);
+});
+
+test('the points editor has its own page: address, reload, back', async ({ browser }) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  await upload(gm, 'music', 'rota.wav', 'audio/wav', toneWav(8, 520));
+  const library = gm.getByRole('region', { name: 'Biblioteca de músicas' });
+  await library.getByRole('button', { name: 'rota', exact: true }).click();
+  await library.getByRole('link', { name: 'Marcar pontos' }).click();
+  await expect(gm).toHaveURL(/\/mestre\/midia\/pontos\/[0-9a-f-]{36}$/);
+  await expect(gm.getByRole('heading', { level: 1, name: 'Pontos de reprodução' })).toBeVisible();
+  await expect(gm.getByRole('slider', { name: 'Onda de rota' })).toBeVisible({ timeout: 20_000 });
+  // The sidebar keeps "Mídia" lit inside the editor.
+  await expect(
+    gm.getByRole('navigation').getByRole('link', { name: 'Mídia' }).first(),
+  ).toHaveAttribute('aria-current', 'page');
+
+  // A reload (or the address opened directly) lands on the same editor.
+  await gm.reload();
+  await expect(gm.getByRole('slider', { name: 'Onda de rota' })).toBeVisible({ timeout: 20_000 });
+  await expect(gm.getByText('não está mais na biblioteca')).toHaveCount(0);
+
+  // The browser's back button and "Voltar ao player" both return to the Música tab.
+  await gm.goBack();
+  await expect(gm).toHaveURL(/\/mestre\/midia$/);
+  await expect(gm.getByRole('region', { name: 'Biblioteca de músicas' })).toBeVisible();
+  await gm.goForward();
+  await expect(gm.getByRole('slider', { name: 'Onda de rota' })).toBeVisible({ timeout: 20_000 });
+  await gm.getByRole('button', { name: 'Voltar ao player' }).click();
+  await expect(gm).toHaveURL(/\/mestre\/midia$/);
+  await expect(gm.getByRole('region', { name: 'Canal: Música' })).toBeVisible();
+
+  // An address of a track that doesn't exist says so.
+  await gm.goto('/mestre/midia/pontos/00000000-0000-0000-0000-000000000000');
+  await expect(gm.getByText('Esta música não está mais na biblioteca.')).toBeVisible({
+    timeout: 20_000,
+  });
 });

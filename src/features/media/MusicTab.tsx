@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { Button, Card, Icon, Tip } from '../../ui';
 import { cx } from '../../ui/cx';
 import { useFlip } from '../../ui/motion';
@@ -15,23 +16,21 @@ import {
   UploadStrip,
   VolumeSlider,
 } from './mediaUi';
-import { PointsEditor } from './PointsEditor';
+import { pointsPath } from './mediaRoutes';
 import { itemRange, nextItem, positionAt, type LoopMode } from './timeline';
 import { useDragSort } from './useDragSort';
 import { useLibrary, useMoveAsset, useRemoveAsset } from './useMediaLibrary';
 import { Equalizer, LiveTime, PointsMap, WaveProgress } from './Waveform';
 
-/** Música: the player, the queue and the library; "Editar pontos" swaps in the editor. */
+/** Música: the player, the queue and the library ("Editar pontos" opens the editor's page). */
 export function MusicTab() {
-  const [editing, setEditing] = useState<string | null>(null);
-  if (editing) return <PointsEditor assetId={editing} onClose={() => setEditing(null)} />;
   return (
     <>
       <div className="music-top">
         <PlayerCard />
         <QueueCard />
       </div>
-      <LibraryCard onEdit={setEditing} />
+      <LibraryCard />
       <UploadStrip kind="music" />
     </>
   );
@@ -361,7 +360,7 @@ function QueueCard() {
   );
 }
 
-function LibraryCard({ onEdit }: { onEdit: (id: string) => void }) {
+function LibraryCard() {
   const controller = useMediaController()!;
   const media = useMedia();
   const list = useLibrary('music');
@@ -444,7 +443,7 @@ function LibraryCard({ onEdit }: { onEdit: (id: string) => void }) {
                 </div>
                 {isOpen && (
                   <div ref={flipRef(`${a.id}#points`)} className="lib-points">
-                    <PointsPanel asset={a} onEdit={() => onEdit(a.id)} />
+                    <PointsPanel asset={a} />
                   </div>
                 )}
               </Fragment>
@@ -457,7 +456,17 @@ function LibraryCard({ onEdit }: { onEdit: (id: string) => void }) {
 }
 
 /** Under an open library row: the track's points and areas, to play or queue. */
-function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void }) {
+/** The editor's page for this track, as a link styled like a small button. */
+function EditPointsLink({ asset, label }: { asset: MediaAsset; label: string }) {
+  return (
+    <Link to={pointsPath(asset.id)} className="vg-btn vg-btn-secondary vg-btn-sm">
+      <Icon name="flag" size={16} />
+      <span className="vg-btn-label">{label}</span>
+    </Link>
+  );
+}
+
+function PointsPanel({ asset }: { asset: MediaAsset }) {
   const controller = useMediaController()!;
   const hasPeaks = Boolean(asset.peaks);
   useEffect(() => {
@@ -468,9 +477,7 @@ function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void 
     return (
       <div className="pgrp">
         <span className="small pnone">Nenhum ponto nesta música.</span>
-        <Button variant="secondary" size="sm" onClick={onEdit}>
-          Marcar pontos
-        </Button>
+        <EditPointsLink asset={asset} label="Marcar pontos" />
       </div>
     );
   }
@@ -557,9 +564,7 @@ function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void 
         </div>
       )}
       <div>
-        <Button variant="ghost" size="sm" icon="flag" onClick={onEdit}>
-          Editar pontos
-        </Button>
+        <EditPointsLink asset={asset} label="Editar pontos" />
       </div>
     </>
   );

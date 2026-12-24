@@ -50,6 +50,8 @@ const ASSET_COLUMNS =
 export interface MediaSnapshot {
   joined: boolean;
   rows: Partial<Record<Channel, PlaybackRow>>;
+  /** The library has been read at least once (until then, an unknown id may just be loading). */
+  assetsLoaded: boolean;
   /**
    * The music as heard now. The next queue item is committed a few seconds before it takes
    * over; until then this is still the item playing (what the player shows).
@@ -161,6 +163,7 @@ export class MediaController {
   private sfxVolume = loadSfxVolume();
   /** Bumped by "Parar efeitos": an effect still downloading when it came won't play after it. */
   private sfxGen = 0;
+  private assetsLoaded = false;
   /** While a new music loads: the music that was on (see MediaSnapshot.musicBefore). */
   private musicBefore: PlaybackRow | null = null;
   /** The music item still heard while the next one is scheduled to take over. */
@@ -210,6 +213,7 @@ export class MediaController {
     return {
       joined: this.joined,
       rows: { ...this.rows },
+      assetsLoaded: this.assetsLoaded,
       musicHeard: this.heardMusic ?? this.rows.music,
       musicBefore: this.musicBefore,
       assets: [...this.assets.values()].sort(
@@ -375,6 +379,7 @@ export class MediaController {
       if (id && known && !fresh.has(id)) fresh.set(id, known);
     }
     this.assets = fresh;
+    this.assetsLoaded = true;
     // A playback order may have arrived before its asset was known here: re-apply.
     await this.apply();
   }
