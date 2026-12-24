@@ -1,0 +1,72 @@
+/* A sheet rising from the bottom of the screen (phones). Only transform and opacity animate. */
+.vg-bsheet-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+/* The phone's bottom bar stays visible and usable below the sheet. */
+.vg-bsheet-layer.is-above-bar {
+  bottom: var(--mbar-h);
+}
+.vg-bsheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim);
+  animation: vg-fade var(--dur-base) var(--ease-out) both;
+}
+.vg-bsheet {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 72px);
+  background: var(--paper-raised);
+  border-top: 1px solid var(--rule-strong);
+  border-radius: 20px 20px 0 0;
+  box-shadow: var(--shadow-note);
+  animation: vg-bsheet-in var(--dur-base) var(--ease-out) both;
+}
+.vg-bsheet:focus {
+  outline: none;
+}
+.vg-bsheet.is-tall {
+  height: calc(100% - 72px);
+}
+.vg-bsheet-grab {
+  flex: none;
+  align-self: center;
+  width: 44px;
+  height: 4px;
+  margin: 10px 0 4px;
+  border-radius: 999px;
+  background: var(--rule-strong);
+}
+.vg-bsheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+}
+.vg-bsheet-layer.is-above-bar .vg-bsheet-body {
+  padding-bottom: var(--space-4);
+}
+.vg-bsheet-layer[data-state='closing'] .vg-bsheet-scrim {
+  animation: vg-fade var(--dur-base) var(--ease-in) reverse both;
+}
+.vg-bsheet-layer[data-state='closing'] .vg-bsheet {
+  animation: vg-bsheet-out var(--dur-base) var(--ease-in) both;
+}
+@keyframes vg-bsheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes vg-bsheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}

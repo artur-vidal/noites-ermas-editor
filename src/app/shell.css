@@ -55,10 +55,35 @@
   }
 }
 
-/* Narrow screens (until the mobile pass after the redesign): less padding. */
+/* Tablets: less padding. */
 @media (max-width: 900px) {
   .shell-main {
     padding: var(--space-5) var(--space-4) var(--space-7);
+  }
+}
+
+/* Height of the phones' bottom bar (0 elsewhere): pages and sheets keep clear of it. */
+:root {
+  --mbar-h: 0px;
+}
+/* Phones: no bookmarks (the bottom bar, MobileNav, replaces them); the page fills the width. */
+@media (max-width: 767px) {
+  :root {
+    --mbar-h: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  /* Nothing scrolls sideways (hidden tips and wide pieces never widen the page). */
+  html,
+  body {
+    overflow-x: clip;
+  }
+  .shell-side {
+    display: none;
+  }
+  .shell-main {
+    padding: var(--space-4) 12px calc(var(--mbar-h) + var(--space-6));
+  }
+  .shell-route {
+    gap: 18px;
   }
 }
 

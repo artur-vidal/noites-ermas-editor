@@ -28,7 +28,7 @@
   left: 50%;
   bottom: calc(100% + 8px);
   z-index: var(--z-overlay);
-  translate: -50% calc(2px * var(--motion-distance));
+  translate: calc(-50% + var(--tip-dx, 0px)) calc(2px * var(--motion-distance));
   width: max-content;
   max-width: 260px;
   padding: 8px 12px;
@@ -50,12 +50,12 @@
     translate var(--dur-fast) var(--ease-out),
     visibility 0s linear var(--dur-fast);
 }
-/* Hover: after 120ms. Keyboard focus: at once. */
+/* Hover: after 120ms. Keyboard focus: at once. Touch screens: a tap on the "?" (focus). */
 .vg-tip:hover .vg-tip-text,
 .vg-tip-btn:focus-visible + .vg-tip-text {
   opacity: 1;
   visibility: visible;
-  translate: -50% 0;
+  translate: calc(-50% + var(--tip-dx, 0px)) 0;
   transition:
     opacity var(--dur-fast) var(--ease-out),
     translate var(--dur-fast) var(--ease-out),
@@ -66,4 +66,20 @@
 }
 .vg-tip-btn:focus-visible + .vg-tip-text {
   transition-delay: 0s;
+}
+
+/* Touch screens have no hover: a tap focuses the "?" and shows the text; a tap elsewhere hides it. */
+@media (hover: none) {
+  .vg-tip-btn:focus + .vg-tip-text {
+    opacity: 1;
+    visibility: visible;
+    translate: calc(-50% + var(--tip-dx, 0px)) 0;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      translate var(--dur-fast) var(--ease-out),
+      visibility 0s;
+  }
+  .vg-tip-text {
+    max-width: min(260px, calc(100vw - 16px));
+  }
 }

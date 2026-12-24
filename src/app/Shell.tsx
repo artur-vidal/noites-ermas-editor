@@ -14,6 +14,8 @@ import {
   type SidebarItem,
   type SidebarLink,
 } from '../ui';
+import { NARROW, PHONE, useMediaQuery } from '../ui/useMediaQuery';
+import { MobileNav } from './MobileNav';
 import { OfflineBanner } from './OfflineBanner';
 import { ScreenErrorBoundary } from './ScreenErrorBoundary';
 import './shell.css';
@@ -53,16 +55,23 @@ export function Shell() {
   const dice = useDiceBadge();
   const { setOpen: setDiceOpen } = useDiceActions();
   const [local, setLocal] = useState(readCollapsed);
-  // Order: this browser's last toggle → the account's "start collapsed" → open.
-  const collapsed = local ?? preferences?.sidebarCollapsed ?? false;
-  // Fixed pieces (the media dock) sit beside the bookmarks, whatever their width.
+  const phone = useMediaQuery(PHONE);
+  const narrow = useMediaQuery(NARROW);
+  // Order: this browser's last toggle → tablets start collapsed → the account's "start
+  // collapsed" → open.
+  const collapsed = local ?? (narrow || (preferences?.sidebarCollapsed ?? false));
+  // Fixed pieces (the media dock) sit beside the bookmarks, whatever their width; phones have
+  // no bookmarks (the bottom bar instead).
   useEffect(() => {
     const root = document.documentElement.style;
-    root.setProperty('--side-w', `var(--bookmarks-w${collapsed ? '-collapsed' : ''})`);
+    root.setProperty(
+      '--side-w',
+      phone ? '0px' : `var(--bookmarks-w${collapsed ? '-collapsed' : ''})`,
+    );
     return () => {
       root.removeProperty('--side-w');
     };
-  }, [collapsed]);
+  }, [collapsed, phone]);
 
   const toggle = () => {
     const next = !collapsed;
@@ -152,6 +161,13 @@ export function Shell() {
           </div>
         </main>
       </div>
+      <MobileNav
+        items={items}
+        footer={footer}
+        bar={isGm ? ['grupo', 'combate', 'midia'] : ['ficha', 'npcs', 'dados']}
+        short={{ ficha: 'Ficha' }}
+        head={<CalendarBadge />}
+      />
     </div>
   );
 }

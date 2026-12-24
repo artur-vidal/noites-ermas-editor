@@ -1646,3 +1646,12 @@
     opacity: 0;
   }
 }
+
+/* Phones: the dock floats just above the bottom bar. */
+@media (max-width: 767px) {
+  .media-dock {
+    left: 12px;
+    bottom: calc(var(--mbar-h) + 8px);
+    max-width: calc(100vw - 24px);
+  }
+}

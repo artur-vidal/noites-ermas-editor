@@ -42,6 +42,7 @@ import { supabaseTransport } from './supabaseTransport';
 import { SheetSync, type SyncStatus } from './sync';
 import { lazyPart } from '../../app/lazyPart';
 import './sheet.css';
+import './sheet-mobile.css';
 
 // The less used tabs are fetched on demand (and preloaded while the browser is idle, so
 // switching to them is still instant): they are a quarter of the app's code.
