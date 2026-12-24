@@ -98,7 +98,16 @@ export function CutsceneOverlay() {
         </Button>
       )}
       {controller && !leaving && (
-        <label className="cutscene-vol">
+        <label
+          className="cutscene-vol"
+          // A mouse click leaves focus on the slider, which kept the pill open after the mouse
+          // left. Drop that focus on leave (keyboard focus, :focus-visible, stays).
+          onPointerLeave={(e) => {
+            const input = e.currentTarget.querySelector('input');
+            if (input && document.activeElement === input && !input.matches(':focus-visible'))
+              input.blur();
+          }}
+        >
           <Icon name="volume" size={20} label="Volume" />
           <input
             type="range"

@@ -51,7 +51,6 @@ export function MediaPage() {
     <>
       <header className="page-head media-head">
         <div>
-          <p className="eyebrow page-eyebrow">Toca para todos os jogadores</p>
           <h1 className="page-title page-title-tip">
             Mídia
             <Tip label="Ajuda: sobre esta página">

@@ -605,6 +605,10 @@
   cursor: grab;
   touch-action: none;
 }
+.lib-row .grip:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
 .lib-row.is-dragging .grip {
   cursor: grabbing;
 }
@@ -635,36 +639,6 @@
   font: 600 15px var(--font-sans);
   outline: none;
 }
-.move-btns {
-  display: flex;
-  flex-direction: column;
-  flex: none;
-}
-.move-btns .icon-btn {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--pencil);
-  cursor: pointer;
-}
-.move-btns .icon-btn:hover:not(:disabled) {
-  color: var(--ink);
-  background: var(--paper-sunken);
-}
-.move-btns .icon-btn:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.move-btns .icon-btn:disabled {
-  opacity: 0.25;
-  cursor: default;
-}
-
 /* Upload strip at the bottom of each tab. */
 .upload-strip {
   display: flex;

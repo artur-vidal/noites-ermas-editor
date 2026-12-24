@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type ButtonHTMLAttributes, type FormEvent } from 'react';
 import { Button, Icon, Tip } from '../../ui';
 import { Slider } from '../../ui/LocalFirstInputs';
 import { supabase } from '../../lib/supabase';
@@ -169,41 +169,26 @@ export function FadeSettings({
   );
 }
 
-/** Up / down arrows that move an item in its library (off while a search filters it). */
-export function MoveButtons({
+/** The grip that reorders a library row: drag it, or ↑/↓ while it has focus. */
+export function GripButton({
   title,
-  index,
-  count,
-  disabled = false,
-  onMove,
+  disabled,
+  ...handlers
 }: {
   title: string;
-  index: number;
-  count: number;
   disabled?: boolean;
-  onMove: (to: number) => void;
-}) {
+} & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <span className="move-btns">
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label={`Subir ${title}`}
-        disabled={disabled || index === 0}
-        onClick={() => onMove(index - 1)}
-      >
-        <Icon name="chevron-up" size={16} />
-      </button>
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label={`Descer ${title}`}
-        disabled={disabled || index === count - 1}
-        onClick={() => onMove(index + 1)}
-      >
-        <Icon name="chevron-down" size={16} />
-      </button>
-    </span>
+    <button
+      type="button"
+      className="media-ib grip"
+      aria-label={`Mover ${title} (arraste, ou ↑ ↓)`}
+      title={disabled ? 'Limpe a busca para reordenar' : undefined}
+      disabled={disabled}
+      {...handlers}
+    >
+      <Icon name="grip" size={18} />
+    </button>
   );
 }
 

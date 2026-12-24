@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Button, Card } from '../../ui';
 import { cx } from '../../ui/cx';
-import { useFlip } from '../../ui/motion';
 import { useMedia, useMediaController } from './mediaContext';
 import { fmtTime } from './mediaFormat';
 import {
-  MoveButtons,
+  GripButton,
   ReadyList,
   SearchField,
   StartButtons,
@@ -14,7 +13,7 @@ import {
   VolumeSlider,
 } from './mediaUi';
 import { matchesSearch, normalizeSearch } from './library';
-import { useLibrary, useMoveAsset, useRemoveAsset } from './useMediaLibrary';
+import { useLibrary, useLibrarySort, useRemoveAsset } from './useMediaLibrary';
 
 /** Cutscenes: everyone loads, the GM starts; music and ambience stop (or pause) meanwhile. */
 export function VideoTab() {
@@ -24,12 +23,11 @@ export function VideoTab() {
   const musicRow = media.rows.music;
   const list = useLibrary('video');
   const music = useLibrary('music');
-  const move = useMoveAsset(list);
   const remove = useRemoveAsset();
-  const flipRef = useFlip(list.map((a) => a.id).join('|'));
+  const { ordered, draggingId, rowRef, handleProps } = useLibrarySort(list);
   const [query, setQuery] = useState('');
   const searching = normalizeSearch(query) !== '';
-  const shown = list.filter((a) => matchesSearch(a.title, query));
+  const shown = ordered.filter((a) => matchesSearch(a.title, query));
   const [withMusic, setWithMusic] = useState('');
   const [pauseAudio, setPauseAudio] = useState(false);
   if (!row) return null;
@@ -115,17 +113,14 @@ export function VideoTab() {
           <div className="lib-list">
             {shown.length === 0 && <p className="hint lib-none">Nada encontrado.</p>}
             {shown.map((a) => {
-              const i = list.indexOf(a);
               const on = row.status !== 'idle' && row.asset_id === a.id;
               return (
-                <div key={a.id} ref={flipRef(a.id)} className={cx('lib-row', on && 'is-on')}>
-                  <MoveButtons
-                    title={a.title}
-                    index={i}
-                    count={list.length}
-                    disabled={searching}
-                    onMove={(to) => move(a.id, to)}
-                  />
+                <div
+                  key={a.id}
+                  ref={rowRef(a.id)}
+                  className={cx('lib-row', on && 'is-on', draggingId === a.id && 'is-dragging')}
+                >
+                  <GripButton title={a.title} disabled={searching} {...handleProps(a.id)} />
                   <span className="lib-name">{a.title}</span>
                   <span className="media-len">{fmtTime(a.duration_ms)}</span>
                   <Button
