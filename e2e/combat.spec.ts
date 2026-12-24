@@ -36,6 +36,19 @@ test.beforeEach(async () => {
 });
 
 const banner = (page: Page) => page.getByRole('region', { name: 'Combate em andamento' });
+/** The GM's side panel for one combatant (a click on its line opens it). */
+const panelOf = (page: Page, name: string) =>
+  page.getByRole('complementary', { name: `Painel de ${name}` });
+const pick = (page: Page, name: string) =>
+  page.getByRole('button', { name: `Mostrar ${name} no painel` }).click();
+async function endFight(gm: Page) {
+  await gm.getByRole('button', { name: 'Opções do combate' }).click();
+  await gm.getByRole('button', { name: 'Encerrar combate' }).click();
+  await gm
+    .getByRole('alertdialog', { name: 'Encerrar o combate?' })
+    .getByRole('button', { name: 'Encerrar' })
+    .click();
+}
 
 test('GM runs a fight: initiative from the sheet, hidden enemy, damage and turns', async ({
   browser,
@@ -64,9 +77,11 @@ test('GM runs a fight: initiative from the sheet, hidden enemy, damage and turns
   await expect(ambush).toHaveClass(/\bis-hidden\b/);
   await expect(ambush).not.toContainText('oculto');
   await expect(gm.getByRole('listitem', { name: 'Pixie' })).not.toHaveClass(/\bis-hidden\b/);
-  await ambush.getByRole('button', { name: 'Mostrar' }).click();
+  await pick(gm, 'Emboscada');
+  const ambushPanel = panelOf(gm, 'Emboscada');
+  await ambushPanel.getByLabel('Oculto', { exact: true }).uncheck();
   await expect(ambush).not.toHaveClass(/\bis-hidden\b/);
-  await ambush.getByRole('button', { name: 'Ocultar' }).click();
+  await ambushPanel.getByLabel('Oculto', { exact: true }).check();
   await expect(ambush).toHaveClass(/\bis-hidden\b/);
   await gm.getByRole('button', { name: 'Iniciar combate' }).click();
   await expect(gm.getByRole('status').filter({ hasText: 'Iniciativa' })).toBeVisible();
@@ -96,11 +111,17 @@ test('GM runs a fight: initiative from the sheet, hidden enemy, damage and turns
   await expect(banner(ana).getByRole('listitem')).toHaveText(['30Akira', '20Pixie']);
 
   // Damage: the enemy is defeated; Akira's sheet loses PV live.
+  // The panel follows the turn (Akira); a click on Pixie's line opens Pixie there.
+  await expect(panelOf(gm, 'Akira')).toBeVisible();
+  await pick(gm, 'Pixie');
   await gm.getByLabel('Valor de dano ou cura para Pixie').fill('25');
-  await gm.getByRole('listitem', { name: 'Pixie' }).getByRole('button', { name: 'Dano' }).click();
+  await panelOf(gm, 'Pixie').getByRole('button', { name: 'Dano', exact: true }).click();
   await expect(gm.getByRole('listitem', { name: 'Pixie' })).toContainText('derrotado');
+  await panelOf(gm, 'Pixie')
+    .getByRole('button', { name: /voltar para quem está na vez/ })
+    .click();
   await gm.getByLabel('Valor de dano ou cura para Akira').fill('5');
-  await gm.getByRole('listitem', { name: 'Akira' }).getByRole('button', { name: 'Dano' }).click();
+  await panelOf(gm, 'Akira').getByRole('button', { name: 'Dano', exact: true }).click();
   await expect(ana.getByLabel('PV atuais')).toHaveValue('28');
 
   // Turns skip the defeated Pixie: Akira → Emboscada (hidden) → round 2, Akira.
@@ -111,11 +132,7 @@ test('GM runs a fight: initiative from the sheet, hidden enemy, damage and turns
   await expect(banner(ana)).toContainText('É a sua vez!');
 
   // End: the banner goes away.
-  await gm.getByRole('button', { name: 'Encerrar combate' }).click();
-  await gm
-    .getByRole('alertdialog', { name: 'Encerrar o combate?' })
-    .getByRole('button', { name: 'Encerrar' })
-    .click();
+  await endFight(gm);
   await expect(banner(ana)).toBeHidden();
   await expect(gm.getByText('Ninguém ainda.')).toBeVisible();
 });
@@ -160,10 +177,14 @@ test('temporary Luck, buffs counting down, and Death’s Door', async ({ browser
   const akira = gm.getByRole('listitem', { name: 'Akira' });
   await expect(akira).toContainText('Tarukaja +2 (2)');
 
-  // Death's Door: VIT 0, so any 1d12 loses a marker.
-  await expect(akira).toContainText('marcadores 3/3');
-  await akira.getByRole('button', { name: /Rolar 1d12/ }).click();
-  await expect(akira).toContainText('marcadores 2/3');
+  // Death's Door: VIT 0, so any 1d12 loses a marker (the line shows it, the panel rolls it).
+  const akiraPanel = panelOf(gm, 'Akira');
+  await expect(akira).toContainText('Portas da Morte · 3/3');
+  await expect(akiraPanel).toContainText('marcadores 3/3');
+  await akiraPanel.getByRole('button', { name: /Rolar 1d12/ }).click();
+  await expect(akiraPanel).toContainText('marcadores 2/3');
+  await expect(akira).toContainText('Portas da Morte · 2/3');
+  await gm.getByText(/^Registro do combate/).click();
   await expect(gm.getByRole('list', { name: 'Registro do combate' })).toContainText(
     'perde um marcador',
   );
@@ -174,11 +195,7 @@ test('temporary Luck, buffs counting down, and Death’s Door', async ({ browser
   await expect(banner(ana)).toContainText('Rodada 2');
 
   // End: temporary charges go away (none spent → back to 1).
-  await gm.getByRole('button', { name: 'Encerrar combate' }).click();
-  await gm
-    .getByRole('alertdialog', { name: 'Encerrar o combate?' })
-    .getByRole('button', { name: 'Encerrar' })
-    .click();
+  await endFight(gm);
   await expect(ana.getByLabel('Cargas de Sorte')).toHaveValue('1');
 });
 
@@ -245,14 +262,11 @@ test('an NPC sheet joins as independent copies; removing whoever has the turn pa
     await gm.getByRole('button', { name: 'Começar a rodada 1' }).click();
 
     // Damage to one copy leaves the other alone.
-    await expect(gm.getByRole('heading', { name: 'Turno de Bandido A' })).toBeVisible();
-    const current = gm.getByLabel('Inimigo da vez: Bandido A');
+    await expect(gm.getByRole('heading', { name: 'Vez de Bandido A' })).toBeVisible();
+    const current = panelOf(gm, 'Bandido A');
     await expect(current.getByRole('link', { name: 'Abrir ficha de NPC' })).toBeVisible();
     await gm.getByLabel('Valor de dano ou cura para Bandido A').fill('1');
-    await gm
-      .getByRole('listitem', { name: 'Bandido A' })
-      .getByRole('button', { name: 'Dano' })
-      .click();
+    await current.getByRole('button', { name: 'Dano', exact: true }).click();
     await expect(gm.getByRole('listitem', { name: 'Bandido A' })).toContainText(
       `${Number(pv) - 1}/${pv}`,
     );
@@ -260,7 +274,8 @@ test('an NPC sheet joins as independent copies; removing whoever has the turn pa
 
     // Removing the one whose turn it is hands the turn to the next.
     await current.getByRole('button', { name: 'Tirar Bandido A do combate' }).click();
-    await expect(gm.getByRole('heading', { name: 'Turno de Bandido B' })).toBeVisible();
+    await expect(gm.getByRole('heading', { name: 'Vez de Bandido B' })).toBeVisible();
+    await expect(panelOf(gm, 'Bandido B')).toBeVisible();
     await expect(gm.getByRole('listitem', { name: 'Bandido A' })).toHaveCount(0);
   } finally {
     await fetch(`${url}/rest/v1/characters?kind=eq.npc`, { method: 'DELETE', headers });

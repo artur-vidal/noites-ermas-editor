@@ -288,6 +288,11 @@ export const ICONS = {
       <path d="M5 12h14" />
     </>
   ),
+  more: (
+    <>
+      <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" strokeWidth="3" />
+    </>
+  ),
   folder: (
     <>
       <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.6l2 2.2h7.4A2.5 2.5 0 0 1 21 9.7v7.8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z" />
@@ -366,6 +371,7 @@ export const ICON_LABELS: Record<IconName, string> = {
   'chevron-up': 'Subir',
   'chevron-down': 'Descer',
   minus: 'Diminuir',
+  more: 'Mais opções',
   folder: 'Pasta',
   'folder-open': 'Pasta aberta',
   'folder-plus': 'Nova pasta',
