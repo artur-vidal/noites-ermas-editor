@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { MediaAsset } from './controller';
-import { areaItem, areasOf, describeItem, mediaContentType } from './mediaFormat';
+import {
+  areaItem,
+  areasOf,
+  describeItem,
+  isPlayable,
+  mediaContentType,
+  pointsOutside,
+} from './mediaFormat';
 
 const pt = (id: string, ms: number) => ({ id, name: id, ms });
 const names = (areas: ReturnType<typeof areasOf>) =>
@@ -40,7 +47,8 @@ describe('how an item reads', () => {
 
   it('names the start and the end of the track', () => {
     expect(describeItem(asset, 0, 20_000)).toBe('área Início → A');
-    expect(describeItem(asset, 20_000, 60_000)).toBe('área A → Fim');
+    // Up to the end (its Fim, or the file's end) reads as "from A": it's the same thing.
+    expect(describeItem(asset, 20_000, 60_000)).toBe('a partir de A');
     expect(describeItem(asset, 20_000, null)).toBe('a partir de A');
     expect(describeItem(asset, null, null)).toBe('música inteira');
   });
@@ -81,7 +89,7 @@ describe('the track start ("Início")', () => {
   it('an area from "Início" plays from the start as it is when it plays', () => {
     const [first, second] = areasOf([pt('A', 20_000)], 60_000, 300);
     expect(areaItem(first!)).toEqual({ from_ms: null, to_ms: 20_000 });
-    expect(areaItem(second!)).toEqual({ from_ms: 20_000, to_ms: 60_000 });
+    expect(areaItem(second!)).toEqual({ from_ms: 20_000, to_ms: null });
   });
 
   it('an item from the edited start reads as the whole track / from "Início"', () => {
@@ -89,5 +97,37 @@ describe('the track start ("Início")', () => {
     expect(describeItem(a, 300, null)).toBe('música inteira');
     expect(describeItem(a, 300, 20_000)).toBe('área Início → A');
     expect(describeItem(a, null, 20_000)).toBe('área Início → A');
+  });
+});
+
+describe('the track end ("Fim")', () => {
+  const track = (over: Partial<MediaAsset> = {}) =>
+    ({
+      points: [pt('A', 20_000)],
+      duration_ms: 60_000,
+      start_ms: 0,
+      end_ms: 45_000,
+      ...over,
+    }) as MediaAsset;
+
+  it('areas end at the edited end', () => {
+    expect(names(areasOf([pt('A', 20_000)], 45_000, 0))).toEqual([
+      'Início→A 0-20000',
+      'A→Fim 20000-45000',
+    ]);
+  });
+
+  it('items up to the edited end read as "to the end"', () => {
+    expect(describeItem(track(), 0, 45_000)).toBe('música inteira');
+    expect(describeItem(track(), 20_000, 45_000)).toBe('a partir de A');
+    expect(describeItem(track(), 0, 20_000)).toBe('área Início → A');
+  });
+
+  it('points outside the Início–Fim make the track unplayable', () => {
+    expect(isPlayable(track())).toBe(true);
+    expect(pointsOutside(track({ end_ms: 15_000 })).map((p) => p.name)).toEqual(['A']);
+    expect(isPlayable(track({ start_ms: 25_000 }))).toBe(false);
+    // A point right on a mark is fine.
+    expect(isPlayable(track({ end_ms: 20_000 }))).toBe(true);
   });
 });

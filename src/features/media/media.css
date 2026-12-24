@@ -1273,6 +1273,69 @@
   background: color-mix(in srgb, var(--ink) 12%, transparent);
   pointer-events: none;
 }
+.pe-after {
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  right: 0;
+  width: 100%;
+  transform-origin: right;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  pointer-events: none;
+}
+/* The Fim's flag hangs to the left of its line (it sits near the right edge). */
+.pe-pt.is-end {
+  border-left-color: var(--glow-ink);
+}
+.pe-pt.is-end .pe-flag {
+  left: auto;
+  right: 0;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  background: var(--glow-ink);
+  color: var(--paper);
+}
+.pe-pt.is-end.is-moving .pe-flag {
+  box-shadow:
+    0 0 0 2px var(--paper-sunken),
+    0 0 0 4px var(--glow-ink);
+}
+/* A point the Início or the Fim went past. */
+.pe-pt.is-out {
+  border-left-style: dashed;
+  border-left-color: var(--danger);
+}
+.pe-pt.is-out .pe-flag {
+  background: var(--danger);
+  color: #fff;
+}
+.pe-row.is-out .pe-row-flag {
+  color: var(--danger);
+}
+.pe-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--ink);
+  font-size: 14px;
+}
+.pe-warn .vg-icon {
+  flex: none;
+  color: var(--danger);
+}
+.media-warn {
+  color: var(--danger);
+}
+.media-warn .vg-icon {
+  vertical-align: -2px;
+}
+.pe-mini-pt.is-out {
+  background: var(--danger);
+}
 .pe-mini-pt.is-start {
   background: var(--glow-ink);
 }

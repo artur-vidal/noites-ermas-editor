@@ -39,51 +39,72 @@ export function describeItem(
   from: number | null,
   to: number | null,
 ): string {
-  const end = asset?.duration_ms ?? null;
-  const start = asset?.start_ms ?? 0;
-  const isStart = (ms: number | null) => ms === null || ms < 1 || Math.abs(ms - start) < 1;
-  const name = (ms: number | null) =>
+  const { start, end } = asset ? trackBounds(asset) : { start: 0, end: null };
+  const length = asset?.duration_ms ?? null;
+  const near = (ms: number, x: number | null) => x !== null && Math.abs(ms - x) < 1;
+  const isStart = (ms: number | null) => ms === null || ms < 1 || near(ms, start);
+  // "To the end": its Fim (or the file's own end, for items made before the Fim existed).
+  const isEnd = (ms: number | null) => ms === null || near(ms, end) || near(ms, length);
+  const name = (ms: number) =>
     isStart(ms)
       ? START_NAME
-      : (asset?.points.find((p) => Math.abs(p.ms - ms!) < 1)?.name ??
-        (end !== null && Math.abs(ms! - end) < 1 ? END_NAME : fmtTime(ms)));
-  if (to !== null) return `área ${name(from)} → ${name(to)}`;
-  if (!isStart(from)) return `a partir de ${name(from)}`;
-  return 'música inteira';
+      : (asset?.points.find((p) => near(p.ms, ms))?.name ?? (isEnd(ms) ? END_NAME : fmtTime(ms)));
+  if (isEnd(to)) return isStart(from) ? 'música inteira' : `a partir de ${name(from!)}`;
+  return `área ${name(from ?? 0)} → ${name(to!)}`;
 }
 
 export const START_NAME = 'Início';
 export const END_NAME = 'Fim';
 
 export const START_ID = '@start';
+export const END_ID = '@end';
+
+/** The part of a track that plays: from its Início to its Fim (null end: unknown length). */
+export function trackBounds(asset: Pick<MediaAsset, 'start_ms' | 'end_ms' | 'duration_ms'>) {
+  return { start: asset.start_ms ?? 0, end: asset.end_ms ?? asset.duration_ms ?? null };
+}
+
+/** Points outside the track's Início–Fim: while there are any, the track can't play. */
+export function pointsOutside(
+  asset: Pick<MediaAsset, 'points' | 'start_ms' | 'end_ms' | 'duration_ms'>,
+): PlaybackPoint[] {
+  const { start, end } = trackBounds(asset);
+  return asset.points.filter((p) => p.ms < start - 0.5 || (end !== null && p.ms > end + 0.5));
+}
+
+export const isPlayable = (asset: Parameters<typeof pointsOutside>[0]) =>
+  pointsOutside(asset).length === 0;
 
 /**
  * Areas of a track: once it has a point, the points split it from its start ("Início",
- * `startMs`) to its end — with a point A: "Início → A" and "A → Fim"; add B after it:
- * "Início → A", "A → B", "B → Fim". No points, no areas. A point on the start or the end makes
- * no empty area there; points before the start are left out. The end needs the track's
- * length (`durationMs`); without it the last area is left out.
+ * `startMs`) to its end ("Fim", `endMs`) — with a point A: "Início → A" and "A → Fim"; add B
+ * after it: "Início → A", "A → B", "B → Fim". No points, no areas. A point on the start or the
+ * end makes no empty area there; points outside the two are left out. Without the end
+ * (unknown length) the last area is left out.
  */
-export function areasOf(points: PlaybackPoint[], durationMs: number | null, startMs = 0) {
-  const sorted = [...points].sort((a, b) => a.ms - b.ms).filter((p) => p.ms > startMs - 1);
+export function areasOf(points: PlaybackPoint[], endMs: number | null, startMs = 0) {
+  const sorted = [...points]
+    .sort((a, b) => a.ms - b.ms)
+    .filter((p) => p.ms > startMs - 1 && (endMs === null || p.ms < endMs + 1));
   if (sorted.length === 0) return [];
   const last = sorted[sorted.length - 1]!;
   const bounds: PlaybackPoint[] = [
     ...(sorted[0]!.ms - startMs >= 1 ? [{ id: START_ID, name: START_NAME, ms: startMs }] : []),
     ...sorted,
-    ...(durationMs !== null && durationMs - last.ms >= 1
-      ? [{ id: '@end', name: END_NAME, ms: durationMs }]
-      : []),
+    ...(endMs !== null && endMs - last.ms >= 1 ? [{ id: END_ID, name: END_NAME, ms: endMs }] : []),
   ];
   return bounds.slice(1).map((to, i) => ({ from: bounds[i]!, to }));
 }
 
 /**
- * What an area plays. An area from "Início" says "from the start" (null), so it always
- * begins at the track's start as it is when it plays, even after the start is edited.
+ * What an area plays. "Início" and "Fim" are stored as "from the start" / "to the end" (null),
+ * so an area always uses the track's start and end as they are when it plays.
  */
 export function areaItem({ from, to }: { from: PlaybackPoint; to: PlaybackPoint }) {
-  return { from_ms: from.id === START_ID ? null : from.ms, to_ms: to.ms };
+  return {
+    from_ms: from.id === START_ID ? null : from.ms,
+    to_ms: to.id === END_ID ? null : to.ms,
+  };
 }
 
 /** What the media bucket accepts (supabase/migrations/20261208060000_media.sql). */

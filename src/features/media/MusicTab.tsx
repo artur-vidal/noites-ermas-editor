@@ -5,7 +5,7 @@ import { useFlip } from '../../ui/motion';
 import { SEEK_END_MARGIN_MS } from './commands';
 import type { MediaAsset } from './controller';
 import { useMedia, useMediaController } from './mediaContext';
-import { areaItem, areasOf, describeItem, fmtTime } from './mediaFormat';
+import { areaItem, areasOf, describeItem, fmtTime, isPlayable, trackBounds } from './mediaFormat';
 import {
   FadeSettings,
   MoveButtons,
@@ -36,6 +36,10 @@ export function MusicTab() {
     </>
   );
 }
+
+/** Why a track can't play: the Início or the Fim went past some of its points. */
+const BLOCKED_TEXT =
+  'Não toca: há pontos fora do trecho entre Início e Fim. Apague-os ou mova o Início/Fim no editor de pontos.';
 
 const LOOP_NEXT: Record<LoopMode, LoopMode> = { off: 'queue', queue: 'one', one: 'off' };
 const LOOP_LABEL: Record<LoopMode, string> = {
@@ -107,7 +111,10 @@ function PlayerCard() {
 
   const playing = row.status === 'playing';
   const active = playing || row.status === 'paused';
-  const upNext = nextItem(row);
+  const upNext = nextItem(row, (id) => {
+    const a = media.assets.find((x) => x.id === id);
+    return !a || isPlayable(a);
+  });
   const next = upNext ? media.assets.find((a) => a.id === upNext.asset_id) : undefined;
   const duration = asset?.duration_ms ?? null;
   const { start, end } = itemRange(heard, duration);
@@ -273,6 +280,7 @@ function QueueCard() {
             const title = asset?.title ?? '—';
             const what = describeItem(asset, q.from_ms, q.to_ms);
             const isCurrent = id === currentId;
+            const blocked = asset ? !isPlayable(asset) : false;
             const loadingHere = isCurrent && heard?.status === 'preparing';
             const length =
               (q.to_ms ?? asset?.duration_ms ?? null) === null
@@ -308,12 +316,18 @@ function QueueCard() {
                       ? `${title}, ${what}: ${loadingHere ? 'carregando' : 'tocando agora'}`
                       : `Tocar agora: ${title}, ${what}`
                   }
-                  title={isCurrent ? undefined : 'Tocar agora'}
-                  disabled={isCurrent}
+                  title={isCurrent ? undefined : blocked ? BLOCKED_TEXT : 'Tocar agora'}
+                  disabled={isCurrent || blocked}
                   onClick={() => void controller.playQueued(id)}
                 >
                   <span className="queue-title">{title}</span>
-                  <small>{loadingHere ? `${what} · carregando` : what}</small>
+                  <small className={cx(blocked && 'media-warn')}>
+                    {blocked
+                      ? `${what} · não toca (pontos fora)`
+                      : loadingHere
+                        ? `${what} · carregando`
+                        : what}
+                  </small>
                 </button>
                 {isCurrent ? (
                   heard?.status === 'playing' && <Equalizer />
@@ -366,6 +380,7 @@ function LibraryCard({ onEdit }: { onEdit: (id: string) => void }) {
           {list.map((a, i) => {
             const current = row && row.status !== 'idle' && row.asset_id === a.id;
             const isOpen = open === a.id;
+            const blocked = !isPlayable(a);
             return (
               <Fragment key={a.id}>
                 <div
@@ -387,17 +402,24 @@ function LibraryCard({ onEdit }: { onEdit: (id: string) => void }) {
                     <Icon name="chevron-right" size={16} className="lib-chev" />
                     <span className="lib-name">{a.title}</span>
                   </button>
-                  {a.points.length > 0 && (
-                    <span className="note lib-meta">
-                      {a.points.length} {a.points.length === 1 ? 'ponto' : 'pontos'}
+                  {blocked ? (
+                    <span className="small lib-meta media-warn" title={BLOCKED_TEXT}>
+                      <Icon name="alert" size={14} /> pontos fora
                     </span>
+                  ) : (
+                    a.points.length > 0 && (
+                      <span className="note lib-meta">
+                        {a.points.length} {a.points.length === 1 ? 'ponto' : 'pontos'}
+                      </span>
+                    )
                   )}
                   <span className="media-len">{fmtTime(a.duration_ms)}</span>
                   <button
                     type="button"
                     className="media-ib"
                     aria-label={`Pôr ${a.title} na fila`}
-                    title="Pôr na fila"
+                    title={blocked ? BLOCKED_TEXT : 'Pôr na fila'}
+                    disabled={blocked}
                     onClick={() => void controller.enqueue(a.id)}
                   >
                     <Icon name="queue" size={18} />
@@ -406,7 +428,8 @@ function LibraryCard({ onEdit }: { onEdit: (id: string) => void }) {
                     variant="secondary"
                     size="sm"
                     aria-label={`Tocar ${a.title}`}
-                    disabled={current}
+                    title={blocked ? BLOCKED_TEXT : undefined}
+                    disabled={current || blocked}
                     onClick={() => void controller.prepareMusic(a.id)}
                   >
                     {current ? (row.status === 'preparing' ? 'Carregando' : 'Tocando') : 'Tocar'}
@@ -451,7 +474,9 @@ function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void 
       </div>
     );
   }
-  const areas = areasOf(asset.points, asset.duration_ms, asset.start_ms);
+  const { start, end } = trackBounds(asset);
+  const areas = areasOf(asset.points, end, start);
+  const blocked = !isPlayable(asset);
   return (
     <>
       <PointsMap
@@ -460,6 +485,11 @@ function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void 
         points={asset.points}
         label={`Pontos em ${asset.title}: ${asset.points.map((p) => `${p.name} ${fmtTime(p.ms)}`).join(', ')}`}
       />
+      {blocked && (
+        <p className="small media-warn" role="alert">
+          <Icon name="alert" size={14} /> {BLOCKED_TEXT}
+        </p>
+      )}
       <div className="pgrp">
         <span className="note plab">começar de</span>
         <div className="pchips">
@@ -469,6 +499,7 @@ function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void 
                 type="button"
                 className="pchip-go"
                 aria-label={`Tocar ${asset.title} a partir de ${p.name}`}
+                disabled={blocked}
                 onClick={() =>
                   void controller.prepareMusic(asset.id, { from_ms: p.ms, to_ms: null })
                 }
@@ -481,6 +512,7 @@ function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void 
                 type="button"
                 className="media-ib"
                 aria-label={`Pôr ${asset.title} na fila a partir de ${p.name}`}
+                disabled={blocked}
                 onClick={() => void controller.enqueue(asset.id, { from_ms: p.ms, to_ms: null })}
               >
                 <Icon name="queue" size={16} />
@@ -502,6 +534,7 @@ function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void 
                     type="button"
                     className="pchip-go"
                     aria-label={`Tocar a área ${name} de ${asset.title}`}
+                    disabled={blocked}
                     onClick={() => void controller.prepareMusic(asset.id, item)}
                   >
                     <Icon name="play" size={14} />
@@ -512,6 +545,7 @@ function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void 
                     type="button"
                     className="media-ib"
                     aria-label={`Pôr na fila a área ${name} de ${asset.title}`}
+                    disabled={blocked}
                     onClick={() => void controller.enqueue(asset.id, item)}
                   >
                     <Icon name="queue" size={16} />

@@ -3,6 +3,7 @@ import { subscribeThenLoad } from '../../lib/realtime';
 import { AudioEngine, type AudioChannel } from './audioEngine';
 import { ServerClock } from './clock';
 import * as cmd from './commands';
+import { isPlayable } from './mediaFormat';
 import { decodeOffline, storedPeaks } from './peaks';
 import {
   nextItem,
@@ -39,10 +40,12 @@ export interface MediaAsset {
   points: PlaybackPoint[];
   /** Music only: where the track starts ("Início"); whatever plays from the start, starts here. */
   start_ms: number;
+  /** Music only: where it ends ("Fim"); null: the file's end. Nothing plays after it. */
+  end_ms: number | null;
 }
 
 const ASSET_COLUMNS =
-  'id, kind, title, storage_path, duration_ms, size_bytes, sort_order, peaks, points, start_ms';
+  'id, kind, title, storage_path, duration_ms, size_bytes, sort_order, peaks, points, start_ms, end_ms';
 
 export interface MediaSnapshot {
   joined: boolean;
@@ -89,8 +92,8 @@ const KEEP_RECENT = 2;
 let teardown: Promise<unknown> = Promise.resolve();
 
 /** Whether the next queue item picks up exactly where the current one stops. */
-function continuesNext(row: PlaybackRow): boolean {
-  const next = nextItem(row);
+function continuesNext(row: PlaybackRow, playable: (id: string) => boolean): boolean {
+  const next = nextItem(row, playable);
   return next ? cmd.continuesItem(row, next) : false;
 }
 
@@ -514,7 +517,7 @@ export class MediaController {
       if (id) keep.add(id);
     }
     const music = this.rows.music;
-    const next = music && nextItem(music)?.asset_id;
+    const next = music && nextItem(music, this.playable)?.asset_id;
     if (next) keep.add(next);
     for (const id of this.buffers.keys()) {
       if (keep.has(id) || this.assets.get(id)?.kind === 'sfx') continue;
@@ -566,7 +569,7 @@ export class MediaController {
         this.engine.play(
           channel,
           // Whether the next queue item continues this one changes how its end is scheduled.
-          `${asset.id}|${row.token}|${row.started_at}|${row.offset_ms}|${row.loop}|${row.from_ms}|${row.to_ms}|${continuesNext(row)}`,
+          `${asset.id}|${row.token}|${row.started_at}|${row.offset_ms}|${row.loop}|${row.from_ms}|${row.to_ms}|${continuesNext(row, this.playable)}`,
           asset.id,
           buffer,
           row,
@@ -584,7 +587,7 @@ export class MediaController {
   /** Everyone loads the queue's next track while the current one plays: it starts seamlessly. */
   private preloadNext(): void {
     const music = this.rows.music;
-    const id = music && nextItem(music)?.asset_id;
+    const id = music && nextItem(music, this.playable)?.asset_id;
     if (!id || this.missing(id)) return;
     const asset = this.assets.get(id);
     if (asset) void this.buffer(asset).catch(() => {});
@@ -884,6 +887,8 @@ export class MediaController {
       now: this.clock.now(),
       durationOf: (id) => (id ? (this.assets.get(id)?.duration_ms ?? null) : null),
       startOf: (id) => (id ? (this.assets.get(id)?.start_ms ?? 0) : 0),
+      endOf: (id) => (id ? (this.assets.get(id)?.end_ms ?? null) : null),
+      playable: this.playable,
       newToken: () => crypto.randomUUID(),
       lead: START_LEAD_MS,
       musicAudible: this.musicAudible,
@@ -939,7 +944,9 @@ export class MediaController {
     const music = this.rows.music;
     const item = music?.queue.find((q) => q.id === id);
     if (!music || !item) return;
-    const loaded = item.asset_id === music.asset_id || item.asset_id === nextItem(music)?.asset_id;
+    const loaded =
+      item.asset_id === music.asset_id ||
+      item.asset_id === nextItem(music, this.playable)?.asset_id;
     if (music.token) this.advancedFrom = music.token;
     if (!loaded) {
       this.musicAudible =
@@ -1092,11 +1099,34 @@ export class MediaController {
   }
 
   /** Playback points of a track, kept sorted by time. Shown at once, then saved. */
+  /** A track can play unless it has points outside its Início–Fim (unknown tracks can). */
+  private playable = (assetId: string): boolean => {
+    const a = this.assets.get(assetId);
+    return !a || isPlayable(a);
+  };
+
+  /** The track's "Fim" (null or its own end: the file's end). Nothing plays after it. */
+  async setEnd(assetId: string, ms: number | null): Promise<void> {
+    const a = this.assets.get(assetId);
+    if (!a) return;
+    const atFileEnd = ms === null || (a.duration_ms !== null && ms >= a.duration_ms - 1);
+    const end_ms = atFileEnd ? null : Math.round(ms);
+    if (end_ms !== null && end_ms <= a.start_ms) return;
+    this.assets.set(assetId, { ...a, end_ms });
+    this.emit();
+    const { error } = await this.client.from('media_assets').update({ end_ms }).eq('id', assetId);
+    if (error) {
+      this.error = error.message;
+      await this.loadAssets();
+    }
+  }
+
   /** The track's "Início": everything that plays from the start begins here. */
   async setStart(assetId: string, ms: number): Promise<void> {
     const a = this.assets.get(assetId);
     if (!a) return;
     const start_ms = Math.max(0, Math.round(ms));
+    if (a.end_ms !== null && start_ms >= a.end_ms) return;
     this.assets.set(assetId, { ...a, start_ms });
     this.emit();
     const { error } = await this.client.from('media_assets').update({ start_ms }).eq('id', assetId);

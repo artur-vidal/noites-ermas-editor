@@ -324,6 +324,84 @@ describe('the track start ("Início") is always where "from the start" begins', 
   });
 });
 
+describe('the track end ("Fim"): nothing plays after it', () => {
+  const ectx: cmd.CommandContext = {
+    ...ctx,
+    startOf: (id) => (id === 'x' ? 300 : 0),
+    endOf: (id) => (id === 'x' ? 45_000 : null),
+  };
+
+  it('whatever plays "to the end" stops at it; longer items are cut there', () => {
+    expect(cmd.prepareMusic({ music: row('music') }, ectx, 'x').music).toMatchObject({
+      from_ms: 300,
+      to_ms: 45_000,
+    });
+    expect(
+      cmd.prepareMusic({ music: row('music') }, ectx, 'x', { from_ms: 20_000, to_ms: null }).music,
+    ).toMatchObject({ from_ms: 20_000, to_ms: 45_000 });
+    expect(
+      cmd.prepareMusic({ music: row('music') }, ectx, 'x', { from_ms: 0, to_ms: 60_000 }).music,
+    ).toMatchObject({ from_ms: 300, to_ms: 45_000 });
+    // Nothing left between the marks: nothing plays.
+    expect(
+      cmd.prepareMusic({ music: row('music') }, ectx, 'x', { from_ms: 50_000, to_ms: null }),
+    ).toEqual({});
+  });
+
+  it('a repeating whole track loops between Início and Fim; jumps stay inside', () => {
+    const m = {
+      ...row('music'),
+      ...cmd.prepareMusic({ music: row('music') }, ectx, 'x').music,
+      status: 'playing' as const,
+      started_at: 0,
+      loop: true,
+    };
+    // 300–45000 is 44.7 s long: at 50 s it's 5.3 s into the second lap → 5.6 s.
+    expect(positionAt(m, 50_000, 60_000).positionMs).toBeCloseTo(5_600, 0);
+    expect(cmd.seekMusic({ music: m }, ectx, 59_000).music!.offset_ms).toBeLessThanOrEqual(45_000);
+  });
+});
+
+describe('a track with points outside its Início–Fim can not play', () => {
+  const bctx: cmd.CommandContext = { ...ctx, playable: (id) => id !== 'bad' };
+  const q = (id: string, asset: string): QueueItem => ({
+    id,
+    asset_id: asset,
+    from_ms: null,
+    to_ms: null,
+  });
+
+  it('not from the library, the queue or "Tocar agora"', () => {
+    expect(cmd.prepareMusic({ music: row('music') }, bctx, 'bad')).toEqual({});
+    expect(cmd.enqueue({ music: row('music') }, bctx, q('a', 'bad'))).toEqual({});
+    const idle = row('music', { queue: [q('a', 'bad'), q('b', 'ok')] });
+    expect(cmd.playQueued({ music: idle }, bctx, 'a', true)).toEqual({});
+    // "Tocar a fila" starts with the first item that can play.
+    expect(cmd.prepareFromQueue({ music: idle }, bctx).music).toMatchObject({
+      asset_id: 'ok',
+      queue_current: 'b',
+    });
+  });
+
+  it('the queue skips it when its turn comes', () => {
+    const m = row('music', {
+      asset_id: 'ok',
+      status: 'playing',
+      started_at: 50_000,
+      token: 't',
+      loop: false,
+      loop_mode: 'off',
+      queue: [q('a', 'ok'), q('b', 'bad'), q('c', 'ok2')],
+      queue_current: 'a',
+    });
+    expect(cmd.advance({ music: m }, bctx, 110_000).music).toMatchObject({ queue_current: 'c' });
+    // Nothing playable left: the music simply finishes.
+    const onlyBad = { ...m, queue: [q('a', 'ok'), q('b', 'bad')] };
+    expect(cmd.nextStartsAt({ music: onlyBad }, bctx)).toBeNull();
+    expect(cmd.musicFinished({ music: { ...onlyBad, started_at: 30_000 } }, bctx)).toBe(true);
+  });
+});
+
 describe('the music queue', () => {
   const item = (id: string, over: Partial<QueueItem> = {}): QueueItem => ({
     id,

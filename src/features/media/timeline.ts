@@ -152,13 +152,21 @@ export function musicLoops(row: QueueRow): boolean {
 /**
  * The queue item that plays after the current one, or null: the one after it in the queue;
  * after the last, the first again when the loop button repeats the queue. A track played
- * from the library (outside the queue) is followed by the queue's first item.
+ * from the library (outside the queue) is followed by the queue's first item. Items whose
+ * track can't play now (`playable` says no: points outside its Início–Fim) are skipped.
  */
-export function nextItem(row: QueueRow): QueueItem | null {
+export function nextItem(
+  row: QueueRow,
+  playable: (assetId: string) => boolean = () => true,
+): QueueItem | null {
   if (musicLoops(row)) return null;
   const i = currentIndex(row);
-  if (i + 1 < row.queue.length) return row.queue[i + 1]!;
-  return row.loop_mode === 'queue' ? (row.queue[0] ?? null) : null;
+  const n = row.queue.length;
+  const order: number[] = [];
+  for (let k = i + 1; k < n; k++) order.push(k);
+  if (row.loop_mode === 'queue') for (let k = 0; k <= i; k++) order.push(k);
+  const k = order.find((x) => playable(row.queue[x]!.asset_id));
+  return k === undefined ? null : row.queue[k]!;
 }
 
 // ---------------------------------------------------------------------------

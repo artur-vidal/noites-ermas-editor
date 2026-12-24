@@ -34,6 +34,10 @@ export interface CommandContext {
   durationOf: (assetId: string | null) => number | null;
   /** A track's "Início" (ms): items that play from the start begin there. Default 0. */
   startOf?: (assetId: string | null) => number;
+  /** A track's "Fim" (ms), null for its own end: nothing plays after it. */
+  endOf?: (assetId: string | null) => number | null;
+  /** False while a track can't play (points outside its Início–Fim). Default: all can. */
+  playable?: (assetId: string) => boolean;
   newToken: () => string;
   /** How far ahead synchronized starts are scheduled, so every client gets them in time. */
   lead: number;
@@ -67,14 +71,24 @@ export interface ItemSpec {
 export const WHOLE: ItemSpec = { from_ms: null, to_ms: null };
 
 /**
- * Where an item really begins: its own start, or — "from the start" (null) — the track's
- * "Início", read when it plays (so a later edit of the start counts for queued items too).
+ * What an item really plays, read when it plays (so later edits count for queued items too):
+ * "from the start" (null) begins at the track's Início, "to the end" (null) stops at its Fim,
+ * and nothing reaches before the one or after the other. Null: nothing left to play.
  */
-function startOfItem(ctx: CommandContext, assetId: string, item: ItemSpec): number | null {
-  if (item.from_ms !== null) return item.from_ms;
+function resolveItem(ctx: CommandContext, assetId: string, item: ItemSpec): ItemSpec | null {
   const start = ctx.startOf?.(assetId) ?? 0;
-  return start >= 1 ? start : null;
+  const end = ctx.endOf?.(assetId) ?? null;
+  const from = Math.max(item.from_ms ?? 0, start);
+  const to = item.to_ms === null ? end : end === null ? item.to_ms : Math.min(item.to_ms, end);
+  if (to !== null && to - from < 1) return null;
+  return { from_ms: from >= 1 ? from : null, to_ms: to };
 }
+
+const playableIn = (ctx: CommandContext) => ctx.playable ?? (() => true);
+
+/** The next queue item that can play (see timeline.nextItem). */
+export const nextPlayable = (music: PlaybackRow, ctx: CommandContext) =>
+  nextItem(music, playableIn(ctx));
 
 /**
  * Everyone loads a track (or part of it); the GM starts it once all are ready. `queueId` is
@@ -88,16 +102,17 @@ export function prepareMusic(
   queueId: string | null = null,
 ): Changes {
   const music = rows.music;
-  const from = startOfItem(ctx, assetId, item);
+  const range = playableIn(ctx)(assetId) ? resolveItem(ctx, assetId, item) : null;
+  if (!range) return {};
   return {
     music: {
       asset_id: assetId,
       status: 'preparing',
       token: ctx.newToken(),
       started_at: null,
-      offset_ms: from ?? 0,
-      from_ms: from,
-      to_ms: item.to_ms,
+      offset_ms: range.from_ms ?? 0,
+      from_ms: range.from_ms,
+      to_ms: range.to_ms,
       start_with: null,
       queue_current: queueId,
       ...(music && { loop: musicLoops({ ...music, queue_current: queueId }) }),
@@ -316,7 +331,7 @@ export function setLoopMode(rows: Rows, ctx: CommandContext, mode: LoopMode): Ch
 
 export function enqueue(rows: Rows, ctx: CommandContext, item: QueueItem): Changes {
   const music = rows.music;
-  if (!music) return {};
+  if (!music || !playableIn(ctx)(item.asset_id)) return {};
   return { music: musicWith(music, ctx, [...music.queue, item], music.loop_mode) };
 }
 
@@ -350,7 +365,7 @@ export function clearQueue(rows: Rows, ctx: CommandContext): Changes {
  */
 export function nextStartsAt(rows: Rows, ctx: CommandContext): number | null {
   const music = rows.music;
-  const next = music && nextItem(music);
+  const next = music && nextPlayable(music, ctx);
   if (!music || !next || musicWaitsForVideo(rows)) return null;
   const duration = ctx.durationOf(music.asset_id);
   const end = itemEndsAt(music, duration);
@@ -379,16 +394,17 @@ export function continuesItem(
 /** The queue item `item` plays from `at` (server ms); the queue itself stays as it is. */
 function playItem(rows: Rows, ctx: CommandContext, item: QueueItem, at: number): Changes {
   const music = rows.music!;
-  const from = startOfItem(ctx, item.asset_id, item);
+  const range = playableIn(ctx)(item.asset_id) ? resolveItem(ctx, item.asset_id, item) : null;
+  if (!range) return {};
   return {
     music: {
       asset_id: item.asset_id,
       status: 'playing',
       token: ctx.newToken(),
       started_at: at,
-      offset_ms: from ?? 0,
-      from_ms: from,
-      to_ms: item.to_ms,
+      offset_ms: range.from_ms ?? 0,
+      from_ms: range.from_ms,
+      to_ms: range.to_ms,
       start_with: null,
       queue_current: item.id,
       loop: musicLoops({ ...music, queue_current: item.id }),
@@ -400,14 +416,14 @@ function playItem(rows: Rows, ctx: CommandContext, item: QueueItem, at: number):
 /** The next queue item becomes the current one, starting at `at` (server ms). */
 export function advance(rows: Rows, ctx: CommandContext, at: number): Changes {
   const music = rows.music;
-  const next = music && nextItem(music);
+  const next = music && nextPlayable(music, ctx);
   if (!music || !next) return {};
   return playItem(rows, ctx, next, at);
 }
 
 /** Nothing playing: the queue's first item is prepared (everyone loads it, then "Começar"). */
 export function prepareFromQueue(rows: Rows, ctx: CommandContext): Changes {
-  const first = rows.music?.queue[0];
+  const first = rows.music?.queue.find((q) => playableIn(ctx)(q.asset_id));
   if (!first) return {};
   return prepareMusic(rows, ctx, first.asset_id, first, first.id);
 }
@@ -434,7 +450,7 @@ export function skipToNext(rows: Rows, ctx: CommandContext): Changes {
 /** Music that finished with nothing left to play (the GM then stops the channel). */
 export function musicFinished(rows: Rows, ctx: CommandContext): boolean {
   const m = rows.music;
-  if (!m || m.status !== 'playing' || nextItem(m)) return false;
+  if (!m || m.status !== 'playing' || nextPlayable(m, ctx)) return false;
   return positionAt(m, ctx.now, ctx.durationOf(m.asset_id)).ended;
 }
 

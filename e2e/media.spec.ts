@@ -848,12 +848,60 @@ test('points editor: the view can leave the needle while previewing; the ruler m
   // An area from "Início" too.
   await areas.getByRole('button', { name: /^Tocar para todos a área Início → Ponto 1/ }).click();
   await expect.poll(async () => (await musicRow()).from_ms).toBe(500);
+
+  // The track's "Fim": whatever plays "to the end" stops there.
+  const endTime = () => pointsList.getByRole('textbox', { name: 'Tempo do Fim' });
+  await endTime().fill('0:30.000');
+  await endTime().press('Enter');
+  await expect(endTime()).toHaveValue(/0:30[.,]000/);
+  await pointsList.getByRole('button', { name: 'Tocar longa para todos do Início' }).click();
+  await expect.poll(musicRow).toMatchObject({ from_ms: 500, to_ms: 30_000 });
   await gm.evaluate(() =>
     (window as unknown as { __media: { stop(c: string): Promise<void> } }).__media.stop('music'),
   );
+
+  // Points only between the Início and the Fim: with the needle after the Fim, no marking.
+  await gm.getByRole('button', { name: 'Ver a música inteira' }).click();
+  const rb = (await gm.locator('.pe-ruler').boundingBox())!;
+  await gm.mouse.click(rb.x + rb.width * 0.9, rb.y + rb.height / 2);
+  await expect(gm.getByRole('button', { name: 'Marcar ponto' })).toBeDisabled();
+
+  // The Início moved past a point: the track can't play, and a warning says what to do.
+  await startTime.fill('0:29.000');
+  await startTime.press('Enter');
+  const warning = gm.getByRole('alert').filter({ hasText: 'fora do trecho entre Início e Fim' });
+  await expect(warning).toContainText('Ponto 1');
+  await expect(
+    pointsList.getByRole('button', { name: 'Tocar longa para todos do Início' }),
+  ).toBeDisabled();
+  const blocked = await gm.evaluate(async () => {
+    const m = (
+      window as unknown as {
+        __media: {
+          prepareMusic(id: string): Promise<void>;
+          getSnapshot(): {
+            assets: { id: string; title: string }[];
+            rows: Record<string, { status: string }>;
+          };
+        };
+      }
+    ).__media;
+    const id = m.getSnapshot().assets.find((a) => a.title === 'longa')!.id;
+    await m.prepareMusic(id);
+    return m.getSnapshot().rows.music!.status;
+  });
+  expect(blocked).toBe('idle'); // refused, not even by other means
+  // Deleting the point clears it.
+  await deleteAllPoints();
+  await expect(warning).toHaveCount(0);
+  await expect(
+    pointsList.getByRole('button', { name: 'Tocar longa para todos do Início' }),
+  ).toBeEnabled();
+
   await startTime.fill('0:00.000');
   await startTime.press('Enter');
-  await deleteAllPoints();
+  await endTime().fill('0:40.000');
+  await endTime().press('Enter');
 });
 
 test('uploads go by the extension when the system names the type oddly', async ({ browser }) => {
