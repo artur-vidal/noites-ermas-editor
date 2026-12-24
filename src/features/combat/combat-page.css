@@ -762,3 +762,79 @@
     animation: none;
   }
 }
+
+/* ----- Phones (canvas "Celular · mestre, Combate"): the panel in a bottom sheet ----- */
+.ct-peek {
+  display: none;
+}
+@media (max-width: 767px) {
+  .ct-cols {
+    display: block;
+  }
+  .vg-bsheet .ct-panel {
+    max-width: none;
+    padding: 4px 0 8px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* Collapsed panel: a strip above the bottom bar with who it is about. */
+  .ct-peek {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--mbar-h);
+    z-index: calc(var(--z-dock) + 4);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 12px 16px 8px;
+    box-sizing: border-box;
+    border: 0;
+    border-top: 1px solid var(--rule-strong);
+    border-radius: 20px 20px 0 0;
+    background: var(--paper-raised);
+    box-shadow: var(--shadow-note);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .ct-peek::before {
+    content: '';
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 44px;
+    height: 4px;
+    margin-left: -22px;
+    border-radius: 999px;
+    background: var(--rule-strong);
+  }
+  .ct-peek-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .ct-peek-text b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: italic 500 20px/1.1 var(--font-serif);
+  }
+  .ct-peek-text .small {
+    color: var(--pencil);
+  }
+  /* The peek strip also needs room at the end of the page. */
+  .ct-list {
+    padding-bottom: 72px;
+  }
+}
+@media (max-width: 767px) {
+  /* The media dock floats above the peek strip on this page. */
+  body:has(.ct-peek) .media-dock {
+    bottom: calc(var(--mbar-h) + 68px);
+  }
+}

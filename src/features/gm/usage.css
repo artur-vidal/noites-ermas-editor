@@ -121,3 +121,11 @@
 .usage-orphan {
   color: var(--ember);
 }
+
+/* Phones: the wide table scrolls inside its card instead of widening the page. */
+@media (max-width: 767px) {
+  .usage-table {
+    display: block;
+    overflow-x: auto;
+  }
+}

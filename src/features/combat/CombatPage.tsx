@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  BottomSheet,
   Button,
   EmptyState,
   Icon,
@@ -11,6 +12,7 @@ import {
   useConfirm,
 } from '../../ui';
 import { cx } from '../../ui/cx';
+import { PHONE, useMediaQuery } from '../../ui/useMediaQuery';
 import { useGameLists } from '../campaign/gameListsContext';
 import { useDiceActions } from '../dice/diceContext';
 import { derive } from '../sheet/derived';
@@ -49,6 +51,9 @@ export function CombatPage() {
    */
   const [picked, setPicked] = useState<{ id: string | null; turn: string | null } | null>(null);
   const [adding, setAdding] = useState(false);
+  // Phones: the panel is a bottom sheet, opened by a line (or the peek bar) and closed by hand.
+  const phone = useMediaQuery(PHONE);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const turnRef = useRef<string | null>(null);
   useEffect(() => {
     turnRef.current = state?.turn ?? null;
@@ -105,6 +110,7 @@ export function CombatPage() {
   const pick = (id: string) => {
     setPicked({ id, turn: state.turn ?? null });
     setAdding(false);
+    if (phone) setSheetOpen(true);
   };
   const followTurn =
     current && selected && selected.id !== current.id ? () => setPicked(null) : undefined;
@@ -272,7 +278,10 @@ export function CombatPage() {
                 size="sm"
                 icon="plus"
                 aria-pressed={showForm}
-                onClick={() => setAdding(true)}
+                onClick={() => {
+                  setAdding(true);
+                  if (phone) setSheetOpen(true);
+                }}
               >
                 Inimigos
               </Button>
@@ -327,9 +336,37 @@ export function CombatPage() {
               </details>
             )}
           </section>
-          {panel}
+          {!phone && panel}
         </div>
       </div>
+      {phone && (showForm || selected) && (
+        <>
+          {/* Collapsed: who the panel is about, one tap from opening it. */}
+          {!sheetOpen && (
+            <button type="button" className="ct-peek" onClick={() => setSheetOpen(true)}>
+              <span className="ct-peek-text">
+                <b>{showForm ? 'Adicionar inimigos' : selected!.name}</b>
+                <span className="small">
+                  {showForm
+                    ? 'Toque para abrir'
+                    : selected!.id === current?.id
+                      ? 'na vez · toque para abrir o painel'
+                      : 'toque para abrir o painel'}
+                </span>
+              </span>
+              <Icon name="chevron-up" size={20} />
+            </button>
+          )}
+          <BottomSheet
+            open={sheetOpen}
+            onClose={() => setSheetOpen(false)}
+            label={showForm ? 'Adicionar inimigos' : selected!.name}
+            aboveBar
+          >
+            {panel}
+          </BottomSheet>
+        </>
+      )}
     </>
   );
 }
