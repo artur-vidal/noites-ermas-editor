@@ -152,7 +152,9 @@ export function PointsEditor({ assetId, onClose }: { assetId: string; onClose: (
             buffer={buffer}
             peaks={peaks}
             duration={duration}
-            endMs={asset.end_ms ?? asset.duration_ms ?? duration}
+            // Without its own Fim, the track ends where its decoded audio does (the length read
+            // from the file's metadata can be a few ms off, and would put the flag off the wave).
+            endMs={Math.min(asset.end_ms ?? duration, duration)}
             startMs={asset.start_ms ?? 0}
           />
         )}

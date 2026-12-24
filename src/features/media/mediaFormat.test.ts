@@ -129,5 +129,7 @@ describe('the track end ("Fim")', () => {
     expect(isPlayable(track({ start_ms: 25_000 }))).toBe(false);
     // A point right on a mark is fine.
     expect(isPlayable(track({ end_ms: 20_000 }))).toBe(true);
+    // Without its own Fim, nothing counts as past the end (the stored length is an estimate).
+    expect(isPlayable(track({ end_ms: null, points: [pt('A', 60_010)] }))).toBe(true);
   });
 });

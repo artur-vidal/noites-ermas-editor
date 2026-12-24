@@ -1008,3 +1008,40 @@ test('the output stays awake in the session; "Sair" leaves it; a suspended audio
     (window as unknown as { __media: { stop(c: string): Promise<void> } }).__media.stop('music'),
   );
 });
+
+test('points editor: the Fim shows at the end of the wave, like the Início at its start', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  await upload(gm, 'music', 'bordas.wav', 'audio/wav', toneWav(20, 450));
+  // The length read from a file's metadata can be a little longer than its decoded audio.
+  await gm.evaluate(() => {
+    const m = window as unknown as {
+      __media: { assets: Map<string, { title: string; duration_ms: number | null }> };
+    };
+    for (const a of m.__media.assets.values()) if (a.title === 'bordas') a.duration_ms = 20_250;
+  });
+  const library = gm.getByRole('region', { name: 'Biblioteca de músicas' });
+  await library.getByRole('button', { name: 'bordas', exact: true }).click();
+  await library.getByRole('button', { name: /^(Marcar|Editar) pontos$/ }).click();
+  const wave = gm.getByRole('slider', { name: 'Onda de bordas' });
+  await expect(wave).toBeVisible({ timeout: 20_000 });
+  const w = (await wave.boundingBox())!;
+  for (const [mark, name] of [
+    ['.pe-pt.is-start', 'Início'],
+    ['.pe-pt.is-end', 'Fim'],
+  ] as const) {
+    const line = (await gm.locator(mark).boundingBox())!;
+    const flag = (await gm.locator(`${mark} .pe-flag`).boundingBox())!;
+    await expect(gm.locator(`${mark} .pe-flag`)).toHaveText(name);
+    // Line and flag fully inside the wave (not cut by its edges).
+    expect(line.x).toBeGreaterThanOrEqual(w.x);
+    expect(line.x + line.width).toBeLessThanOrEqual(w.x + w.width);
+    expect(flag.x).toBeGreaterThanOrEqual(w.x);
+    expect(flag.x + flag.width).toBeLessThanOrEqual(w.x + w.width);
+  }
+  await expect(
+    gm.getByRole('region', { name: 'Pontos' }).getByRole('textbox', { name: 'Tempo do Fim' }),
+  ).toHaveValue(/0:20[.,]000/);
+});

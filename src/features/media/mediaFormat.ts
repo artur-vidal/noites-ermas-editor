@@ -64,11 +64,15 @@ export function trackBounds(asset: Pick<MediaAsset, 'start_ms' | 'end_ms' | 'dur
   return { start: asset.start_ms ?? 0, end: asset.end_ms ?? asset.duration_ms ?? null };
 }
 
-/** Points outside the track's Início–Fim: while there are any, the track can't play. */
+/**
+ * Points outside the track's Início–Fim: while there are any, the track can't play. Without
+ * its own Fim nothing is past the end (the stored length is only the metadata's estimate).
+ */
 export function pointsOutside(
   asset: Pick<MediaAsset, 'points' | 'start_ms' | 'end_ms' | 'duration_ms'>,
 ): PlaybackPoint[] {
-  const { start, end } = trackBounds(asset);
+  const start = asset.start_ms ?? 0;
+  const end = asset.end_ms ?? null;
   return asset.points.filter((p) => p.ms < start - 0.5 || (end !== null && p.ms > end + 0.5));
 }
 

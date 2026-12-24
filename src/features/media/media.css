@@ -1283,8 +1283,10 @@
   background: color-mix(in srgb, var(--ink) 12%, transparent);
   pointer-events: none;
 }
-/* The Fim's flag hangs to the left of its line (it sits near the right edge). */
+/* The Fim mirrors the Início: its line is drawn just before its position, so at the track's
+   end it stays inside the wave, and its flag hangs to the left. */
 .pe-pt.is-end {
+  margin-left: -2px;
   border-left-color: var(--glow-ink);
 }
 .pe-pt.is-end .pe-flag {
