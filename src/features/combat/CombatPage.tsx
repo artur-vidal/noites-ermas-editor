@@ -1,6 +1,7 @@
 import {
   Button,
   Card,
+  Dialog,
   EmptyState,
   Icon,
   Loading,
@@ -745,7 +746,7 @@ function NpcRow({
 
   return (
     <li
-      className={`combat-row npc ${isTurn ? 'is-turn' : ''} ${entry.defeated ? 'is-defeated' : ''}`}
+      className={`combat-row npc ${isTurn ? 'is-turn' : ''} ${entry.defeated ? 'is-defeated' : ''} ${entry.hidden ? 'is-hidden' : ''}`}
       aria-label={entry.name}
       aria-current={isTurn ? 'true' : undefined}
     >
@@ -759,7 +760,6 @@ function NpcRow({
           <span className="hint">
             AGI {entry.agi}
             {entry.data.nivel ? ` · Nv. ${entry.data.nivel}` : ''}
-            {entry.hidden ? ' · oculto' : ''}
             {entry.defeated ? ' · derrotado' : ''}
           </span>
         </div>
@@ -767,13 +767,24 @@ function NpcRow({
           <button
             type="button"
             className="vg-btn vg-btn-secondary vg-btn-sm combat-sheet-toggle"
-            aria-expanded={showSheet}
-            onClick={() => setShowSheet((x) => !x)}
+            aria-haspopup="dialog"
+            onClick={() => setShowSheet(true)}
           >
-            {showSheet ? 'Esconder ficha' : 'Ficha'}
+            Ficha
           </button>
         )}
-        {sheetData && showSheet && <EnemySheetView s={sheetData} />}
+        {sheetData && (
+          <Dialog
+            open={showSheet}
+            title={entry.name}
+            hideCancel
+            confirmLabel="Fechar"
+            onConfirm={() => setShowSheet(false)}
+            onCancel={() => setShowSheet(false)}
+          >
+            <EnemySheetView s={sheetData} />
+          </Dialog>
+        )}
         {entry.hp_max !== null && (
           <HpBar value={hp} max={entry.hp_max} label={`PV de ${entry.name}`} />
         )}

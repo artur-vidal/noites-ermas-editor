@@ -59,7 +59,15 @@ test('GM runs a fight: initiative from the sheet, hidden enemy, damage and turns
   await form.getByLabel('Nome').fill('Emboscada');
   await form.getByLabel('Oculto dos jogadores').check();
   await form.getByRole('button', { name: 'Adicionar' }).click();
-  await expect(gm.getByRole('listitem', { name: 'Emboscada' })).toBeVisible();
+  // A hidden enemy shows as a dashed card (no "oculto" text); toggling it back is solid.
+  const ambush = gm.getByRole('listitem', { name: 'Emboscada' });
+  await expect(ambush).toHaveClass(/\bis-hidden\b/);
+  await expect(ambush).not.toContainText('oculto');
+  await expect(gm.getByRole('listitem', { name: 'Pixie' })).not.toHaveClass(/\bis-hidden\b/);
+  await ambush.getByRole('button', { name: 'Mostrar' }).click();
+  await expect(ambush).not.toHaveClass(/\bis-hidden\b/);
+  await ambush.getByRole('button', { name: 'Ocultar' }).click();
+  await expect(ambush).toHaveClass(/\bis-hidden\b/);
   await gm.getByRole('button', { name: 'Iniciar combate' }).click();
   await expect(gm.getByRole('status').filter({ hasText: 'Iniciativa' })).toBeVisible();
 

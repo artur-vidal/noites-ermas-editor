@@ -280,8 +280,11 @@ test('a Persona from the compendium, and a Shadow from the bestiary in combat', 
   await form.getByRole('button', { name: 'Adicionar' }).click();
   const row = gm.getByRole('listitem', { name: 'Fada de Teste' });
   await row.getByRole('button', { name: 'Ficha' }).click();
-  await expect(row).toContainText('Fraco Trevas');
-  await expect(row).toContainText('Pele Dura (P)');
+  const sheet = gm.getByRole('dialog', { name: 'Fada de Teste' });
+  await expect(sheet).toContainText('Fraco Trevas');
+  await expect(sheet).toContainText('Pele Dura (P)');
+  await sheet.getByRole('button', { name: 'Fechar' }).click();
+  await expect(sheet).toBeHidden();
 });
 
 test('the GM adds a weapon to the compendium; players find it; the GM removes it', async ({

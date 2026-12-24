@@ -334,6 +334,16 @@
   font-size: 13px;
   color: var(--text-soft);
 }
+/* In the dialog: the note is the background; long skill lists scroll inside it. */
+.vg-dialog-body .combat-sheet {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  padding: 0;
+  background: transparent;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-soft, var(--pencil));
+}
 .combat-sheet .chip-res {
   min-height: 24px;
   margin-right: 4px;
@@ -454,6 +464,19 @@
 }
 .combat-row.is-defeated {
   opacity: 0.6;
+}
+/* Hidden from the players: dashed and transparent, as everywhere else. */
+.combat-row.is-hidden {
+  border: 1.5px dashed var(--rule-strong);
+  background: transparent;
+  box-shadow: none;
+}
+.combat-row.is-hidden.is-turn {
+  border-color: var(--glow-ink);
+  box-shadow: 0 0 26px -8px var(--glow-halo);
+}
+.combat-row.is-hidden.is-danger {
+  border-color: var(--blood);
 }
 .combat-name strong {
   font: 600 16px var(--font-sans);
