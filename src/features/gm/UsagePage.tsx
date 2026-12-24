@@ -164,22 +164,25 @@ export function UsagePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {report.largest_files.map((f) => (
-                      <tr key={`${f.bucket}/${f.name}`}>
-                        <th scope="row">
-                          <span className="usage-file">
-                            {titles.get(f.name) ?? f.name.split('/').pop()}
-                          </span>
-                          <span className="small usage-sub">
-                            {BUCKET_LABEL[f.bucket] ?? f.bucket}
-                            {f.bucket === 'media' && !titles.has(f.name) && (
-                              <span className="usage-orphan"> · fora da biblioteca</span>
-                            )}
-                          </span>
-                        </th>
-                        <td className="num">{formatBytes(f.bytes)}</td>
-                      </tr>
-                    ))}
+                    {report.largest_files.map((f) => {
+                      const title = titles.get(f.name) ?? f.name.split('/').pop();
+                      return (
+                        <tr key={`${f.bucket}/${f.name}`}>
+                          <th scope="row">
+                            <span className="usage-file" title={title}>
+                              {title}
+                            </span>
+                            <span className="small usage-sub">
+                              {BUCKET_LABEL[f.bucket] ?? f.bucket}
+                              {f.bucket === 'media' && !titles.has(f.name) && (
+                                <span className="usage-orphan"> · fora da biblioteca</span>
+                              )}
+                            </span>
+                          </th>
+                          <td className="num">{formatBytes(f.bytes)}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               )}
@@ -204,8 +207,12 @@ export function UsagePage() {
                     return (
                       <tr key={key}>
                         <th scope="row">
-                          <span className="usage-file">{TABLE_LABEL[key] ?? t.name}</span>
-                          <span className="small usage-sub data">{key}</span>
+                          <span className="usage-file" title={TABLE_LABEL[key] ?? t.name}>
+                            {TABLE_LABEL[key] ?? t.name}
+                          </span>
+                          <span className="small usage-sub data" title={key}>
+                            {key}
+                          </span>
                         </th>
                         <td className="num">≈ {t.rows.toLocaleString('pt-BR')}</td>
                         <td className="num">{formatBytes(t.bytes)}</td>

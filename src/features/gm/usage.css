@@ -95,19 +95,23 @@
 }
 .usage-table tbody th {
   font-weight: 500;
-  min-width: 0;
+  /* Takes the room the numbers leave, and no more: long names end in "…" (title = full). */
+  width: 100%;
+  max-width: 0;
 }
 .usage-table .num {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.usage-file {
-  display: block;
-  overflow-wrap: anywhere;
-}
+.usage-file,
 .usage-sub {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.usage-sub {
   color: var(--pencil);
   font-weight: 400;
 }
