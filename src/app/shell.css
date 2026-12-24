@@ -80,7 +80,8 @@
     display: none;
   }
   .shell-main {
-    padding: var(--space-4) 12px calc(var(--mbar-h) + var(--space-6));
+    /* Room for the bottom bar and the media dock floating above it. */
+    padding: var(--space-4) 12px calc(var(--mbar-h) + 88px);
   }
   .shell-route {
     gap: 18px;

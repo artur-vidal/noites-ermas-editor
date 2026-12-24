@@ -679,3 +679,83 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+/* ----- Phones (canvas "Celular · Compêndio") ----- */
+@media (max-width: 767px) {
+  .comp-browser.is-page {
+    gap: 16px;
+  }
+  .comp-head-search {
+    flex: 1 1 100%;
+  }
+  /* The categories: a 3 × 2 grid of buttons, the count beside each name. */
+  .comp-tabs > .vg-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+    margin-bottom: 12px;
+    padding: 3px;
+    background: var(--paper-sunken);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius-sm);
+    overflow: visible;
+  }
+  .comp-tabs > .vg-tabs > .vg-tab {
+    justify-content: center;
+    gap: 5px;
+    min-height: 40px;
+    padding: 0 4px;
+    border-radius: calc(var(--radius-sm) - 2px);
+    background: transparent;
+    clip-path: none;
+    font: 500 12px/1.15 var(--font-sans);
+    text-align: center;
+    white-space: normal;
+  }
+  .comp-tabs > .vg-tabs > .vg-tab.is-active {
+    padding-top: 0;
+    background: var(--paper);
+    box-shadow: var(--shadow-paper);
+  }
+  .comp-tabs .vg-card {
+    padding: 16px 12px;
+  }
+  /* A row: icon · name with summary and source under it · cost on the right. */
+  .comp-item-name,
+  .comp-item-name.no-icon {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 2px 10px;
+    padding: 10px 8px;
+  }
+  .comp-item-name.no-icon {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .comp-item-icon {
+    grid-row: 1 / span 3;
+    align-self: center;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .comp-item-name strong,
+  .comp-item-sum,
+  .comp-item-src {
+    grid-column: -3 / -2;
+    min-width: 0;
+  }
+  .comp-item-sum:empty {
+    display: none;
+  }
+  .comp-item-src {
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .comp-item-cost {
+    grid-column: -2 / -1;
+    grid-row: 1 / span 3;
+  }
+  .comp-pager {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}

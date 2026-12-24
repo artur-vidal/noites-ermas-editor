@@ -391,3 +391,39 @@
 .codex-sheet a.vg-btn {
   text-decoration: none;
 }
+
+/* Tablets and phones: one column (the redesign's two columns above need the width). */
+.codex-back {
+  display: none;
+}
+@media (max-width: 1000px) {
+  .codex-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Phones: a picked NPC replaces the list; "‹ Personagens" goes back. */
+@media (max-width: 767px) {
+  .codex-layout.has-selection .codex-list,
+  .codex-detail-empty {
+    display: none;
+  }
+  .codex-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    justify-self: start;
+    min-height: 44px;
+    padding: 0 8px 0 0;
+    border: 0;
+    background: none;
+    color: var(--pencil);
+    font: 500 15px var(--font-sans);
+    cursor: pointer;
+  }
+  .codex-layout {
+    gap: 12px;
+  }
+  .codex-filters > .label:not(.codex-q) {
+    flex: 1 1 140px;
+  }
+}

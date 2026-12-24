@@ -63,3 +63,13 @@
   flex-direction: column;
   gap: 18px;
 }
+
+/* Phones: the two themes stacked; no bookmarks to start collapsed. */
+@media (max-width: 767px) {
+  .theme-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-check {
+    display: none;
+  }
+}

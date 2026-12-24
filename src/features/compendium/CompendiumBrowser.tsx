@@ -1,4 +1,5 @@
 import {
+  BottomSheet,
   Button,
   Card,
   EmptyState,
@@ -11,6 +12,7 @@ import {
   Tabs,
   useConfirm,
 } from '../../ui';
+import { PHONE, useMediaQuery } from '../../ui/useMediaQuery';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { equipmentIconUrl, RESISTANCE_ICONS, TYPE_ICONS } from '../sheet/elements';
 import { ElementIcon } from '../sheet/ElementIcon';
@@ -364,6 +366,7 @@ export function CompendiumBrowser({
   counts?: Partial<Record<CompendiumKind, number>>;
 }) {
   const asPage = layout === 'page';
+  const phone = useMediaQuery(PHONE);
   const [kind, setKind] = useState<CompendiumKind>(kinds[0]!);
   const [q, setQ] = useState('');
   const [filters, setFilters] = useState<FilterState>(() => emptyFilters(kinds[0]!));
@@ -618,6 +621,51 @@ export function CompendiumBrowser({
     </nav>
   );
 
+  const sidePanel = creating ? (
+    <NewEntryForm
+      key={kind}
+      kind={kind}
+      onCancel={() => setCreating(false)}
+      onSaved={(entry) => {
+        setCreating(false);
+        setOpenEntry(entry);
+        setReload((n) => n + 1);
+      }}
+    />
+  ) : openEntry ? (
+    <EntryPanel
+      e={openEntry}
+      onToggleHidden={
+        isGm
+          ? async () => {
+              const next = !openEntry.oculto;
+              await setEntryHidden(openEntry.id, next);
+              setOpenEntry({ ...openEntry, oculto: next });
+              setReload((n) => n + 1);
+            }
+          : undefined
+      }
+      onDelete={
+        isGm && isTableEntry(openEntry.id)
+          ? async () => {
+              const ok = await confirm({
+                title: `Apagar "${openEntry.nome}" do compêndio?`,
+                body: 'Fichas que já usam continuam com o que copiaram.',
+                tone: 'danger',
+                confirmLabel: 'Apagar',
+              });
+              if (!ok) return;
+              await deleteTableEntry(openEntry.id);
+              setOpenEntry(null);
+              setReload((n) => n + 1);
+            }
+          : undefined
+      }
+    />
+  ) : (
+    <Note tone="pencil">escolha uma entrada para ler aqui</Note>
+  );
+
   if (asPage) {
     return (
       <div className="comp-browser is-page" ref={top}>
@@ -656,56 +704,29 @@ export function CompendiumBrowser({
                   {list}
                   {pager}
                 </section>
-                <aside className="comp-side" id={`${id}-panel`} aria-label="Entrada aberta">
-                  {creating ? (
-                    <NewEntryForm
-                      key={kind}
-                      kind={kind}
-                      onCancel={() => setCreating(false)}
-                      onSaved={(entry) => {
-                        setCreating(false);
-                        setOpenEntry(entry);
-                        setReload((n) => n + 1);
-                      }}
-                    />
-                  ) : openEntry ? (
-                    <EntryPanel
-                      e={openEntry}
-                      onToggleHidden={
-                        isGm
-                          ? async () => {
-                              const next = !openEntry.oculto;
-                              await setEntryHidden(openEntry.id, next);
-                              setOpenEntry({ ...openEntry, oculto: next });
-                              setReload((n) => n + 1);
-                            }
-                          : undefined
-                      }
-                      onDelete={
-                        isGm && isTableEntry(openEntry.id)
-                          ? async () => {
-                              const ok = await confirm({
-                                title: `Apagar "${openEntry.nome}" do compêndio?`,
-                                body: 'Fichas que já usam continuam com o que copiaram.',
-                                tone: 'danger',
-                                confirmLabel: 'Apagar',
-                              });
-                              if (!ok) return;
-                              await deleteTableEntry(openEntry.id);
-                              setOpenEntry(null);
-                              setReload((n) => n + 1);
-                            }
-                          : undefined
-                      }
-                    />
-                  ) : (
-                    <Note tone="pencil">escolha uma entrada para ler aqui</Note>
-                  )}
-                </aside>
+                {/* Phones: the open entry rises in a bottom sheet instead (below). */}
+                {!phone && (
+                  <aside className="comp-side" id={`${id}-panel`} aria-label="Entrada aberta">
+                    {sidePanel}
+                  </aside>
+                )}
               </div>
             </Card>
           </Tabs>
         </div>
+        {phone && (
+          <BottomSheet
+            open={creating || openEntry !== null}
+            onClose={() => {
+              setCreating(false);
+              setOpenEntry(null);
+            }}
+            label={openEntry ? openEntry.nome : 'Nova entrada'}
+            tall={creating}
+          >
+            <div id={`${id}-panel`}>{sidePanel}</div>
+          </BottomSheet>
+        )}
       </div>
     );
   }

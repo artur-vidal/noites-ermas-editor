@@ -488,3 +488,68 @@
   align-items: center;
   gap: 6px;
 }
+
+/* Phones: a compact month (48px days, a dot per mark, the day's list below says what). */
+@media (max-width: 767px) {
+  .cal-month {
+    padding: 12px 8px;
+  }
+  .cal-grid {
+    border-spacing: 3px;
+  }
+  .cal-grid th {
+    font-size: 11px;
+  }
+  .cal-month .cal-day {
+    min-height: 48px;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 0 0;
+  }
+  .cal-day-top {
+    justify-content: center;
+  }
+  .cal-month .cal-num {
+    font-size: 15px;
+  }
+  .cal-noted {
+    display: none;
+  }
+  .cal-month .cal-marks {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 3px;
+  }
+  .cal-month .cal-mark {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--mark, var(--glow));
+    font-size: 0;
+    color: transparent;
+  }
+  .cal-month .cal-mark::before {
+    display: none;
+  }
+  .cal-today .cal-periods,
+  .cal-periods {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cal-period-btn {
+    justify-content: center;
+    padding: 10px 6px;
+  }
+  .cal-today .cal-periods li,
+  .cal-periods li {
+    justify-content: center;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .cal-periods .small {
+    display: none;
+  }
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/auth/context';
 import { whenIdle } from '../../lib/idle';
+import { PHONE } from '../../ui/useMediaQuery';
 import { useConfidants, type Confidant } from '../campaign/confidants';
 import { ARCANAS } from '../sheet/schema';
 import { sheetHref } from '../sheet/sheetRoute';
@@ -105,7 +106,8 @@ export function CodexPage() {
         )}
       </header>
 
-      <div className="codex-layout">
+      {/* Phones: the list, or (once one is picked) only that NPC with a way back. */}
+      <div className={`codex-layout ${selected ? 'has-selection' : ''}`}>
         <section className="codex-list" aria-label="Lista de NPCs">
           <div className="codex-filters">
             <label className="label codex-q">
@@ -151,7 +153,10 @@ export function CodexPage() {
                     npc={n}
                     rank={rankOf(confidants, n, isGm)}
                     selected={n.id === selectedId}
-                    onClick={() => setSelectedId(n.id)}
+                    onClick={() => {
+                      setSelectedId(n.id);
+                      if (window.matchMedia?.(PHONE).matches) window.scrollTo({ top: 0 });
+                    }}
                   />
                 </li>
               ))}
@@ -159,6 +164,12 @@ export function CodexPage() {
           )}
         </section>
 
+        {selected && (
+          <button type="button" className="codex-back" onClick={() => setSelectedId(null)}>
+            <Icon name="chevron-left" size={20} />
+            Personagens
+          </button>
+        )}
         {selected ? (
           isGm ? (
             <NpcEditor
