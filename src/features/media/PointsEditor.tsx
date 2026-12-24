@@ -591,21 +591,23 @@ function EditorBody({
     const [min, max] = isStart ? [0, end - 1] : isEnd ? [start + 1, duration] : [start, end];
     if (e.button !== 0) return;
     e.stopPropagation();
-    const el = e.currentTarget;
-    el.setPointerCapture(e.pointerId);
     const startX = e.clientX;
     let dragging = false;
     let last = p.ms;
     const move = (ev: PointerEvent) => {
       if (!dragging && Math.abs(ev.clientX - startX) < PAN_THRESHOLD) return;
       dragging = true;
-      last = Math.round(clamp(msAt(ev.clientX), min, max));
+      // Whole ms, but never past the marks: the track's end isn't a whole ms (rounding it up
+      // put the Fim past the wave). Dragged to the very end, the Fim is the track's end.
+      const v = clamp(msAt(ev.clientX), min, max);
+      last = isEnd && v >= max - 0.5 ? max : clamp(Math.round(v), Math.ceil(min), Math.floor(max));
       setMoving({ id: p.id, ms: last });
     };
+    // On the window, not the flag: the flag may leave the view (and the page) while dragged.
     const up = () => {
-      el.removeEventListener('pointermove', move);
-      el.removeEventListener('pointerup', up);
-      el.removeEventListener('pointercancel', up);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
       if (dragging && isStart) {
         void controller.setStart(assetId, last).finally(() => setMoving(null));
       } else if (dragging && isEnd) {
@@ -619,9 +621,9 @@ function EditorBody({
         setHead(p.ms);
       }
     };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -638,7 +640,10 @@ function EditorBody({
 
   const zoom = Math.round(duration / view.span);
   const x = (ms: number) => `${((ms - view.start) / view.span) * 100}%`;
-  const inView = (ms: number) => ms >= view.start && ms <= view.start + view.span;
+  // A hair of slack: a mark right on the track's end must not fall out by rounding.
+  const inView = (ms: number) => ms >= view.start - 0.5 && ms <= view.start + view.span + 0.5;
+  /** A flag being dragged stays on (clipped by the wave) even when it leaves the view. */
+  const shows = (id: string, ms: number) => inView(ms) || moving?.id === id;
   const hovered = areas.find(({ from, to }) => `${from.id}-${to.id}` === hoverArea);
 
   return (
@@ -765,7 +770,7 @@ function EditorBody({
             style={{ transform: `scaleX(${Math.min(1, (start - view.start) / view.span)})` }}
           />
         )}
-        {inView(start) && (
+        {shows(START_ID, start) && (
           <div
             className={cx('pe-pt is-start', moving?.id === START_ID && 'is-moving')}
             style={{ left: x(start) }}
@@ -791,7 +796,7 @@ function EditorBody({
             }}
           />
         )}
-        {inView(end) && (
+        {shows(END_ID, end) && (
           <div
             className={cx('pe-pt is-end', moving?.id === END_ID && 'is-moving')}
             style={{ left: x(end) }}
@@ -807,7 +812,7 @@ function EditorBody({
           </div>
         )}
         {sorted
-          .filter((p) => inView(p.ms))
+          .filter((p) => shows(p.id, p.ms))
           .map((p) => (
             <div
               key={p.id}

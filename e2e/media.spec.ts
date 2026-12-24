@@ -1045,3 +1045,72 @@ test('points editor: the Fim shows at the end of the wave, like the Início at i
     gm.getByRole('region', { name: 'Pontos' }).getByRole('textbox', { name: 'Tempo do Fim' }),
   ).toHaveValue(/0:20[.,]000/);
 });
+
+test('points editor: dragging a mark to the very end (or out of view) keeps it and saves it', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  // 20.000 68 s: a length that isn't a whole ms, like real files.
+  await upload(gm, 'music', 'quebrada.wav', 'audio/wav', toneWav(20.000725, 450));
+  const library = gm.getByRole('region', { name: 'Biblioteca de músicas' });
+  await library.getByRole('button', { name: 'quebrada', exact: true }).click();
+  await library.getByRole('button', { name: /^(Marcar|Editar) pontos$/ }).click();
+  const wave = gm.getByRole('slider', { name: 'Onda de quebrada' });
+  await expect(wave).toBeVisible({ timeout: 20_000 });
+  const endFlag = gm.locator('.pe-pt.is-end .pe-flag');
+  const endMs = () =>
+    gm.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __media: { getSnapshot(): { assets: { title: string; end_ms: number | null }[] } };
+          }
+        ).__media
+          .getSnapshot()
+          .assets.find((a) => a.title === 'quebrada')!.end_ms,
+    );
+  const dragTo = async (handle: typeof endFlag, x: number) => {
+    const f = (await handle.boundingBox())!;
+    await gm.mouse.move(f.x + f.width / 2, f.y + f.height / 2);
+    await gm.mouse.down();
+    await gm.mouse.move(x, f.y + f.height / 2, { steps: 8 });
+    await gm.mouse.up();
+  };
+  for (const zoom of ['1', '8']) {
+    await gm.getByRole('slider', { name: 'Zoom' }).fill(zoom);
+    await expect(gm.locator('.pe-zoom-val')).toHaveText(`×${zoom}`);
+    // Look at the end of the track.
+    await gm.locator('.pe-mini').scrollIntoViewIfNeeded();
+    const mini = (await gm.locator('.pe-mini').boundingBox())!;
+    await gm.mouse.click(mini.x + mini.width - 2, mini.y + mini.height / 2);
+    await expect(endFlag).toBeVisible();
+    const w = (await wave.boundingBox())!;
+    await dragTo(endFlag, w.x + w.width * 0.7);
+    await expect.poll(endMs).not.toBeNull();
+    // Back to the end, and past the wave's edge: it stays there, as the track's end.
+    await dragTo(endFlag, w.x + w.width + 80);
+    await expect.poll(endMs).toBeNull();
+    await expect(endFlag).toBeVisible();
+  }
+
+  // A point dragged out of the visible part (zoomed in) is still saved where it was dropped.
+  const w = (await wave.boundingBox())!;
+  await gm.mouse.click(w.x + w.width * 0.5, w.y + w.height * 0.6);
+  await gm.getByRole('button', { name: 'Marcar ponto' }).click();
+  const point = gm.locator('.pe-pt:not(.is-start):not(.is-end) .pe-flag').first();
+  const before = Number(await wave.getAttribute('aria-valuenow'));
+  await dragTo(point, w.x - 120);
+  const pointMs = () =>
+    gm.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __media: { getSnapshot(): { assets: { title: string; points: { ms: number }[] }[] } };
+          }
+        ).__media
+          .getSnapshot()
+          .assets.find((a) => a.title === 'quebrada')!.points[0]?.ms ?? null,
+    );
+  await expect.poll(pointMs).toBeLessThan(before - 500);
+});
