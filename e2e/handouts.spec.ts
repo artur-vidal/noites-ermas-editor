@@ -134,3 +134,28 @@ test('a "ser" handout shows its image above the text; items are the default', as
   await expect(row.getByRole('button', { name: 'Enviar para todos' })).toBeVisible();
   await expect(row.getByRole('radio', { name: /^Item|^Ser/ })).toHaveCount(0);
 });
+
+test('a static handout is just the image, centred: no text reaches the players', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await gm.getByRole('link', { name: 'Handouts' }).click();
+
+  // The kind comes first; a static one hides the description and needs an image.
+  await gm.getByRole('radio', { name: /^Estático/ }).check();
+  await expect(gm.getByLabel('Descrição')).toHaveCount(0);
+  await gm.getByLabel('Nome').fill('Mapa do porto');
+  await expect(gm.getByRole('button', { name: 'Enviar agora' })).toBeDisabled();
+  await gm.locator('input[type=file]').setInputFiles({
+    name: 'mapa.png',
+    mimeType: 'image/png',
+    buffer: PNG,
+  });
+  await gm.getByRole('button', { name: 'Enviar agora' }).click();
+
+  const dialog = ana.getByRole('dialog', { name: 'Handout: Mapa do porto' });
+  await expect(dialog.locator('.handout-estatico img')).toBeVisible();
+  await expect(dialog.getByRole('heading')).toHaveCount(0);
+  await expect(gm.getByRole('listitem', { name: 'Mapa do porto' })).toContainText('Estático ·');
+});

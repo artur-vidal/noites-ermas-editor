@@ -85,7 +85,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: rgba(255, 255, 255, 0.84);
-  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
 }
 
 /* ----- Item: the image tilted like a paper on the left, the text centred on the right. ----- */
@@ -153,6 +152,16 @@
 }
 .handout-ser .handout-title {
   font-size: clamp(32px, 4vw, 60px);
+}
+
+/* ----- Estático: only the image, centred, as large as the room allows. ----- */
+.handout-estatico {
+  width: min(1400px, 100%);
+  display: flex;
+  justify-content: center;
+}
+.handout-estatico .handout-art img {
+  max-height: var(--handout-room);
 }
 
 .handout-hint {

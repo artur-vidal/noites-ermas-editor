@@ -17,6 +17,7 @@ export interface Shown {
  * a click (or Esc/Enter) sends it out to the right and the scrim fades.
  * "item": the image tilted like a paper, the white title and description beside it.
  * "ser": the image on top, the title and description below.
+ * "estatico": only the image, centred; the title is just the GM's label (and the dialog's name).
  */
 export function HandoutOverlay({ shown, onDone }: { shown: Shown; onDone: () => void }) {
   const [canClose, setCanClose] = useState(false);
@@ -24,7 +25,8 @@ export function HandoutOverlay({ shown, onDone }: { shown: Shown; onDone: () => 
   const ref = useRef<HTMLDivElement>(null);
   const art = useRef<HTMLDivElement>(null);
   const h = shown.handout;
-  const isItem = h.modo !== 'ser';
+  const isItem = h.modo === 'item';
+  const still = h.modo === 'estatico';
   usePointerTilt(ref, art, isItem && !!shown.url);
 
   useEffect(() => {
@@ -60,18 +62,18 @@ export function HandoutOverlay({ shown, onDone }: { shown: Shown; onDone: () => 
       }}
     >
       <div className="handout-scrim" aria-hidden="true" />
-      <div
-        className={`handout-stage handout-${h.modo === 'ser' ? 'ser' : 'item'} ${shown.url ? '' : 'no-image'}`}
-      >
+      <div className={`handout-stage handout-${h.modo} ${shown.url ? '' : 'no-image'}`}>
         {shown.url && (
           <div ref={art} className="handout-art">
             <img src={shown.url} alt="" />
           </div>
         )}
-        <div className="handout-text">
-          <h2 className="handout-title">{h.titulo}</h2>
-          {h.descricao && <p className="lore handout-desc">{h.descricao}</p>}
-        </div>
+        {!still && (
+          <div className="handout-text">
+            <h2 className="handout-title">{h.titulo}</h2>
+            {h.descricao && <p className="lore handout-desc">{h.descricao}</p>}
+          </div>
+        )}
       </div>
       <p className="note handout-hint" aria-live="polite">
         {canClose ? 'Clique para fechar' : ''}

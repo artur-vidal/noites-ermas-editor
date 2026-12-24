@@ -3,6 +3,8 @@ import { whenIdle } from '../../lib/idle';
 import {
   addMissingThumb,
   createHandout,
+  isStatic,
+  MODE_LABEL,
   deleteHandout,
   listHandouts,
   listPlayers,
@@ -87,6 +89,9 @@ export function HandoutsPage() {
   }, [missingKey]);
 
   const nobody = para !== null && para.length === 0;
+  const still = isStatic(modo);
+  // A static handout is only its image, so it needs one.
+  const ready = !!titulo.trim() && (!still || !!file);
 
   function pick(f: File | null) {
     if (localUrl) URL.revokeObjectURL(localUrl);
@@ -97,7 +102,7 @@ export function HandoutsPage() {
   const draft = (): Handout => ({
     id: 'rascunho',
     titulo: titulo.trim() || 'Sem título',
-    descricao: descricao.trim(),
+    descricao: still ? '' : descricao.trim(),
     modo,
     imagem: null,
     imagem_thumb: null,
@@ -107,12 +112,12 @@ export function HandoutsPage() {
   });
 
   async function save(send: boolean) {
-    if (!titulo.trim()) return;
+    if (!ready) return;
     setBusy(true);
     setError(null);
     try {
       const h = await createHandout(
-        { titulo: titulo.trim(), descricao: descricao.trim(), modo },
+        { titulo: titulo.trim(), descricao: still ? '' : descricao.trim(), modo },
         file,
         send,
         para,
@@ -147,7 +152,6 @@ export function HandoutsPage() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow page-eyebrow">Cartas, bilhetes e pistas</p>
           <h1 className="page-title page-title-tip">
             Handouts
             <Tip label="Ajuda: sobre esta página">
@@ -204,27 +208,35 @@ export function HandoutsPage() {
               void save(true);
             }}
           >
-            <Field label="Título">
+            <ModePicker value={modo} onChange={setModo} />
+            <Field
+              label={still ? 'Nome' : 'Título'}
+              hint={still ? 'Só você vê, para achar o handout na lista.' : undefined}
+            >
               <Input value={titulo} maxLength={120} onChange={(e) => setTitulo(e.target.value)} />
             </Field>
-            <Field
-              label="Descrição"
-              hint="Aparece para os jogadores embaixo do título, na fonte das histórias."
-            >
-              <TextArea
-                className="lore"
-                rows={5}
-                maxLength={4000}
-                value={descricao}
-                onChange={(e) => setDescricao(e.target.value)}
-              />
-            </Field>
+            {!still && (
+              <Field
+                label="Descrição"
+                hint="Aparece para os jogadores embaixo do título, na fonte das histórias."
+              >
+                <TextArea
+                  className="lore"
+                  rows={5}
+                  maxLength={4000}
+                  value={descricao}
+                  onChange={(e) => setDescricao(e.target.value)}
+                />
+              </Field>
+            )}
             <div className="handout-image">
               <label className={`handout-image-slot ${localUrl ? 'has-image' : ''}`}>
                 {localUrl ? (
                   <img src={localUrl} alt="Imagem escolhida" />
                 ) : (
-                  <span className="handout-image-hint">imagem (opcional)</span>
+                  <span className="handout-image-hint">
+                    {still ? 'imagem (obrigatória)' : 'imagem (opcional)'}
+                  </span>
                 )}
                 <input
                   type="file"
@@ -243,15 +255,13 @@ export function HandoutsPage() {
                 </Button>
               )}
             </div>
-            <ModePicker value={modo} onChange={setModo} />
-            <RecipientPicker players={players} value={para} onChange={setPara} />
             <div className="handout-actions">
-              <Button type="submit" icon="handouts" disabled={busy || !titulo.trim() || nobody}>
+              <Button type="submit" icon="handouts" disabled={busy || !ready || nobody}>
                 {busy ? 'Enviando…' : 'Enviar agora'}
               </Button>
               <Button
                 variant="secondary"
-                disabled={busy || !titulo.trim()}
+                disabled={busy || !ready}
                 onClick={() => void save(false)}
               >
                 Guardar
@@ -259,12 +269,13 @@ export function HandoutsPage() {
               <Button
                 variant="ghost"
                 icon="eye"
-                disabled={!titulo.trim() && !localUrl}
+                disabled={still ? !localUrl : !titulo.trim() && !localUrl}
                 onClick={() => preview(draft(), localUrl)}
               >
                 Pré-visualizar
               </Button>
             </div>
+            <RecipientPicker players={players} value={para} onChange={setPara} />
           </form>
           {notice && (
             <Note tone="glow" write>
@@ -316,7 +327,7 @@ function HandoutRow({
         <div className="handout-row-text">
           <strong>{h.titulo}</strong>
           <span className="small">
-            {h.modo === 'ser' ? 'Ser · ' : 'Item · '}
+            {MODE_LABEL[h.modo] ?? 'Item'} ·{' '}
             {h.sent_at
               ? `Enviado ${time(h.sent_at)} para ${recipientsLabel(h.destinatarios, players)}`
               : 'Rascunho'}
@@ -350,7 +361,6 @@ function HandoutRow({
       </div>
       {choosing && (
         <div className="handout-resend">
-          <RecipientPicker players={players} value={to} onChange={setTo} />
           <div className="handout-actions">
             <Button
               size="sm"
@@ -366,6 +376,7 @@ function HandoutRow({
               Cancelar
             </Button>
           </div>
+          <RecipientPicker players={players} value={to} onChange={setTo} />
         </div>
       )}
     </li>

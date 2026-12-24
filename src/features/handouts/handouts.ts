@@ -2,8 +2,20 @@ import { supabase } from '../../lib/supabase';
 import { createThumbFor, IMMUTABLE_CACHE, signedUrl, thumbPathFor } from '../../lib/signedUrls';
 import { shrink, thumbnail } from '../sheet/images';
 
-/** "item": tilted image beside the text; "ser" (a being): image on top, text below. */
-export type HandoutMode = 'item' | 'ser';
+/**
+ * "item": tilted image beside the text; "ser" (a being): image on top, text below;
+ * "estatico": only the image, centred (the title is just the GM's label for it).
+ */
+export type HandoutMode = 'item' | 'ser' | 'estatico';
+
+/** Static handouts show only the image: no text, and an image is required. */
+export const isStatic = (m: HandoutMode) => m === 'estatico';
+
+export const MODE_LABEL: Record<HandoutMode, string> = {
+  item: 'Item',
+  ser: 'Ser',
+  estatico: 'Estático',
+};
 
 export interface Handout {
   id: string;
