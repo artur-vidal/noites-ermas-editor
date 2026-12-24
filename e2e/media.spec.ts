@@ -832,21 +832,53 @@ test('points editor: the view can leave the needle while previewing; the ruler m
   );
   await gm.getByRole('button', { name: 'Marcar ponto' }).click();
   await expect(areas.locator('.pe-area-name').first()).toHaveText('Início → Ponto 1');
-  await pointsList.getByRole('button', { name: 'Tocar longa para todos do Início' }).click();
+  type Api = {
+    __media: {
+      prepareMusic(
+        id: string,
+        item?: { from_ms: number | null; to_ms: number | null },
+      ): Promise<void>;
+      stop(c: string): Promise<void>;
+      getSnapshot(): {
+        assets: { id: string; title: string; points: { ms: number }[] }[];
+        rows: Record<string, { status: string; from_ms: number | null; offset_ms: number }>;
+      };
+    };
+  };
   const musicRow = () =>
-    gm.evaluate(() => {
-      const m = (
-        window as unknown as {
-          __media: {
-            getSnapshot(): { rows: Record<string, { from_ms: number | null; offset_ms: number }> };
-          };
-        }
-      ).__media;
-      return m.getSnapshot().rows.music!;
-    });
+    gm.evaluate(() => (window as unknown as Api).__media.getSnapshot().rows.music!);
+  /** Plays for everyone (as the library or the queue do): the editor's buttons only preview. */
+  const playForAll = (item?: 'area') =>
+    gm.evaluate(async (kind) => {
+      const m = (window as unknown as Api).__media;
+      const a = m.getSnapshot().assets.find((x) => x.title === 'longa')!;
+      await m.prepareMusic(
+        a.id,
+        kind === 'area' ? { from_ms: null, to_ms: a.points[0]!.ms } : undefined,
+      );
+    }, item);
+
+  // The editor's "Ouvir daqui" / "Ouvir área" preview for the GM alone: the session is untouched.
+  await pointsList.getByRole('button', { name: 'Ouvir longa do Início (só você)' }).click();
+  await expect(gm.getByRole('button', { name: 'Parar de ouvir' })).toBeVisible();
+  await areas.getByRole('button', { name: 'Ouvir a área Início → Ponto 1 (só você)' }).click();
+  await expect(gm.getByRole('button', { name: 'Parar de ouvir' })).toBeVisible();
+  expect((await musicRow()).status).toBe('idle');
+  // The area preview stops by itself at the area's end, the needle on Ponto 1.
+  await expect(gm.getByRole('button', { name: 'Ouvir (só você)' })).toBeVisible({
+    timeout: 30_000,
+  });
+  const p1 = await gm.evaluate(
+    () =>
+      (window as unknown as Api).__media.getSnapshot().assets.find((x) => x.title === 'longa')!
+        .points[0]!.ms,
+  );
+  expect(Math.abs(Number(await wave.getAttribute('aria-valuenow')) - p1)).toBeLessThan(5);
+
+  await playForAll();
   await expect.poll(musicRow).toMatchObject({ from_ms: 500, offset_ms: 500 });
   // An area from "Início" too.
-  await areas.getByRole('button', { name: /^Tocar para todos a área Início → Ponto 1/ }).click();
+  await playForAll('area');
   await expect.poll(async () => (await musicRow()).from_ms).toBe(500);
 
   // The track's "Fim": whatever plays "to the end" stops there.
@@ -854,7 +886,7 @@ test('points editor: the view can leave the needle while previewing; the ruler m
   await endTime().fill('0:30.000');
   await endTime().press('Enter');
   await expect(endTime()).toHaveValue(/0:30[.,]000/);
-  await pointsList.getByRole('button', { name: 'Tocar longa para todos do Início' }).click();
+  await playForAll();
   await expect.poll(musicRow).toMatchObject({ from_ms: 500, to_ms: 30_000 });
   await gm.evaluate(() =>
     (window as unknown as { __media: { stop(c: string): Promise<void> } }).__media.stop('music'),
@@ -872,7 +904,7 @@ test('points editor: the view can leave the needle while previewing; the ruler m
   const warning = gm.getByRole('alert').filter({ hasText: 'fora do trecho entre Início e Fim' });
   await expect(warning).toContainText('Ponto 1');
   await expect(
-    pointsList.getByRole('button', { name: 'Tocar longa para todos do Início' }),
+    pointsList.getByRole('button', { name: 'Pôr longa na fila (música inteira)' }),
   ).toBeDisabled();
   const blocked = await gm.evaluate(async () => {
     const m = (
@@ -895,7 +927,7 @@ test('points editor: the view can leave the needle while previewing; the ruler m
   await deleteAllPoints();
   await expect(warning).toHaveCount(0);
   await expect(
-    pointsList.getByRole('button', { name: 'Tocar longa para todos do Início' }),
+    pointsList.getByRole('button', { name: 'Pôr longa na fila (música inteira)' }),
   ).toBeEnabled();
 
   await startTime.fill('0:00.000');

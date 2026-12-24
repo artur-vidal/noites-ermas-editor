@@ -348,8 +348,9 @@ function EditorBody({
     setHead(at);
   }, [previewPosition, setHead]);
 
+  /** The GM's own preview from `from`, until `to` when given (an area) or the file's end. */
   const startPreview = useCallback(
-    async (from: number) => {
+    async (from: number, to?: number) => {
       const a = audio.current;
       if (a.src) {
         const old = a.src;
@@ -366,7 +367,8 @@ function EditorBody({
       src.buffer = buffer;
       src.connect(a.ctx.destination);
       const start = clamp(from, 0, duration - 1);
-      src.start(0, start / 1000);
+      if (to !== undefined) src.start(0, start / 1000, Math.max(0, to - start) / 1000);
+      else src.start(0, start / 1000);
       a.src = src;
       a.at = a.ctx.currentTime;
       a.from = start;
@@ -374,7 +376,7 @@ function EditorBody({
         if (audio.current.src !== src) return;
         audio.current.src = null;
         setPreviewing(false);
-        setHead(duration);
+        setHead(to ?? duration);
       };
       setFollowing(true);
       setPreviewing(true);
@@ -887,11 +889,10 @@ function EditorBody({
               <Button
                 variant="secondary"
                 size="sm"
-                aria-label={`Tocar ${title} para todos do Início`}
-                disabled={blocked}
-                onClick={() => void controller.prepareMusic(assetId)}
+                aria-label={`Ouvir ${title} do Início (só você)`}
+                onClick={() => void startPreview(start)}
               >
-                Tocar daqui
+                Ouvir daqui
               </Button>
               <button
                 type="button"
@@ -950,13 +951,10 @@ function EditorBody({
                   <Button
                     variant="secondary"
                     size="sm"
-                    aria-label={`Tocar ${title} para todos a partir de ${p.name}`}
-                    disabled={blocked}
-                    onClick={() =>
-                      void controller.prepareMusic(assetId, { from_ms: p.ms, to_ms: null })
-                    }
+                    aria-label={`Ouvir ${title} a partir de ${p.name} (só você)`}
+                    onClick={() => void startPreview(p.ms)}
                   >
-                    Tocar daqui
+                    Ouvir daqui
                   </Button>
                   <button
                     type="button"
@@ -1035,11 +1033,10 @@ function EditorBody({
                     <Button
                       variant="secondary"
                       size="sm"
-                      aria-label={`Tocar para todos a área ${name}`}
-                      disabled={blocked}
-                      onClick={() => void controller.prepareMusic(assetId, item)}
+                      aria-label={`Ouvir a área ${name} (só você)`}
+                      onClick={() => void startPreview(from.ms, to.ms)}
                     >
-                      Tocar área
+                      Ouvir área
                     </Button>
                     <button
                       type="button"
