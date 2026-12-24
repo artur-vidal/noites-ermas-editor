@@ -18,6 +18,8 @@ export interface EnemySheet {
   resistencias: Record<string, string>;
   atributos: Record<string, number>;
   habilidades: { nome: string; texto: string }[];
+  /** Copied from one of the GM's NPC sheets (its id): the card links back to it. */
+  fichaNpc?: string;
 }
 
 export interface CombatEntry {
@@ -90,6 +92,22 @@ export function nextTurn(
     if (!order[j]!.defeated) return { turn: order[j]!.id, round };
   }
   return { turn: alive[0]!.id, round: round + 1 };
+}
+
+/**
+ * Someone leaves the fight. If it was their turn, the turn passes to whoever comes next (a
+ * new round when they were the last); nobody's effects count down, since that turn never
+ * ended. Anyone else leaving changes nothing.
+ */
+export function turnAfterRemoving(
+  order: { id: string; defeated: boolean }[],
+  removed: string,
+  current: string | null,
+  round: number,
+): { turn: string | null; round: number } {
+  if (current !== removed) return { turn: current, round };
+  const n = nextTurn(order, current, round);
+  return n.turn === removed ? { turn: null, round } : n;
 }
 
 /** Back one turn (no effects are undone). */

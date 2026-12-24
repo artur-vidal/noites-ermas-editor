@@ -32,6 +32,10 @@ import type { CompendiumEntry } from '../compendium/compendium';
 import { RESISTANCE_KEYS } from '../sheet/schema';
 import { useCombat } from './combatContext';
 import { useCombatActions, type NewEnemy } from './useCombatActions';
+import { enemyFromNpcSheet } from './npcEnemy';
+import { useNpcSheets } from '../npcSheets/npcSheets';
+import { sheetHref } from '../sheet/sheetRoute';
+import { supabase } from '../../lib/supabase';
 import '../sheet/sheet.css';
 import '../gm/party.css';
 import './combat.css';
@@ -90,9 +94,6 @@ export function CombatPage() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow page-eyebrow">
-            {state.active ? `Combate · ${phase}` : 'Rastreador de combate'}
-          </p>
           <h1 className="page-title cbt-title">
             Combate
             <Tip label="Ajuda: o que os jogadores veem">
@@ -280,7 +281,7 @@ export function CombatPage() {
             <EnemyCard
               entry={current}
               onRoll={() => openDice(true)}
-              onRemove={() => void actions.remove(current.id)}
+              onRemove={() => void run(() => actions.remove(current.id))}
             />
           )}
 
@@ -401,7 +402,7 @@ function EnemyCard({
     <Card
       className="cbt-enemy"
       aria-label={`Inimigo da vez: ${entry.name}`}
-      eyebrow={s ? 'Inimigo · do compêndio' : 'Inimigo'}
+      eyebrow={s?.fichaNpc ? 'Inimigo · ficha de NPC' : s ? 'Inimigo · do compêndio' : 'Inimigo'}
       title={entry.name}
       actions={
         <Button
@@ -443,12 +444,22 @@ function EnemyCard({
           ))}
         </ul>
       )}
-      <div>
+      <div className="row-wrap">
         <Button variant="secondary" size="sm" icon="dice" onClick={onRoll}>
           Rolar dano
         </Button>
+        {s?.fichaNpc && <SheetLink id={s.fichaNpc} />}
       </div>
     </Card>
+  );
+}
+
+/** Opens the NPC sheet an enemy was copied from. */
+function SheetLink({ id }: { id: string }) {
+  return (
+    <Link to={sheetHref(id, 'ficha', true)} className="vg-btn vg-btn-ghost vg-btn-sm">
+      Abrir ficha de NPC
+    </Link>
   );
 }
 
@@ -592,7 +603,7 @@ function PcRow({
         <button
           type="button"
           className="vg-btn vg-btn-secondary vg-btn-sm"
-          onClick={() => void actions.remove(entry.id)}
+          onClick={() => void run(() => actions.remove(entry.id))}
         >
           Remover
         </button>
@@ -687,12 +698,7 @@ function PcRow({
         <button
           type="button"
           className="vg-btn vg-btn-secondary vg-btn-sm"
-          onClick={() =>
-            void run(async () => {
-              await actions.remove(entry.id);
-              return [`${name} saiu do combate.`];
-            })
-          }
+          onClick={() => void run(() => actions.remove(entry.id))}
         >
           Tirar
         </button>
@@ -863,7 +869,7 @@ function NpcRow({
             type="button"
             className="vg-btn vg-btn-ghost is-danger vg-btn-sm"
             aria-label={`Remover ${entry.name}`}
-            onClick={() => void actions.remove(entry.id)}
+            onClick={() => void run(() => actions.remove(entry.id))}
           >
             <Icon name="trash" size={16} />
           </button>
@@ -881,7 +887,34 @@ function EnemyForm({ busy, onAdd }: { busy: boolean; onAdd: (e: NewEnemy) => voi
   const [count, setCount] = useState('1');
   const [hidden, setHidden] = useState(false);
   const [ficha, setFicha] = useState<EnemySheet | undefined>(undefined);
+  const [loadingSheet, setLoadingSheet] = useState(false);
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  const { sheets } = useNpcSheets();
+  const { statuses } = useGameLists();
   const num = (s: string) => (s.trim() === '' ? null : Number(s));
+
+  /** Fills the form from one of the GM's NPC sheets (a template: every copy is independent). */
+  async function fromNpcSheet(id: string) {
+    if (!id || !supabase) return;
+    setLoadingSheet(true);
+    setSheetError(null);
+    const { data, error } = await supabase
+      .from('characters')
+      .select('id, name, data')
+      .eq('id', id)
+      .single();
+    setLoadingSheet(false);
+    if (error || !data) {
+      setSheetError(error?.message ?? 'Ficha não encontrada');
+      return;
+    }
+    const e = enemyFromNpcSheet(data as { id: string; name: string; data: unknown }, statuses);
+    setName(e.name);
+    setHp(String(e.hp));
+    setAgi(String(e.agi));
+    setNivel(String(e.nivel));
+    setFicha(e.ficha);
+  }
 
   function fromBestiary(e: CompendiumEntry) {
     if (e.kind !== 'persona') return;
@@ -921,20 +954,46 @@ function EnemyForm({ busy, onAdd }: { busy: boolean; onAdd: (e: NewEnemy) => voi
     <section className="card">
       <div className="combat-enemy-head">
         <h2 className="card-title">Adicionar inimigos</h2>
-        <CompendiumPicker
-          kinds={['persona']}
-          label="Do bestiário"
-          title="Sombra do bestiário"
-          pickLabel="Usar"
-          closeOnPick
-          onPick={fromBestiary}
-        />
+        <div className="combat-enemy-sources">
+          <CompendiumPicker
+            kinds={['persona']}
+            label="Do bestiário"
+            title="Sombra do bestiário"
+            pickLabel="Usar"
+            closeOnPick
+            onPick={fromBestiary}
+          />
+          {sheets && sheets.length > 0 && (
+            <select
+              className="input combat-npc-pick"
+              aria-label="Da ficha de NPC"
+              value=""
+              disabled={loadingSheet}
+              onChange={(e) => void fromNpcSheet(e.target.value)}
+            >
+              <option value="">{loadingSheet ? 'Carregando…' : 'Da ficha de NPC…'}</option>
+              {sheets.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
-      {ficha && (
+      {sheetError && <p className="form-error">{sheetError}</p>}
+      {ficha?.fichaNpc ? (
         <p className="hint">
-          Do bestiário: {ficha.tipos.join(', ') || 'sem Tipos'} · {ficha.habilidades.length}{' '}
-          habilidade(s). Ajuste a quantidade e clique em Adicionar.
+          Da ficha de NPC: cada cópia começa com o PV cheio e tem PV e condições próprios; a ficha
+          não muda. Ajuste a quantidade e clique em Adicionar.
         </p>
+      ) : (
+        ficha && (
+          <p className="hint">
+            Do bestiário: {ficha.tipos.join(', ') || 'sem Tipos'} · {ficha.habilidades.length}{' '}
+            habilidade(s). Ajuste a quantidade e clique em Adicionar.
+          </p>
+        )
       )}
       <form className="combat-enemy-form" onSubmit={submit}>
         <label className="label">
@@ -1010,6 +1069,11 @@ function EnemySheetView({ s }: { s: EnemySheet }) {
           </li>
         ))}
       </ul>
+      {s.fichaNpc && (
+        <div>
+          <SheetLink id={s.fichaNpc} />
+        </div>
+      )}
     </div>
   );
 }

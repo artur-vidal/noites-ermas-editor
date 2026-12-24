@@ -14,6 +14,7 @@ import {
   previousTurn,
   sortEntries,
   startLuck,
+  turnAfterRemoving,
 } from './combat';
 
 const e = (id: string, init: number | null, agi = 0, tie = 0.5) => ({ id, init, agi, tie });
@@ -148,5 +149,29 @@ describe('reduceDamage', () => {
   it('lets healing and resistance-ignoring damage through', () => {
     expect(reduceDamage(-4, 3)).toBe(-4);
     expect(reduceDamage(10, 3, true)).toBe(10);
+  });
+});
+
+describe('removing someone from the fight', () => {
+  const order = [
+    { id: 'a', defeated: false },
+    { id: 'b', defeated: true },
+    { id: 'c', defeated: false },
+    { id: 'd', defeated: false },
+  ];
+  it('on their turn, the turn passes to the next one still standing', () => {
+    expect(turnAfterRemoving(order, 'a', 'a', 2)).toEqual({ turn: 'c', round: 2 });
+  });
+  it('the last of the round hands over to the first of the next round', () => {
+    expect(turnAfterRemoving(order, 'd', 'd', 2)).toEqual({ turn: 'a', round: 3 });
+  });
+  it("someone else leaving doesn't move the turn", () => {
+    expect(turnAfterRemoving(order, 'c', 'a', 2)).toEqual({ turn: 'a', round: 2 });
+  });
+  it('the only one left: no turn', () => {
+    expect(turnAfterRemoving([{ id: 'a', defeated: false }], 'a', 'a', 1)).toEqual({
+      turn: null,
+      round: 1,
+    });
   });
 });

@@ -18,6 +18,7 @@ import {
   previousTurn,
   sortEntries,
   startLuck,
+  turnAfterRemoving,
   reduceDamage,
   tickRounds,
   type CombatEntry,
@@ -150,10 +151,24 @@ export function useCombatActions(party: PartyRow[] | null) {
     if (data) patchEntries((l) => [...l, ...(data as CombatEntry[])]);
   }
 
-  async function remove(id: string) {
+  /** Takes someone out of the fight; on their turn, the turn passes to the next one. */
+  async function remove(id: string): Promise<string[]> {
+    const order = sortEntries(entries);
+    const gone = order.find((e) => e.id === id);
+    const log: string[] = [];
+    if (state?.active && state.turn === id && state.round > 0) {
+      const n = turnAfterRemoving(order, id, state.turn, state.round);
+      await setState(n);
+      if (n.round !== state.round) log.push(`Rodada ${n.round}`);
+      const who = order.find((e) => e.id === n.turn);
+      if (who) log.push(`Vez de ${who.name}`);
+    } else if (state?.turn === id) {
+      await setState({ turn: null });
+    }
     patchEntries((l) => l.filter((e) => e.id !== id));
     await supabase?.from('combat_entries').delete().eq('id', id);
-    if (state?.turn === id) await setState({ turn: null });
+    if (gone) log.unshift(`${gone.name} saiu do combate.`);
+    return log;
   }
 
   async function start(rows: PartyRow[], topUpLuck: boolean): Promise<string[]> {

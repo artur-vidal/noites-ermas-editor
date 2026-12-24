@@ -173,3 +173,88 @@ test('temporary Luck, buffs counting down, and Death’s Door', async ({ browser
     .click();
   await expect(ana.getByLabel('Cargas de Sorte')).toHaveValue('1');
 });
+
+test('an NPC sheet joins as independent copies; removing whoever has the turn passes it on', async ({
+  browser,
+}) => {
+  const url = process.env.E2E_SUPABASE_URL!;
+  const key = process.env.E2E_SUPABASE_SECRET_KEY!;
+  const headers = {
+    apikey: key,
+    Authorization: `Bearer ${key}`,
+    'Content-Type': 'application/json',
+  };
+  await fetch(`${url}/rest/v1/characters?kind=eq.npc`, { method: 'DELETE', headers });
+  const gmProfile = (await (
+    await fetch(`${url}/rest/v1/profiles?username=eq.${E2E_USERS.gm.username}&select=id`, {
+      headers,
+    })
+  ).json()) as { id: string }[];
+  await fetch(`${url}/rest/v1/characters`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      kind: 'npc',
+      owner_id: gmProfile[0]!.id,
+      name: 'Bandido',
+      data: {
+        ficha: {
+          identidade: { personagem: 'Bandido', nivel: 2 },
+          combate: { AGI: { base: 2 }, VIT: { base: 3 } },
+          vitais: { pvAtual: 1 },
+        },
+      },
+    }),
+  });
+
+  try {
+    const gm = await login(browser, E2E_USERS.gm);
+    await gm.getByRole('link', { name: 'Combate', exact: true }).click();
+    await gm.getByLabel('Da ficha de NPC').selectOption({ label: 'Bandido' });
+    const form = gm.locator('form.combat-enemy-form');
+    await expect(form.getByLabel('Nome')).toHaveValue('Bandido');
+    await expect(form.getByLabel('AGI')).toHaveValue('2');
+    await expect(form.getByLabel('Nível')).toHaveValue('2');
+    const pv = await form.getByLabel('PV').inputValue();
+    // Every copy starts at full PV, not at the sheet's current 1.
+    expect(Number(pv)).toBeGreaterThan(1);
+    await form.getByLabel('Quantos').fill('2');
+    await form.getByRole('button', { name: 'Adicionar' }).click();
+    await expect(gm.getByRole('listitem', { name: 'Bandido A' })).toBeVisible();
+    await expect(gm.getByRole('listitem', { name: 'Bandido B' })).toBeVisible();
+
+    await gm.getByRole('button', { name: 'Iniciar combate' }).click();
+    for (const [name, v] of [
+      ['Bandido A', '30'],
+      ['Bandido B', '20'],
+    ] as const) {
+      await gm.getByLabel(`Iniciativa de ${name}`).fill(v);
+      await gm.getByLabel(`Iniciativa de ${name}`).blur();
+    }
+    const pcInit = gm.getByLabel(/^Iniciativa de (?!Bandido)/);
+    await pcInit.fill('10');
+    await pcInit.blur();
+    await gm.getByRole('button', { name: 'Começar a rodada 1' }).click();
+
+    // Damage to one copy leaves the other alone.
+    await expect(gm.getByRole('heading', { name: 'Turno de Bandido A' })).toBeVisible();
+    const current = gm.getByLabel('Inimigo da vez: Bandido A');
+    await expect(current.getByRole('link', { name: 'Abrir ficha de NPC' })).toBeVisible();
+    await gm.getByLabel('Valor de dano ou cura para Bandido A').fill('1');
+    await gm
+      .getByRole('listitem', { name: 'Bandido A' })
+      .getByRole('button', { name: 'Dano' })
+      .click();
+    await expect(gm.getByRole('listitem', { name: 'Bandido A' })).toContainText(
+      `${Number(pv) - 1}/${pv}`,
+    );
+    await expect(gm.getByRole('listitem', { name: 'Bandido B' })).toContainText(`${pv}/${pv}`);
+
+    // Removing the one whose turn it is hands the turn to the next.
+    await current.getByRole('button', { name: 'Tirar Bandido A do combate' }).click();
+    await expect(gm.getByRole('heading', { name: 'Turno de Bandido B' })).toBeVisible();
+    await expect(gm.getByRole('listitem', { name: 'Bandido A' })).toHaveCount(0);
+  } finally {
+    await fetch(`${url}/rest/v1/characters?kind=eq.npc`, { method: 'DELETE', headers });
+  }
+});

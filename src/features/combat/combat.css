@@ -234,7 +234,6 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 .combat-turn {
   display: flex;
@@ -309,6 +308,19 @@
 .combat-enemy-head .card-title {
   margin: 0;
 }
+.combat-enemy-head {
+  flex-wrap: wrap;
+}
+.combat-enemy-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.combat-npc-pick {
+  width: auto;
+  max-width: 220px;
+}
 .combat-sheet-toggle {
   align-self: flex-start;
 }
@@ -371,7 +383,6 @@
   font: 600 12px/1 var(--font-mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  rotate: var(--tilt-stamp);
 }
 .cbt-phase.is-on {
   color: var(--glow-ink);
