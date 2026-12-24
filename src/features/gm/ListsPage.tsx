@@ -58,7 +58,6 @@ export function ListsPage() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow page-eyebrow">Opções que aparecem nas fichas</p>
           <h1 className="page-title page-title-tip">
             Listas
             <Tip label="Ajuda: sobre esta página">

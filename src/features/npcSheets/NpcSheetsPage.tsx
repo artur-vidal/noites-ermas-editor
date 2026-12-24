@@ -27,7 +27,6 @@ export function NpcSheetsPage() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow page-eyebrow">Mundo</p>
           <h1 className="page-title page-title-tip">
             Fichas de NPC
             <Tip label="Ajuda: sobre esta página">

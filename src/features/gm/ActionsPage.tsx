@@ -112,7 +112,6 @@ export function ActionsPage() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow page-eyebrow">Vale para os personagens marcados</p>
           <h1 className="page-title acts-title">
             Ações
             <Tip label="Ajuda: onde fica registrado">Tudo fica no histórico das fichas.</Tip>

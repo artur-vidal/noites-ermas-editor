@@ -59,7 +59,6 @@ export function ConfidantsPage() {
     <>
       <header className="page-head">
         <div>
-          <p className="eyebrow page-eyebrow">Vínculos do grupo</p>
           <h1 className="page-title page-title-tip">
             Confidentes
             <Tip label="Ajuda: sobre esta página">

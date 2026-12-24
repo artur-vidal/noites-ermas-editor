@@ -249,7 +249,6 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
   const [skill, setSkill] = useState<string>('charme');
   const [risk, setRisk] = useState<0 | 4 | 6>(0);
   const [testLuck, setTestLuck] = useState(0);
-  const [difficulty, setDifficulty] = useState('');
   const luck = Math.max(0, c.luck);
   const noLuck = c.noLuck === true;
   const critFree = freeCrit || noLuck;
@@ -278,14 +277,12 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
   })();
 
   async function test() {
-    const dif = difficulty.trim() === '' ? undefined : Number(difficulty);
     const row = await roll({
       kind: 'teste',
       label: `Teste de ${skillInfo.label}`,
       terms: riskTerms(risk),
       modifier: skillInfo.value,
       luck: testLuck,
-      meta: dif !== undefined && Number.isFinite(dif) ? { dificuldade: dif } : {},
     });
     if (row) setTestLuck(0);
   }
@@ -484,8 +481,8 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
                 </button>
               ))}
             </div>
-            <div className="dice-options">
-              {!noLuck && (
+            {!noLuck && (
+              <div className="dice-options">
                 <Stepper
                   label="Cargas (+1 cada)"
                   value={Math.min(testLuck, luck)}
@@ -493,18 +490,8 @@ function CharacterRolls({ c, custom }: { c: DiceCharacter; custom: ReactNode }) 
                   max={luck}
                   onChange={setTestLuck}
                 />
-              )}
-              <label className="label dice-dif">
-                Dificuldade
-                <input
-                  className="input"
-                  inputMode="numeric"
-                  placeholder="—"
-                  value={difficulty}
-                  onChange={(e) => setDifficulty(e.target.value.replace(/[^\d-]/g, ''))}
-                />
-              </label>
-            </div>
+              </div>
+            )}
             <button
               type="button"
               className="vg-btn vg-btn-secondary vg-btn-md dice-wide"

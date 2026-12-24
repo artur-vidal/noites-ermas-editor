@@ -322,9 +322,6 @@
   color: var(--text-soft);
   min-height: 36px;
 }
-.dice-dif {
-  width: 110px;
-}
 .dice-wide {
   width: 100%;
 }

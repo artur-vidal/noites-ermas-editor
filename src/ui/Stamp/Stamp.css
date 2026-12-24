@@ -19,12 +19,6 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: nowrap;
-  rotate: var(--tilt-stamp);
-  /* The tilt alternates by position: when a neighbour leaves, it turns smoothly. */
-  transition: rotate var(--dur-base) var(--ease-out);
-}
-.vg-stamp:nth-child(even) {
-  rotate: calc(var(--tilt-stamp) * -1);
 }
 /* Pressed down onto the paper. */
 .vg-stamp.is-pressed {

@@ -93,17 +93,26 @@ export function BackupPage() {
       </header>
 
       <div className="page-grid">
-        <Card title="Baixar agora">
-          <div className="acts-row">
-            <Button icon="backup" disabled={busy} onClick={() => void download()}>
-              {busy ? 'Preparando…' : 'Baixar backup completo (JSON)'}
-            </Button>
+        <Card
+          title="Baixar agora"
+          actions={
             <Tip label="Ajuda: o que vem no backup">
               Um arquivo JSON com todas as fichas, contas (sem senhas), listas, confidentes, notas
               do mestre e a lista de mídias. Para trazer uma ficha de volta, use “Importar” aqui ao
               lado com este arquivo.
             </Tip>
-          </div>
+          }
+        >
+          {/* The button fills the card and its label may wrap, so a narrow column never
+              pushes it past the card's edge. */}
+          <Button
+            icon="backup"
+            className="backup-download"
+            disabled={busy}
+            onClick={() => void download()}
+          >
+            {busy ? 'Preparando…' : 'Baixar backup (JSON)'}
+          </Button>
           {msg &&
             (msg.ok ? (
               <Note tone="glow" write>

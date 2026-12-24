@@ -9,6 +9,16 @@
   box-sizing: border-box;
 }
 
+/* No scrollbars anywhere (the desktop app above all); scrolling itself still works with the
+   wheel, touch and keys. Chromium/WebView2 and Firefox read scrollbar-width; older WebKit the
+   pseudo-element. */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
 html,
 body,
 #root {
@@ -376,7 +386,6 @@ select.input optgroup {
   letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
-  rotate: var(--tilt-stamp);
 }
 
 /* Old-style tab bar (pages not yet on the Tabs/SubTabs components): the pill switch. */
@@ -950,6 +959,11 @@ input[type='file']::file-selector-button:hover {
   width: 120px;
 }
 
+.backup-download {
+  width: 100%;
+  white-space: normal;
+  text-align: center;
+}
 .backup-import .vg-card-body {
   display: flex;
   flex-direction: column;
