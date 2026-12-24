@@ -50,6 +50,18 @@ const IDLE = { status: 'idle', started_at: null, offset_ms: 0 } as const;
 const positionOf = (row: PlaybackRow, ctx: CommandContext) =>
   positionAt(row, ctx.now, ctx.durationOf(row.asset_id)).positionMs;
 
+/**
+ * A playing item's timeline re-anchored at the current position, a moment ahead (a loop
+ * change mid-play: a wrapped position would otherwise read as "ended"). An item that hasn't
+ * begun yet — the next queue item, committed ahead of its start while the previous one still
+ * sounds — keeps its start: its timeline is not running, so there is nothing to re-anchor,
+ * and re-anchoring it would cut the item still sounding and skip into the new one.
+ */
+function reanchored(row: PlaybackRow, ctx: CommandContext): Partial<PlaybackRow> {
+  if (row.status !== 'playing' || row.started_at === null || row.started_at > ctx.now) return {};
+  return { started_at: ctx.now + 200, offset_ms: positionOf(row, ctx) + 200 };
+}
+
 /** Music chosen to start with the cutscene and still waiting for it. */
 export const musicWaitsForVideo = (rows: Rows) =>
   rows.music?.start_with === 'video' &&
@@ -266,11 +278,8 @@ export function cancelPrepare(
     queue_current,
     loop,
   };
-  if (loop !== before.loop && before.status === 'playing') {
-    // The queue changed meanwhile and the item now repeats (or stops repeating).
-    restored.started_at = ctx.now + 200;
-    restored.offset_ms = positionOf(before, ctx) + 200;
-  }
+  // The queue changed meanwhile and the item now repeats (or stops repeating).
+  if (loop !== before.loop) Object.assign(restored, reanchored(before, ctx));
   return { music: restored };
 }
 
@@ -296,9 +305,7 @@ export function seekMusic(rows: Rows, ctx: CommandContext, positionMs: number): 
 export function setLoop(rows: Rows, ctx: CommandContext, channel: Channel, loop: boolean): Changes {
   const row = rows[channel];
   if (!row) return {};
-  if (row.status !== 'playing') return { [channel]: { loop } };
-  const pos = positionOf(row, ctx);
-  return { [channel]: { loop, started_at: ctx.now + 200, offset_ms: pos + 200 } };
+  return { [channel]: { loop, ...reanchored(row, ctx) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -316,10 +323,7 @@ function musicWith(music: PlaybackRow, ctx: CommandContext, queue: QueueItem[], 
     : null;
   const loop = musicLoops({ queue, queue_current, loop_mode: mode });
   const changes: Partial<PlaybackRow> = { queue, queue_current, loop_mode: mode, loop };
-  if (loop !== music.loop && music.status === 'playing') {
-    changes.started_at = ctx.now + 200;
-    changes.offset_ms = positionOf(music, ctx) + 200;
-  }
+  if (loop !== music.loop) Object.assign(changes, reanchored(music, ctx));
   return changes;
 }
 

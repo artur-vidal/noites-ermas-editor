@@ -430,6 +430,28 @@ describe('the music queue', () => {
     expect(cmd.setLoopMode({ music: m }, ctx, 'one').music).toMatchObject({ loop: true });
   });
 
+  it('a loop change while the next item waits to begin keeps its start (no jump)', () => {
+    // The next area was committed ahead: it begins at 101 s, the previous one sounds till then.
+    const next = music({
+      queue: [item('a'), item('b')],
+      queue_current: 'b',
+      started_at: 101_000,
+      offset_ms: 20_000,
+      from_ms: 20_000,
+      to_ms: 30_000,
+    });
+    const one = cmd.setLoopMode({ music: next }, ctx, 'one').music!;
+    expect(one).toMatchObject({ loop_mode: 'one', loop: true });
+    expect(one.started_at).toBeUndefined();
+    expect(one.offset_ms).toBeUndefined();
+    // Same for queue edits that change whether it repeats, and the plain loop toggle.
+    const alone = cmd.dequeue({ music: { ...next, loop_mode: 'queue' } }, ctx, 'a').music!;
+    expect(alone.loop).toBe(true);
+    expect(alone.started_at).toBeUndefined();
+    const amb = row('ambience', { status: 'playing', started_at: 100_100, loop: false });
+    expect(cmd.setLoop({ ambience: amb }, ctx, 'ambience', true).ambience).toEqual({ loop: true });
+  });
+
   it('queueing a track stops the current item from repeating (unless it is "one")', () => {
     const looping = music({ loop: true, loop_mode: 'queue' });
     expect(cmd.enqueue({ music: looping }, ctx, item('q1')).music).toMatchObject({

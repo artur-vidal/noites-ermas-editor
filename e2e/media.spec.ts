@@ -746,6 +746,101 @@ test('consecutive areas play on without a jump; the queue repeats them; any item
   await expect(queue.locator('li[aria-current="true"]')).toContainText('área B → C');
 });
 
+test('changing the loop while the next area waits to begin: no jump, and that area repeats', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await joinSession(gm);
+  await joinSession(ana);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  await upload(gm, 'music', 'patamar.wav', 'audio/wav', toneWav(20, 350));
+  type Row = {
+    from_ms: number | null;
+    started_at: number | null;
+    offset_ms: number;
+    loop: boolean;
+  };
+  type Api = {
+    __media: {
+      clock: { now(): number };
+      getSnapshot(): { assets: { id: string; title: string }[]; rows: Record<string, Row> };
+      stop(c: string): Promise<void>;
+      clearQueue(): Promise<void>;
+      setSettings(c: string, v: unknown): Promise<void>;
+      setLoopMode(m: string): Promise<void>;
+      setPoints(id: string, p: unknown[]): Promise<void>;
+      enqueue(id: string, item: unknown): Promise<void>;
+      playQueue(): Promise<void>;
+    };
+  };
+  await gm.evaluate(async () => {
+    const m = (window as unknown as Api).__media;
+    const id = m.getSnapshot().assets.find((a) => a.title === 'patamar')!.id;
+    await m.stop('music');
+    await m.clearQueue();
+    await m.setSettings('music', { fade_in_ms: 0, fade_out_ms: 0, transition: 'crossfade' });
+    await m.setPoints(id, [
+      { id: 'a', name: 'A', ms: 2000 },
+      { id: 'b', name: 'B', ms: 6000 },
+      { id: 'c', name: 'C', ms: 9000 },
+    ]);
+    await m.setLoopMode('queue');
+    await m.enqueue(id, { from_ms: 2000, to_ms: 6000 });
+    await m.enqueue(id, { from_ms: 6000, to_ms: 9000 });
+    await m.playQueue();
+  });
+  const music = gm.getByRole('region', { name: 'Canal: Música' });
+  await music.getByRole('button', { name: 'Começar' }).click({ timeout: 20_000 });
+
+  const pending = () =>
+    gm.evaluate(() => {
+      const m = (window as unknown as Api).__media;
+      const row = m.getSnapshot().rows.music!;
+      return { row, startsIn: (row.started_at ?? 0) - m.clock.now() };
+    });
+  // Wait for B to be committed ahead of its start, then ask to repeat "this item".
+  await expect
+    .poll(
+      async () => {
+        const p = await pending();
+        return p.row.from_ms === 6000 && p.startsIn > 800;
+      },
+      { timeout: 15_000, intervals: [100] },
+    )
+    .toBe(true);
+  const before = (await pending()).row;
+  await gm.evaluate(() => (window as unknown as Api).__media.setLoopMode('one'));
+  await expect.poll(async () => (await pending()).row.loop).toBe(true);
+  const after = (await pending()).row;
+  // B keeps its start: the area still sounding isn't cut, B doesn't begin mid-way.
+  expect(after.started_at).toBe(before.started_at);
+  expect(after.offset_ms).toBe(before.offset_ms);
+
+  // What the player hears moves with the clock: no jump forward or back across 6 s...
+  let last: { pos: number; at: number } | null = null;
+  const t0 = Date.now();
+  let crossed = false;
+  while (Date.now() - t0 < 6_000 && !crossed) {
+    const pos = (await debug(ana)).actual;
+    const at = Date.now();
+    if (pos !== null && last) {
+      expect(pos).toBeGreaterThanOrEqual(last.pos - 50);
+      expect(pos - last.pos).toBeLessThan(at - last.at + 300);
+    }
+    if (pos !== null) last = { pos, at };
+    crossed = (last?.pos ?? 0) > 6500;
+    await ana.waitForTimeout(150);
+  }
+  expect(crossed).toBe(true);
+  // ...and B (6–9 s) repeats: the position comes back to its start instead of going on to A.
+  await expect
+    .poll(async () => (await debug(ana)).actual ?? 0, { timeout: 6_000, intervals: [150] })
+    .toBeLessThan(6600);
+  expect((await rowsOf(ana)).music?.status).toBe('playing');
+  expect(((await rowsOf(ana)).music as unknown as Row).from_ms).toBe(6000);
+});
+
 test('points editor: the view can leave the needle while previewing; the ruler moves the needle', async ({
   browser,
 }) => {

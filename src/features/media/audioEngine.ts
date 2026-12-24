@@ -344,7 +344,13 @@ export class AudioEngine {
       anchorMs: offsetMs,
       rate: 1,
       follower: new RateFollower(),
-      previous: current ? { ...current, previous: null } : null,
+      // A successor replaced before it began was never heard: the one heard is still its own
+      // predecessor (a loop change while the next item waits to begin).
+      previous: current
+        ? current.ctxStart > now && current.previous
+          ? current.previous
+          : { ...current, previous: null }
+        : null,
     };
     source.onended = () => {
       if (this.voices[channel]?.source === source) delete this.voices[channel];
@@ -369,6 +375,18 @@ export class AudioEngine {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     const start = Math.max(t, from ?? t);
+    if (v.ctxStart >= start) {
+      // Not begun yet, and replaced by the time it would: it must never be heard. (Its gain
+      // reads 1 before its scheduled fade-in, so "holding" it would blip at full volume.)
+      v.gain.gain.cancelScheduledValues(t);
+      v.gain.gain.setValueAtTime(0, t);
+      try {
+        v.source.stop(t);
+      } catch {
+        // already stopped
+      }
+      return;
+    }
     // Hold the level it has now (cancelScheduledValues alone would jump to the last set value).
     const level = v.gain.gain.value;
     v.gain.gain.cancelScheduledValues(t);
