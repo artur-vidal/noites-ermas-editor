@@ -84,7 +84,7 @@ describe('SheetSync', () => {
   it('drops a change the server refuses (no endless retries) and shows the stored value', async () => {
     const t = fakeTransport(row({ ficha: { identidade: { nivel: 2 } } }));
     (t.transport.patch as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
-      new PatchRejectedError('Só o mestre altera o nível e a EXP.'),
+      new PatchRejectedError('Só o mestre altera o nível, a EXP e o PR.'),
     );
     const sync = new SheetSync('c1', t.transport);
     await sync.start();

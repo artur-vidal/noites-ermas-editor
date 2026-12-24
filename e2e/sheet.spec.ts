@@ -571,7 +571,7 @@ test('GM group actions: EXP, rest and conditions for the selected characters', a
   await expect(ana.getByRole('list', { name: 'Condições ativas' })).toContainText('Medo');
 });
 
-test('only the GM changes level and EXP', async ({ browser }) => {
+test('only the GM changes level, EXP and PR', async ({ browser }) => {
   const ana = await login(browser, E2E_USERS.player);
   const gm = await login(browser, E2E_USERS.gm);
   await ana.getByRole('link', { name: 'Minha ficha' }).click();
@@ -593,6 +593,13 @@ test('only the GM changes level and EXP', async ({ browser }) => {
   await gm.getByLabel('EXP', { exact: true }).fill('250');
   await gm.getByLabel('EXP', { exact: true }).blur();
   await expect(ana.getByLabel('EXP', { exact: true })).toHaveValue('250');
+
+  const pr = ana.getByLabel('PR (Pontos de Recurso)');
+  await expect(pr).toHaveAttribute('readonly', '');
+  await expect(ana.getByLabel('PR / Bloco')).toHaveAttribute('readonly', '');
+  await gm.getByLabel('PR (Pontos de Recurso)').fill('40');
+  await gm.getByLabel('PR (Pontos de Recurso)').blur();
+  await expect(pr).toHaveValue('40');
   await saved(ana);
 });
 
@@ -641,7 +648,7 @@ test('a sheet goes out and back in as JSON; the GM downloads a full backup', asy
   await gm.getByRole('link', { name: 'Backup' }).click();
   const [backup] = await Promise.all([
     gm.waitForEvent('download'),
-    gm.getByRole('button', { name: 'Baixar backup completo (JSON)' }).click(),
+    gm.getByRole('button', { name: 'Baixar backup (JSON)' }).click(),
   ]);
   const all = JSON.parse(readFileSync(await backup.path(), 'utf8'));
   expect(all.formato).toBe('noites-ermas/backup');

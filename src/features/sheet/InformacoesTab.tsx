@@ -86,6 +86,7 @@ function Progresso() {
               path={[...P, 'pr']}
               label="PR (Pontos de Recurso)"
               style={{ flex: '1 1 120px' }}
+              locked={gmOnly}
             />
           </div>
           <p className="hint">
@@ -119,6 +120,7 @@ function Progresso() {
               label="PR / Bloco"
               auto={w.rateAuto ?? undefined}
               style={{ flex: '0 1 110px' }}
+              locked={gmOnly}
             />
           </div>
           <div>

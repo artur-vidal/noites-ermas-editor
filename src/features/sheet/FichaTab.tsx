@@ -248,7 +248,7 @@ function AttrBox({ attr, label, d }: { attr: CombatAttr; label: string; d: Deriv
           to={`${base}/${id}/combate`}
           className={`attr-bonus ${a.buffs > 0 ? 'pos' : a.buffs < 0 ? 'neg' : ''}`}
           aria-label={`${label} bônus`}
-          title="Soma dos buffs ativos. Clique para editar na aba Combate."
+          title="Buffs ativos, aumentos fixos, equipamento e classe. Clique para editar os buffs na aba Combate."
         >
           {a.buffs === 0 ? 'bônus' : a.buffs > 0 ? `+${a.buffs}` : a.buffs}
         </Link>
@@ -355,6 +355,7 @@ function SocialCard() {
                   <NumberField
                     path={['ficha', 'social', key, 'pontos']}
                     srLabel={`${label} pontos`}
+                    placeholder="base"
                     inputClassName="input-xs"
                   />
                   <span

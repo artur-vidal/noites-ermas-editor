@@ -241,6 +241,8 @@ describe('derive with equipment', () => {
       acessorio: { nome: 'Máscara', efeito: '+10 PV' },
     });
     expect(d.attr.VIT.total).toBe(6);
+    // Shown in the sheet's "bônus" box with the buffs, not as a separate effect.
+    expect(d.attr.VIT).toMatchObject({ buffs: 3, other: 0 });
     expect(d.social.charme.total).toBe(2);
     expect(d.pvMaxParts).toContainEqual({ source: 'Acessório: Máscara', value: 10 });
     expect(d.danoArma).toEqual({ terms: [{ n: 2, sides: 12, sign: 1 }], modifier: 5 });

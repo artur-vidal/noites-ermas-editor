@@ -67,6 +67,11 @@ export interface Derived {
   /** Warnings that never block editing. */
   warnings: string[];
 
+  /**
+   * Combat attributes. `buffs` is everything shown in the sheet's "bônus" box: active buffs,
+   * fixed increases, equipment effects and class abilities. `other` is conditions and the
+   * negative-Energy penalty; `persona` the active Persona's bonus.
+   */
   attr: Record<
     CombatAttr,
     { base: number; buffs: number; persona: number; other: number; total: number; parts: Part[] }
@@ -264,18 +269,20 @@ export function derive(
   const attr = Object.fromEntries(
     COMBAT_ATTRS.map(({ key }) => {
       const base = n(f.combate[key].base);
-      const buffs = buff(key) + increase(key);
+      // Equipment effects and class abilities count in the bônus box, like the buffs.
+      const gear = (classAttr[key] ?? []).reduce((a, x) => a + x.value, 0);
+      const buffs = buff(key) + increase(key) + gear;
       const p = n(persona?.bonusCombate[key]);
       const parts: Part[] = [];
       if (buff(key)) parts.push({ source: 'Buffs', value: buff(key) });
       parts.push(...(increases[key] ?? []));
+      parts.push(...(classAttr[key] ?? []));
       if (p) parts.push({ source: 'Persona', value: p });
       const otherParts: Part[] = [];
       for (const s of statuses) {
         const v = s.def.efeitos.attr?.[key];
         if (v) otherParts.push({ source: s.def.nome, value: v });
       }
-      for (const part of classAttr[key] ?? []) otherParts.push(part);
       if (energyPenalty && (key === 'VIT' || key === 'AGI')) {
         otherParts.push({ source: 'Energia negativa', value: -energyPenalty });
       }
