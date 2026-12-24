@@ -449,6 +449,20 @@
   background: var(--paper);
   box-shadow: var(--shadow-paper);
 }
+.ct-panel.is-empty {
+  min-height: 180px;
+  justify-content: center;
+  align-items: center;
+  border: 1.5px dashed var(--rule-strong);
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+}
+.ct-panel.is-empty p {
+  margin: 0;
+  font: 400 19px/1.3 var(--font-hand);
+  color: var(--pencil);
+}
 .ct-panel.is-turn {
   border-color: var(--glow-ink);
 }

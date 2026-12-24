@@ -43,9 +43,29 @@ export function CombatPage() {
   const [topUpLuck, setTopUpLuck] = useState(true);
   const [resetUses, setResetUses] = useState(true);
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
-  /** The line the GM picked. It lasts until the turn moves; then the panel follows the turn. */
-  const [picked, setPicked] = useState<{ id: string; turn: string | null } | null>(null);
+  /**
+   * The line the GM picked (`id: null`: the panel was emptied by a click on the background).
+   * It lasts until the turn moves; then the panel follows the turn again.
+   */
+  const [picked, setPicked] = useState<{ id: string | null; turn: string | null } | null>(null);
   const [adding, setAdding] = useState(false);
+  const turnRef = useRef<string | null>(null);
+  useEffect(() => {
+    turnRef.current = state?.turn ?? null;
+  });
+  // A click on the page's background (not on a line, the panel, the turn strip or any
+  // control) empties the panel.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (!t?.closest('.shell-main')) return;
+      if (t.closest(BACKGROUND_EXCEPT)) return;
+      setPicked({ id: null, turn: turnRef.current });
+      setAdding(false);
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
 
   async function run(fn: () => Promise<string[] | void>) {
     setBusy(true);
@@ -78,9 +98,10 @@ export function CombatPage() {
   const choosing = state.active && state.round === 0;
   const phase = !state.active ? 'Sem combate' : choosing ? 'Iniciativa' : `Rodada ${state.round}`;
   const current = running ? (order.find((e) => e.id === state.turn) ?? null) : null;
-  const pickedId = picked && picked.turn === (state.turn ?? null) ? picked.id : null;
-  const selected = order.find((e) => e.id === pickedId) ?? current;
-  const showForm = adding || !selected;
+  const mine = picked && picked.turn === (state.turn ?? null) ? picked : null;
+  const emptied = mine?.id === null;
+  const selected = emptied ? null : (order.find((e) => e.id === mine?.id) ?? current);
+  const showForm = adding || (!selected && !emptied);
   const pick = (id: string) => {
     setPicked({ id, turn: state.turn ?? null });
     setAdding(false);
@@ -88,37 +109,48 @@ export function CombatPage() {
   const followTurn =
     current && selected && selected.id !== current.id ? () => setPicked(null) : undefined;
 
-  const panel = showForm ? (
-    <EnemyForm
-      busy={busy}
-      onAdd={(e) => void run(() => actions.addEnemies(e))}
-      onClose={selected ? () => setAdding(false) : undefined}
-    />
-  ) : selected!.kind === 'pc' ? (
-    <PcPanel
-      key={selected!.id}
-      entry={selected!}
-      row={actions.rowOf(selected!.character_id)}
-      isTurn={selected!.id === current?.id}
-      showInit={running}
-      busy={busy}
-      run={run}
-      actions={actions}
-      onFollowTurn={followTurn}
-    />
-  ) : (
-    <EnemyPanel
-      key={selected!.id}
-      entry={selected!}
-      isTurn={selected!.id === current?.id}
-      showInit={running}
-      busy={busy}
-      run={run}
-      actions={actions}
-      onFollowTurn={followTurn}
-      onRoll={() => openDice(true)}
-    />
-  );
+  const panel =
+    !showForm && !selected ? (
+      <aside className="ct-panel is-empty" aria-label="Painel vazio">
+        <p>Clique em alguém da lista para ver e mexer aqui.</p>
+        {current && (
+          <button type="button" className="ct-follow" onClick={() => setPicked(null)}>
+            <Icon name="chevron-left" size={16} />
+            voltar para quem está na vez
+          </button>
+        )}
+      </aside>
+    ) : showForm ? (
+      <EnemyForm
+        busy={busy}
+        onAdd={(e) => void run(() => actions.addEnemies(e))}
+        onClose={selected ? () => setAdding(false) : undefined}
+      />
+    ) : selected!.kind === 'pc' ? (
+      <PcPanel
+        key={selected!.id}
+        entry={selected!}
+        row={actions.rowOf(selected!.character_id)}
+        isTurn={selected!.id === current?.id}
+        showInit={running}
+        busy={busy}
+        run={run}
+        actions={actions}
+        onFollowTurn={followTurn}
+      />
+    ) : (
+      <EnemyPanel
+        key={selected!.id}
+        entry={selected!}
+        isTurn={selected!.id === current?.id}
+        showInit={running}
+        busy={busy}
+        run={run}
+        actions={actions}
+        onFollowTurn={followTurn}
+        onRoll={() => openDice(true)}
+      />
+    );
 
   const endFight = async () => {
     const ok = await confirm({
@@ -301,6 +333,24 @@ export function CombatPage() {
     </>
   );
 }
+
+/** What a click may land on without emptying the panel. */
+const BACKGROUND_EXCEPT = [
+  '.ct-row',
+  '.ct-panel',
+  '.ct-turn',
+  '.ct-menu',
+  'button',
+  'a',
+  'input',
+  'select',
+  'textarea',
+  'summary',
+  'label',
+  'dialog',
+  '[role="dialog"]',
+  '[role="alertdialog"]',
+].join(', ');
 
 /** "Vez de X" with the turn buttons; the fight's options sit behind "⋯". */
 function TurnStrip({

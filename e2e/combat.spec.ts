@@ -124,6 +124,13 @@ test('GM runs a fight: initiative from the sheet, hidden enemy, damage and turns
   await panelOf(gm, 'Akira').getByRole('button', { name: 'Dano', exact: true }).click();
   await expect(ana.getByLabel('PV atuais')).toHaveValue('28');
 
+  // A click on the background empties the panel; its shortcut brings back whoever has the turn.
+  await gm.getByRole('heading', { name: 'Ordem de iniciativa' }).click();
+  await expect(gm.getByRole('complementary', { name: 'Painel vazio' })).toBeVisible();
+  await expect(panelOf(gm, 'Akira')).toHaveCount(0);
+  await gm.getByRole('button', { name: /voltar para quem está na vez/ }).click();
+  await expect(panelOf(gm, 'Akira')).toBeVisible();
+
   // Turns skip the defeated Pixie: Akira → Emboscada (hidden) → round 2, Akira.
   await gm.getByRole('button', { name: 'Próximo turno' }).click();
   await expect(banner(ana)).toContainText('Vez de um inimigo');
