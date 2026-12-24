@@ -196,3 +196,43 @@
 .bar-value {
   font: 600 14px var(--font-mono);
 }
+
+/* Phones: one 44px strip (round · whose turn · your turn next); the order lives on the GM page. */
+@media (max-width: 767px) {
+  .combat-banner {
+    flex-wrap: nowrap;
+    gap: 10px;
+    height: 44px;
+    box-sizing: border-box;
+    padding: 0 12px;
+  }
+  .combat-banner-title > .vg-icon,
+  .combat-banner-eyebrow,
+  .combat-banner-order,
+  .combat-banner-side > a.vg-btn {
+    display: none;
+  }
+  .combat-banner-round {
+    font: 600 11px/1 var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--glow-ink);
+    white-space: nowrap;
+  }
+  .combat-banner-side {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+  .combat-banner-now {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The sheet's section bar sticks right under the strip. */
+  .shell-page:has(.combat-banner) .sheet-tabs-wrap > .vg-tabs {
+    top: 44px;
+  }
+}

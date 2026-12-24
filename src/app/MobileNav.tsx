@@ -38,7 +38,10 @@ export function MobileNav({
   const barLinks = bar
     .map((id) => links.find((l) => l.id === id))
     .filter((l): l is SidebarLink => l !== undefined);
-  const restActive = [...links, ...footer].some((l) => l.active && !bar.includes(l.id));
+  // An open drawer (an item without a route, like Dados) outranks the page below it.
+  const drawerOpen = barLinks.some((l) => !l.to && l.active);
+  const restActive =
+    !drawerOpen && [...links, ...footer].some((l) => l.active && !bar.includes(l.id));
 
   // The rest, keeping the bookmarks' sections (GM); the footer goes last, after a rule.
   const groups: { title?: string; links: SidebarLink[] }[] = [{ links: [] }];
@@ -95,7 +98,7 @@ export function MobileNav({
       </>
     );
     const props = {
-      className: cx('mnav-item', l.active && !open && 'is-active'),
+      className: cx('mnav-item', l.active && !open && (!drawerOpen || !l.to) && 'is-active'),
       'aria-current': l.active ? ('page' as const) : undefined,
     };
     return l.to ? (

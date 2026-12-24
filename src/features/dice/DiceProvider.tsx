@@ -16,6 +16,7 @@ import {
 import { RollToast } from './DiceToasts';
 import { rollToastTone } from './rollTone';
 import { useToast } from '../../ui';
+import { PHONE } from '../../ui/useMediaQuery';
 import { lazyPart } from '../../app/lazyPart';
 import { whenIdle } from '../../lib/idle';
 import './dice.css';
@@ -128,6 +129,8 @@ export function DiceProvider({ children }: { children: ReactNode }) {
         setRolls((list) => upsert(list, row));
         if (p.eventType === 'INSERT' && row.user_id !== me && !openRef.current) {
           setUnseen((n) => n + 1);
+          // Phones: no popup over the sheet; the count on the Dados button says it all.
+          if (window.matchMedia?.(PHONE).matches) return;
           toastRef.current.show({
             tone: rollToastTone(row),
             duration: 7000,

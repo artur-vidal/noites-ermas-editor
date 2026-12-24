@@ -162,7 +162,10 @@ export function Shell() {
         </main>
       </div>
       <MobileNav
-        items={items}
+        // The dice drawer lights its own button while it is open.
+        items={items.map((it) =>
+          'id' in it && it.id === 'dados' ? { ...it, active: dice.open } : it,
+        )}
         footer={footer}
         bar={isGm ? ['grupo', 'combate', 'midia'] : ['ficha', 'npcs', 'dados']}
         short={{ ficha: 'Ficha' }}

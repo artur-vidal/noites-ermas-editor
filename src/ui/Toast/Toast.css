@@ -65,3 +65,16 @@
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
+
+/* Phones: across the width, just above the bottom bar. */
+@media (max-width: 767px) {
+  .vg-toasts {
+    left: 12px;
+    right: 12px;
+    bottom: calc(var(--mbar-h) + 12px);
+    align-items: stretch;
+  }
+  .vg-toast {
+    width: auto;
+  }
+}

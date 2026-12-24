@@ -213,6 +213,49 @@
   margin-left: 10px;
   opacity: 1;
 }
+/* Touch screens have no hover: the volume slider stays open. */
+@media (hover: none) {
+  .cutscene-vol input {
+    width: 110px;
+    margin-left: 10px;
+    opacity: 1;
+  }
+}
+/* "Turn your phone": only on phones held upright; 1s visible, then a 1s fade (opacity only). */
+.cutscene-rotate {
+  display: none;
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .cutscene-rotate {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 1;
+    translate: -50% -50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 18px 22px;
+    border-radius: 16px;
+    background: rgb(0 0 0 / 0.6);
+    color: #e9efe6;
+    font: 500 15px/1.35 var(--font-sans);
+    text-align: center;
+    pointer-events: none;
+    animation: cutscene-rotate 2s linear forwards;
+  }
+}
+@keyframes cutscene-rotate {
+  0%,
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 
 /* ----- GM media page (v2: one pill tab per channel) -----
    Every animation here moves transform/opacity only (CLAUDE.md: never below 48 fps). */
