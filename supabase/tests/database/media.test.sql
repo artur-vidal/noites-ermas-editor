@@ -2,7 +2,7 @@
 -- channel (or a sound effect), so the GM's upcoming cutscenes and tracks stay secret.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(30);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'mestre@noites-ermas.local', '{"username":"mestre"}'),
@@ -48,6 +48,12 @@ select public.reorder_media(array[
 select is(
   (select array_agg(title order by sort_order) from public.media_assets where kind = 'music'),
   array['Depois', 'Tema', 'Próxima'], 'the GM reorders a library in one call');
+select lives_ok(
+  $$update public.media_assets set start_ms = 250 where title = 'Tema'$$,
+  'the GM sets a track''s start (Início)');
+select throws_ok(
+  $$update public.media_assets set start_ms = -1 where title = 'Tema'$$,
+  '23514', null, 'the start is never negative');
 select public.set_playback(
   '[{"channel":"music","asset_id":"00000000-0000-0000-0000-0000000000f1","status":"playing","offset_ms":0,"loop":false,"volume":1,"fade_in_ms":0,"fade_out_ms":0,"transition":"crossfade","from_ms":1000,"to_ms":9000,"loop_mode":"off","queue":[{"id":"q1","asset_id":"00000000-0000-0000-0000-0000000000f4","from_ms":null,"to_ms":null},{"id":"q2","asset_id":"00000000-0000-0000-0000-0000000000f5","from_ms":null,"to_ms":null}]}]');
 select is(

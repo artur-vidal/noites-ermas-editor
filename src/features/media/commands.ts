@@ -32,6 +32,8 @@ export interface CommandContext {
   /** Shared (server) clock, ms. */
   now: number;
   durationOf: (assetId: string | null) => number | null;
+  /** A track's "Início" (ms): items that play from the start begin there. Default 0. */
+  startOf?: (assetId: string | null) => number;
   newToken: () => string;
   /** How far ahead synchronized starts are scheduled, so every client gets them in time. */
   lead: number;
@@ -65,6 +67,16 @@ export interface ItemSpec {
 export const WHOLE: ItemSpec = { from_ms: null, to_ms: null };
 
 /**
+ * Where an item really begins: its own start, or — "from the start" (null) — the track's
+ * "Início", read when it plays (so a later edit of the start counts for queued items too).
+ */
+function startOfItem(ctx: CommandContext, assetId: string, item: ItemSpec): number | null {
+  if (item.from_ms !== null) return item.from_ms;
+  const start = ctx.startOf?.(assetId) ?? 0;
+  return start >= 1 ? start : null;
+}
+
+/**
  * Everyone loads a track (or part of it); the GM starts it once all are ready. `queueId` is
  * the queue item it plays, if any (null: a track from the library, outside the queue).
  */
@@ -76,14 +88,15 @@ export function prepareMusic(
   queueId: string | null = null,
 ): Changes {
   const music = rows.music;
+  const from = startOfItem(ctx, assetId, item);
   return {
     music: {
       asset_id: assetId,
       status: 'preparing',
       token: ctx.newToken(),
       started_at: null,
-      offset_ms: item.from_ms ?? 0,
-      from_ms: item.from_ms,
+      offset_ms: from ?? 0,
+      from_ms: from,
       to_ms: item.to_ms,
       start_with: null,
       queue_current: queueId,
@@ -327,14 +340,15 @@ export function continuesItem(
 /** The queue item `item` plays from `at` (server ms); the queue itself stays as it is. */
 function playItem(rows: Rows, ctx: CommandContext, item: QueueItem, at: number): Changes {
   const music = rows.music!;
+  const from = startOfItem(ctx, item.asset_id, item);
   return {
     music: {
       asset_id: item.asset_id,
       status: 'playing',
       token: ctx.newToken(),
       started_at: at,
-      offset_ms: item.from_ms ?? 0,
-      from_ms: item.from_ms,
+      offset_ms: from ?? 0,
+      from_ms: from,
       to_ms: item.to_ms,
       start_with: null,
       queue_current: item.id,

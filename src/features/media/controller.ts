@@ -37,10 +37,12 @@ export interface MediaAsset {
   peaks: number[] | null;
   /** Music only: playback points, sorted by time. */
   points: PlaybackPoint[];
+  /** Music only: where the track starts ("Início"); whatever plays from the start, starts here. */
+  start_ms: number;
 }
 
 const ASSET_COLUMNS =
-  'id, kind, title, storage_path, duration_ms, size_bytes, sort_order, peaks, points';
+  'id, kind, title, storage_path, duration_ms, size_bytes, sort_order, peaks, points, start_ms';
 
 export interface MediaSnapshot {
   joined: boolean;
@@ -823,6 +825,7 @@ export class MediaController {
     return {
       now: this.clock.now(),
       durationOf: (id) => (id ? (this.assets.get(id)?.duration_ms ?? null) : null),
+      startOf: (id) => (id ? (this.assets.get(id)?.start_ms ?? 0) : 0),
       newToken: () => crypto.randomUUID(),
       lead: START_LEAD_MS,
       musicAudible: this.musicAudible,
@@ -1022,6 +1025,20 @@ export class MediaController {
   }
 
   /** Playback points of a track, kept sorted by time. Shown at once, then saved. */
+  /** The track's "Início": everything that plays from the start begins here. */
+  async setStart(assetId: string, ms: number): Promise<void> {
+    const a = this.assets.get(assetId);
+    if (!a) return;
+    const start_ms = Math.max(0, Math.round(ms));
+    this.assets.set(assetId, { ...a, start_ms });
+    this.emit();
+    const { error } = await this.client.from('media_assets').update({ start_ms }).eq('id', assetId);
+    if (error) {
+      this.error = error.message;
+      await this.loadAssets();
+    }
+  }
+
   async setPoints(assetId: string, points: PlaybackPoint[]): Promise<void> {
     const a = this.assets.get(assetId);
     if (!a) return;

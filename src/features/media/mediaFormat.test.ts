@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MediaAsset } from './controller';
-import { areasOf, describeItem, mediaContentType } from './mediaFormat';
+import { areaItem, areasOf, describeItem, mediaContentType } from './mediaFormat';
 
 const pt = (id: string, ms: number) => ({ id, name: id, ms });
 const names = (areas: ReturnType<typeof areasOf>) =>
@@ -63,5 +63,31 @@ describe('the type an upload is stored with', () => {
   it('refuses what the app does not take', () => {
     expect(mediaContentType({ name: 'a.flac', type: 'audio/flac' }, 'music')).toBeNull();
     expect(mediaContentType({ name: 'a.mp3', type: 'audio/mpeg' }, 'video')).toBeNull();
+  });
+});
+
+describe('the track start ("Início")', () => {
+  it('areas start at the edited start; points before it are left out', () => {
+    expect(names(areasOf([pt('A', 20_000)], 60_000, 300))).toEqual([
+      'Início→A 300-20000',
+      'A→Fim 20000-60000',
+    ]);
+    expect(names(areasOf([pt('X', 100), pt('A', 20_000)], 60_000, 300))).toEqual([
+      'Início→A 300-20000',
+      'A→Fim 20000-60000',
+    ]);
+  });
+
+  it('an area from "Início" plays from the start as it is when it plays', () => {
+    const [first, second] = areasOf([pt('A', 20_000)], 60_000, 300);
+    expect(areaItem(first!)).toEqual({ from_ms: null, to_ms: 20_000 });
+    expect(areaItem(second!)).toEqual({ from_ms: 20_000, to_ms: 60_000 });
+  });
+
+  it('an item from the edited start reads as the whole track / from "Início"', () => {
+    const a = { points: [pt('A', 20_000)], duration_ms: 60_000, start_ms: 300 } as MediaAsset;
+    expect(describeItem(a, 300, null)).toBe('música inteira');
+    expect(describeItem(a, 300, 20_000)).toBe('área Início → A');
+    expect(describeItem(a, null, 20_000)).toBe('área Início → A');
   });
 });

@@ -4,7 +4,15 @@ import { Button, Card, Icon, Tip } from '../../ui';
 import { cx } from '../../ui/cx';
 import type { PlaybackPoint } from './controller';
 import { useMedia, useMediaController } from './mediaContext';
-import { areasOf, fmtPrecise, fmtTime, parseTime } from './mediaFormat';
+import {
+  areaItem,
+  areasOf,
+  fmtPrecise,
+  fmtTime,
+  parseTime,
+  START_ID,
+  START_NAME,
+} from './mediaFormat';
 import { StartButtons } from './mediaUi';
 import { heardTime } from './audioEngine';
 import { binPeaks, decodeOffline } from './peaks';
@@ -13,7 +21,7 @@ import { LiveTime } from './Waveform';
 
 /** Waveform resolution kept for the editor: one bin per 2.5 ms. */
 const BINS_PER_SECOND = 400;
-const MAX_ZOOM = 64;
+const MAX_ZOOM = 128;
 /** Pointer travel (px) that turns a press on the waveform into a pan. */
 const PAN_THRESHOLD = 4;
 const TICK_STEPS_S = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300];
@@ -123,7 +131,8 @@ export function PointsEditor({ assetId, onClose }: { assetId: string; onClose: (
             Clique na onda para mover a agulha; arraste a onda para rolar, ou a régua de tempo (no
             topo) para levar a agulha; Ctrl + roda do mouse dá zoom. Ouvir toca só para você (espaço
             também). Marcar ponto (ou M) cria um ponto na agulha; arraste a bandeira para ajustá-lo.
-            Os pontos dividem a música em áreas: com um ponto A, Início → A e A → Fim.
+            Os pontos dividem a música em áreas: com um ponto A, Início → A e A → Fim. Arraste a
+            bandeira Início para pular o silêncio do começo: tudo que toca do início começa nela.
           </Tip>
         }
       >
@@ -141,6 +150,7 @@ export function PointsEditor({ assetId, onClose }: { assetId: string; onClose: (
             peaks={peaks}
             duration={duration}
             endMs={asset.duration_ms ?? duration}
+            startMs={asset.start_ms ?? 0}
           />
         )}
       </Card>
@@ -188,6 +198,7 @@ function EditorBody({
   peaks,
   duration,
   endMs,
+  startMs,
 }: {
   assetId: string;
   title: string;
@@ -197,6 +208,8 @@ function EditorBody({
   duration: number;
   /** The track's stored length: where the last area ends (the same the session plays by). */
   endMs: number;
+  /** The track's "Início": where everything that plays from the start begins. */
+  startMs: number;
 }) {
   const controller = useMediaController()!;
   const [view, setViewState] = useState<View>({ start: 0, span: duration });
@@ -213,14 +226,11 @@ function EditorBody({
   const headRef = useRef(0);
   /**
    * The view pages along with the preview while the needle is in it. Moving the view away
-   * from the needle lets the GM look elsewhere; playing from somewhere, or "Seguir agulha",
-   * brings it back.
+   * from the needle lets the GM look elsewhere; playing from somewhere brings it back.
    */
   const followRef = useRef(true);
-  const [following, setFollowingState] = useState(true);
   const setFollowing = useCallback((on: boolean) => {
     followRef.current = on;
-    setFollowingState(on);
   }, []);
   /** The GM is dragging the needle along the time ruler: the preview doesn't move it. */
   const scrubbing = useRef(false);
@@ -245,7 +255,8 @@ function EditorBody({
     ? points.map((p) => (p.id === moving.id ? { ...p, ms: moving.ms } : p))
     : points;
   const sorted = [...shown].sort((a, b) => a.ms - b.ms);
-  const areas = areasOf(sorted, endMs);
+  const start = moving?.id === START_ID ? moving.ms : startMs;
+  const areas = areasOf(sorted, endMs, start);
 
   // ----- drawing -----
 
@@ -432,14 +443,6 @@ function EditorBody({
     [setView, setFollowing],
   );
 
-  /** Back to the needle: the view shows it and follows the preview again. */
-  const followNeedle = () => {
-    const v = viewRef.current;
-    const t = headRef.current;
-    if (t < v.start || t > v.start + v.span) setView({ start: t - v.span * 0.05, span: v.span });
-    setFollowing(true);
-  };
-
   const zoomTo = (zoom: number, around?: number) => {
     const v = viewRef.current;
     const span = duration / clamp(zoom, 1, MAX_ZOOM);
@@ -566,8 +569,14 @@ function EditorBody({
     el.addEventListener('pointercancel', up);
   };
 
-  /** A flag: drag to move the point, click to put the needle on it. */
+  /**
+   * A flag: drag to move the point (or the "Início"), click to put the needle on it. The start
+   * stays before the first point.
+   */
   const onFlagPointerDown = (e: ReactPointerEvent<HTMLButtonElement>, p: PlaybackPoint) => {
+    const isStart = p.id === START_ID;
+    const firstPoint = points.reduce((m, q) => Math.min(m, q.ms), Infinity);
+    const max = isStart ? Math.min(duration, firstPoint) - 1 : duration;
     if (e.button !== 0) return;
     e.stopPropagation();
     const el = e.currentTarget;
@@ -578,14 +587,16 @@ function EditorBody({
     const move = (ev: PointerEvent) => {
       if (!dragging && Math.abs(ev.clientX - startX) < PAN_THRESHOLD) return;
       dragging = true;
-      last = Math.round(clamp(msAt(ev.clientX), 0, duration));
+      last = Math.round(clamp(msAt(ev.clientX), 0, max));
       setMoving({ id: p.id, ms: last });
     };
     const up = () => {
       el.removeEventListener('pointermove', move);
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointercancel', up);
-      if (dragging) {
+      if (dragging && isStart) {
+        void controller.setStart(assetId, last).finally(() => setMoving(null));
+      } else if (dragging) {
         save(points.map((q) => (q.id === p.id ? { ...q, ms: last } : q)));
         setMoving(null);
       } else {
@@ -630,12 +641,6 @@ function EditorBody({
         <span ref={clock} className="pe-clock" aria-label="Agulha">
           {fmtPrecise(head)}
         </span>
-        {previewing && <span className="note pe-alone">ouvindo só você</span>}
-        {previewing && !following && (
-          <Button variant="ghost" size="sm" onClick={followNeedle}>
-            Seguir agulha
-          </Button>
-        )}
         <span className="pe-spacer" />
         <div className="pe-zoom" role="group" aria-label="Zoom">
           <button
@@ -720,6 +725,30 @@ function EditorBody({
           />
         )}
         <canvas ref={canvas} className="pe-canvas" aria-hidden="true" />
+        {start > view.start && (
+          <div
+            className="pe-before"
+            aria-hidden="true"
+            style={{ transform: `scaleX(${Math.min(1, (start - view.start) / view.span)})` }}
+          />
+        )}
+        {inView(start) && (
+          <div
+            className={cx('pe-pt is-start', moving?.id === START_ID && 'is-moving')}
+            style={{ left: x(start) }}
+          >
+            <button
+              type="button"
+              className="pe-flag"
+              aria-label={`${START_NAME}, ${fmtPrecise(start)} (arraste para mover)`}
+              onPointerDown={(e) =>
+                onFlagPointerDown(e, { id: START_ID, name: START_NAME, ms: start })
+              }
+            >
+              {START_NAME}
+            </button>
+          </div>
+        )}
         {sorted
           .filter((p) => inView(p.ms))
           .map((p) => (
@@ -743,6 +772,9 @@ function EditorBody({
 
       <div className="pe-mini" onPointerDown={onMiniPointerDown} aria-hidden="true">
         <canvas ref={mini} className="pe-canvas" />
+        {start > 0 && (
+          <span className="pe-mini-pt is-start" style={{ left: `${(start / duration) * 100}%` }} />
+        )}
         {sorted.map((p) => (
           <span key={p.id} className="pe-mini-pt" style={{ left: `${(p.ms / duration) * 100}%` }} />
         ))}
@@ -763,6 +795,42 @@ function EditorBody({
       <div className="pe-lists">
         <section className="pe-points" aria-label="Pontos">
           <h3 className="heading pe-h">Pontos</h3>
+          <div className="pe-row is-start">
+            <Icon name="flag" size={18} className="pe-row-flag" />
+            <span className="pe-name pe-name-fixed">{START_NAME}</span>
+            <input
+              key={`t-start-${start}`}
+              className="pe-time"
+              defaultValue={fmtPrecise(start)}
+              aria-label="Tempo do Início"
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+              onBlur={(e) => {
+                const ms = parseTime(e.currentTarget.value);
+                const first = points.reduce((m, q) => Math.min(m, q.ms), Infinity);
+                if (ms !== null && ms < Math.min(duration, first) && ms !== start)
+                  void controller.setStart(assetId, ms);
+                else e.currentTarget.value = fmtPrecise(start);
+              }}
+            />
+            <span className="pe-acts">
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Tocar ${title} para todos do Início`}
+                onClick={() => void controller.prepareMusic(assetId)}
+              >
+                Tocar daqui
+              </Button>
+              <button
+                type="button"
+                className="media-ib"
+                aria-label={`Pôr ${title} na fila (música inteira)`}
+                onClick={() => void controller.enqueue(assetId)}
+              >
+                <Icon name="queue" size={16} />
+              </button>
+            </span>
+          </div>
           {sorted.length === 0 ? (
             <p className="hint">Nenhum ponto ainda: mova a agulha e use Marcar ponto.</p>
           ) : (
@@ -838,7 +906,7 @@ function EditorBody({
             areas.map(({ from, to }) => {
               const key = `${from.id}-${to.id}`;
               const name = `${from.name} → ${to.name}`;
-              const item = { from_ms: from.ms, to_ms: to.ms };
+              const item = areaItem({ from, to });
               return (
                 <div
                   key={key}

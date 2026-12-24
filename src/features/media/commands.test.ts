@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as cmd from './commands';
-import { nextItem, type PlaybackRow, type QueueItem } from './timeline';
+import { nextItem, positionAt, type PlaybackRow, type QueueItem } from './timeline';
 
 const row = (channel: PlaybackRow['channel'], over: Partial<PlaybackRow> = {}): PlaybackRow => ({
   channel,
@@ -217,6 +217,54 @@ describe('jumping to a position', () => {
 });
 
 const nextOf = (m: PlaybackRow) => nextItem(m)?.id ?? null;
+
+describe('the track start ("Início") is always where "from the start" begins', () => {
+  const sctx: cmd.CommandContext = { ...ctx, startOf: (id) => (id === 'x' ? 300 : 0) };
+
+  it('the whole track and areas from the start begin at it', () => {
+    expect(cmd.prepareMusic({ music: row('music') }, sctx, 'x').music).toMatchObject({
+      from_ms: 300,
+      offset_ms: 300,
+      to_ms: null,
+    });
+    expect(
+      cmd.prepareMusic({ music: row('music') }, sctx, 'x', { from_ms: null, to_ms: 9_000 }).music,
+    ).toMatchObject({ from_ms: 300, offset_ms: 300, to_ms: 9_000 });
+    // A point keeps its own position; a track without a start plays from 0:00 as before.
+    expect(
+      cmd.prepareMusic({ music: row('music') }, sctx, 'x', { from_ms: 5_000, to_ms: null }).music,
+    ).toMatchObject({ from_ms: 5_000 });
+    expect(cmd.prepareMusic({ music: row('music') }, sctx, 'y').music).toMatchObject({
+      from_ms: null,
+      offset_ms: 0,
+    });
+  });
+
+  it('queued items read the start when they play (a later edit counts)', () => {
+    const queue: QueueItem[] = [{ id: 'q', asset_id: 'x', from_ms: null, to_ms: 9_000 }];
+    const m = row('music', { status: 'playing', asset_id: 'y', started_at: 50_000, queue });
+    expect(cmd.advance({ music: m }, sctx, 110_000).music).toMatchObject({
+      from_ms: 300,
+      offset_ms: 300,
+      to_ms: 9_000,
+    });
+    const later = { ...sctx, startOf: () => 450 };
+    expect(cmd.advance({ music: m }, later, 110_000).music).toMatchObject({ from_ms: 450 });
+  });
+
+  it('a repeating whole track loops back to the start, and jumps stay after it', () => {
+    const m = {
+      ...row('music'),
+      ...cmd.prepareMusic({ music: row('music') }, sctx, 'x').music,
+      status: 'playing' as const,
+      started_at: 0,
+      loop: true,
+    };
+    // 60 s track from 0.3 s: 59.7 s long, so at 100 s it is 40.3 s in → 40.6 s.
+    expect(positionAt(m, 100_000, 60_000).positionMs).toBeCloseTo(40_600, 0);
+    expect(cmd.seekMusic({ music: m }, sctx, 0).music).toMatchObject({ offset_ms: 300 });
+  });
+});
 
 describe('the music queue', () => {
   const item = (id: string, over: Partial<QueueItem> = {}): QueueItem => ({

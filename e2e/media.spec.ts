@@ -721,13 +721,9 @@ test('points editor: the view can leave the needle while previewing; the ruler m
   const away = await viewLeft();
   expect(parseFloat(away)).toBeGreaterThan(10);
   // The preview keeps playing and the view stays where the GM left it.
-  await expect(gm.getByRole('button', { name: 'Seguir agulha' })).toBeVisible();
   await gm.waitForTimeout(1500);
   expect(await viewLeft()).toBe(away);
-  // "Seguir agulha": back to the needle.
-  await gm.getByRole('button', { name: 'Seguir agulha' }).click();
-  await expect.poll(async () => parseFloat(await viewLeft())).toBeLessThan(10);
-  await expect(gm.getByRole('button', { name: 'Seguir agulha' })).toBeHidden();
+  await expect(gm.getByText('ouvindo só você')).toHaveCount(0);
   await gm.getByRole('button', { name: 'Parar de ouvir' }).click();
 
   // Dragging along the ruler moves the needle, not the view.
@@ -774,6 +770,38 @@ test('points editor: the view can leave the needle while previewing; the ruler m
   // All points gone: the areas go too.
   await deleteAllPoints();
   await expect(areas.locator('.pe-area-name')).toHaveCount(0);
+
+  // The track's "Início" (to skip a silence): whatever plays from the start begins there.
+  const startTime = pointsList.getByRole('textbox', { name: 'Tempo do Início' });
+  await startTime.fill('0:00.500');
+  await startTime.press('Enter');
+  await expect(pointsList.getByRole('textbox', { name: 'Tempo do Início' })).toHaveValue(
+    /0:00[.,]500/,
+  );
+  await gm.getByRole('button', { name: 'Marcar ponto' }).click();
+  await expect(areas.locator('.pe-area-name').first()).toHaveText('Início → Ponto 1');
+  await pointsList.getByRole('button', { name: 'Tocar longa para todos do Início' }).click();
+  const musicRow = () =>
+    gm.evaluate(() => {
+      const m = (
+        window as unknown as {
+          __media: {
+            getSnapshot(): { rows: Record<string, { from_ms: number | null; offset_ms: number }> };
+          };
+        }
+      ).__media;
+      return m.getSnapshot().rows.music!;
+    });
+  await expect.poll(musicRow).toMatchObject({ from_ms: 500, offset_ms: 500 });
+  // An area from "Início" too.
+  await areas.getByRole('button', { name: /^Tocar para todos a área Início → Ponto 1/ }).click();
+  await expect.poll(async () => (await musicRow()).from_ms).toBe(500);
+  await gm.evaluate(() =>
+    (window as unknown as { __media: { stop(c: string): Promise<void> } }).__media.stop('music'),
+  );
+  await startTime.fill('0:00.000');
+  await startTime.press('Enter');
+  await deleteAllPoints();
 });
 
 test('uploads go by the extension when the system names the type oddly', async ({ browser }) => {

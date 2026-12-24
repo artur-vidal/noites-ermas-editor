@@ -5,7 +5,7 @@ import { useFlip } from '../../ui/motion';
 import { SEEK_END_MARGIN_MS } from './commands';
 import type { MediaAsset } from './controller';
 import { useMedia, useMediaController } from './mediaContext';
-import { areasOf, describeItem, fmtTime } from './mediaFormat';
+import { areaItem, areasOf, describeItem, fmtTime } from './mediaFormat';
 import {
   FadeSettings,
   MoveButtons,
@@ -113,7 +113,7 @@ function PlayerCard() {
   const { start, end } = itemRange(heard, duration);
   const position = () => positionAt(heard, controller.clock.now(), duration).positionMs;
   const dim =
-    heard.to_ms !== null && duration
+    (heard.to_ms !== null || (heard.from_ms ?? 0) > 0) && duration
       ? { from: start / duration, to: (end ?? duration) / duration }
       : null;
   const waitsForVideo = row.start_with === 'video' && row.status === 'preparing';
@@ -451,7 +451,7 @@ function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void 
       </div>
     );
   }
-  const areas = areasOf(asset.points, asset.duration_ms);
+  const areas = areasOf(asset.points, asset.duration_ms, asset.start_ms);
   return (
     <>
       <PointsMap
@@ -495,7 +495,7 @@ function PointsPanel({ asset, onEdit }: { asset: MediaAsset; onEdit: () => void 
           <div className="pchips">
             {areas.map(({ from, to }) => {
               const name = `${from.name} → ${to.name}`;
-              const item = { from_ms: from.ms, to_ms: to.ms };
+              const item = areaItem({ from, to });
               return (
                 <span key={`${from.id}-${to.id}`} className="pchip is-area">
                   <button

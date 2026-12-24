@@ -1147,9 +1147,6 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.pe-alone {
-  color: var(--pencil);
-}
 .pe-spacer {
   flex: 1 1 20px;
 }
@@ -1246,6 +1243,41 @@
   white-space: nowrap;
   cursor: ew-resize;
   touch-action: none;
+}
+/* The track's "Início": a flag of its own colour; what comes before it is dimmed. */
+.pe-pt.is-start {
+  border-left-color: var(--glow-ink);
+}
+.pe-pt.is-start .pe-flag {
+  background: var(--glow-ink);
+  color: var(--paper);
+}
+.pe-pt.is-start.is-moving .pe-flag {
+  box-shadow:
+    0 0 0 2px var(--paper-sunken),
+    0 0 0 4px var(--glow-ink);
+}
+.pe-before {
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  transform-origin: left;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  pointer-events: none;
+}
+.pe-mini-pt.is-start {
+  background: var(--glow-ink);
+}
+.pe-row.is-start .pe-row-flag {
+  color: var(--glow-ink);
+}
+.pe-row .pe-name-fixed {
+  display: flex;
+  align-items: center;
+  border-bottom-color: transparent;
+  font-weight: 600;
 }
 .pe-pt.is-moving .pe-flag {
   box-shadow:
