@@ -12,6 +12,13 @@ const PAUSE_FADE_S = 0.3;
 /** "Parar efeitos": a short fade, so nothing cuts off with a click. */
 const SFX_STOP_S = 0.15;
 const DUCK_LEVEL = 0.2;
+/**
+ * Level of the constant signal that keeps the device's audio output awake while in the session
+ * (about −84 dBFS, two steps of 16-bit audio, so it isn't rounded to digital silence). A
+ * constant is a DC offset: no sound at all, at any level.
+ */
+const KEEP_AWAKE_LEVEL = 2 / 32768;
+
 /** Minimum time between scheduling and starting a sound. */
 const SCHEDULE_MARGIN_S = 0.05;
 
@@ -85,6 +92,11 @@ export class AudioEngine {
     return this.ctx !== null && this.ctx.state === 'running';
   }
 
+  /** Keeps the output awake (see KEEP_AWAKE_LEVEL); null when not in the session. */
+  private keepAwake: ConstantSourceNode | null = null;
+  /** The audio came back after the browser or the system suspended it (see `wake`). */
+  onResumed: (() => void) | null = null;
+
   /** Must be called from a user gesture (browser autoplay rules). */
   async unlock(): Promise<void> {
     if (!this.ctx) {
@@ -96,8 +108,81 @@ export class AudioEngine {
       };
       this.out = { music: mk(), ambience: mk(), sfx: mk(), video: mk() };
       this.applyVolumes();
+      const ctx = this.ctx;
+      let wasRunning = ctx.state === 'running';
+      ctx.onstatechange = () => {
+        const running = ctx.state === 'running';
+        if (running && !wasRunning && this.keepAwake) this.onResumed?.();
+        // Suspended by the browser or the system while in the session: ask for it back (it
+        // may need a gesture; `wake` retries on the next occasion).
+        if (!running && ctx.state !== 'closed' && this.keepAwake) void ctx.resume().catch(() => {});
+        wasRunning = running;
+      };
     }
     if (this.ctx.state !== 'running') await this.ctx.resume();
+    this.startKeepAwake();
+  }
+
+  /**
+   * Phones (and some outputs) switch the audio off after a while of silence, and waking it up
+   * delays the next sound by a fraction of a second. While in the session, a constant (silent)
+   * signal keeps it on.
+   */
+  private startKeepAwake(): void {
+    if (!this.ctx || this.keepAwake) return;
+    const src = this.ctx.createConstantSource();
+    src.offset.value = KEEP_AWAKE_LEVEL;
+    src.connect(this.ctx.destination);
+    src.start();
+    this.keepAwake = src;
+  }
+
+  get keepingAwake(): boolean {
+    return this.keepAwake !== null;
+  }
+
+  /**
+   * Before a sound is needed (something is loading, the page is shown again): the audio is
+   * resumed if the browser suspended it (`onResumed` then re-schedules what plays) and the
+   * output kept awake. Without a user gesture, a resume may be refused (iOS): it is retried
+   * on the next occasion.
+   */
+  async wake(): Promise<void> {
+    if (!this.ctx || !this.keepAwake) return;
+    if (this.ctx.state !== 'running') {
+      try {
+        await this.ctx.resume();
+      } catch {
+        // needs a gesture here: retried on the next wake
+      }
+    }
+  }
+
+  /** Re-schedule every channel on its next `play` (after the audio clock stood still). */
+  forgetSchedules(): void {
+    for (const v of Object.values(this.voices)) if (v) v.key = '';
+  }
+
+  /**
+   * "Sair": everything stops here and the audio is suspended (no output, no battery spent)
+   * until the device joins again (`unlock`).
+   */
+  async leave(): Promise<void> {
+    this.stop('music');
+    this.stop('ambience');
+    this.stopSfx();
+    try {
+      this.keepAwake?.stop();
+    } catch {
+      // already stopped
+    }
+    this.keepAwake?.disconnect();
+    this.keepAwake = null;
+    if (this.ctx?.state === 'running') {
+      // Let the fades finish first.
+      await new Promise((r) => setTimeout(r, DECLICK_S * 1000 + 30));
+      if (!this.keepAwake) await this.ctx.suspend().catch(() => {});
+    }
   }
 
   async decode(data: ArrayBuffer): Promise<AudioBuffer> {

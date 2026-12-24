@@ -114,6 +114,12 @@
   transform-origin: bottom left;
   animation: vg-rise var(--dur-base) var(--ease-paper) both;
 }
+.media-dock-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
 .media-dock-now {
   margin: 0;
   color: var(--pencil);

@@ -63,12 +63,27 @@ export function MediaDock() {
     <div className="media-dock" aria-label="Som da sessão">
       {open && (
         <div className="media-dock-panel">
-          <p className="small media-dock-now">
-            Música: <b>{playing ? titleOf(music?.asset_id) : 'parada'}</b>
-            <br />
-            Ambiente:{' '}
-            <b>{ambience?.status === 'playing' ? titleOf(ambience.asset_id) : 'parado'}</b>
-          </p>
+          <div className="media-dock-head">
+            <p className="small media-dock-now">
+              Música: <b>{playing ? titleOf(music?.asset_id) : 'parada'}</b>
+              <br />
+              Ambiente:{' '}
+              <b>{ambience?.status === 'playing' ? titleOf(ambience.asset_id) : 'parado'}</b>
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon="logout"
+              title="Sair da sessão de som: o som para só neste aparelho"
+              aria-label="Sair da sessão de som"
+              onClick={() => {
+                setOpen(false);
+                void controller.leave();
+              }}
+            >
+              Sair
+            </Button>
+          </div>
           {CHANNELS.map((c) => (
             <label key={c.key} className="vol">
               <span className="field-label media-dock-label">

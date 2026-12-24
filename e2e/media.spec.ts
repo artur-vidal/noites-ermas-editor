@@ -872,3 +872,91 @@ test('uploads go by the extension when the system names the type oddly', async (
   await strip.getByRole('button', { name: 'Enviar', exact: true }).click();
   await expect(strip).toContainText('formato não suportado');
 });
+
+test('the output stays awake in the session; "Sair" leaves it; a suspended audio comes back in time', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await joinSession(gm);
+  await joinSession(ana);
+  type Api = {
+    __media: {
+      engine: { keepingAwake: boolean; ctx: AudioContext | null };
+      getSnapshot(): { joined: boolean; clients: { username: string; joined: boolean }[] };
+    };
+  };
+  const audioOf = (p: Page) =>
+    p.evaluate(() => {
+      const m = (window as unknown as Api).__media;
+      return { awake: m.engine.keepingAwake, state: m.engine.ctx?.state ?? null };
+    });
+  await expect.poll(() => audioOf(ana)).toEqual({ awake: true, state: 'running' });
+
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  await upload(gm, 'music', 'vigilia.wav', 'audio/wav', toneWav(40, 350));
+  const music = gm.getByRole('region', { name: 'Canal: Música' });
+  await gm.evaluate(() =>
+    (window as unknown as { __media: { clearQueue(): Promise<void> } }).__media.clearQueue(),
+  );
+  await gm
+    .getByRole('region', { name: 'Biblioteca de músicas' })
+    .getByRole('button', { name: 'Tocar vigilia' })
+    .click();
+  await music.getByRole('button', { name: 'Começar' }).click({ timeout: 20_000 });
+  await expect.poll(async () => (await debug(ana)).actual).not.toBeNull();
+
+  // The audio is suspended for 1.5 s and a resume is refused meanwhile (a dozing phone); then
+  // the page is shown again: the audio comes back and is re-scheduled at once (not left late
+  // for the slow drift correction to catch up).
+  await ana.evaluate(() => {
+    const ctx = (window as unknown as Api).__media.engine.ctx!;
+    const resume = ctx.resume.bind(ctx);
+    ctx.resume = () => Promise.resolve();
+    void ctx.suspend();
+    setTimeout(() => {
+      ctx.resume = resume;
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, 1500);
+  });
+  await ana.waitForTimeout(1200);
+  expect((await audioOf(ana)).state).toBe('suspended');
+  await expect.poll(async () => (await audioOf(ana)).state, { timeout: 2_000 }).toBe('running');
+  await expect
+    .poll(
+      async () => {
+        const d = await debug(ana);
+        return d.actual === null || d.expected === null
+          ? Infinity
+          : Math.abs(d.actual - d.expected);
+      },
+      { timeout: 900, intervals: [100] },
+    )
+    .toBeLessThan(120);
+  expect((await debug(ana)).sync?.resyncs ?? 0).toBe(0); // re-scheduled, not jumped
+
+  // "Sair": the sound stops here, the audio is suspended, and Ana no longer counts as joined.
+  await ana.locator('.media-dock-toggle').click();
+  await ana.getByRole('button', { name: 'Sair da sessão de som' }).click();
+  await expect(ana.getByRole('button', { name: 'Entrar na sessão' })).toBeVisible();
+  await expect.poll(() => audioOf(ana)).toEqual({ awake: false, state: 'suspended' });
+  expect((await debug(ana)).actual).toBeNull();
+  await expect
+    .poll(() =>
+      gm.evaluate(
+        () =>
+          (window as unknown as Api).__media
+            .getSnapshot()
+            .clients.find((c) => c.username === 'e2e-ana')?.joined ?? false,
+      ),
+    )
+    .toBe(false);
+
+  // Joining again picks up where everyone is.
+  await joinSession(ana);
+  await expect.poll(() => audioOf(ana)).toEqual({ awake: true, state: 'running' });
+  await expect.poll(async () => (await debug(ana)).actual).not.toBeNull();
+  await gm.evaluate(() =>
+    (window as unknown as { __media: { stop(c: string): Promise<void> } }).__media.stop('music'),
+  );
+});

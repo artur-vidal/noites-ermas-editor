@@ -252,7 +252,20 @@ export class MediaController {
     this.connectSession(generation);
 
     this.timer = setInterval(() => this.tick(), TICK_MS);
+    document.addEventListener('visibilitychange', this.onVisibility);
+    this.engine.onResumed = () => {
+      // The audio clock stood still: what was scheduled would come out late.
+      this.engine.forgetSchedules();
+      void this.apply();
+    };
   }
+
+  /** Back on screen (a phone woke up): the audio and the clock get ready before they're needed. */
+  private onVisibility = () => {
+    if (document.visibilityState !== 'visible' || !this.joined) return;
+    void this.engine.wake();
+    if (Object.values(this.rows).some((r) => r && r.status !== 'idle')) void this.clock.sync();
+  };
 
   /**
    * The shared clock keeps re-syncing only while something is preparing or playing on a device
@@ -307,6 +320,8 @@ export class MediaController {
     this.stopLoadFallback?.();
     this.stopLoadFallback = null;
     if (this.timer) clearInterval(this.timer);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    this.engine.onResumed = null;
     this.releaseHeard();
     this.timer = null;
     const channels = [this.rowsChannel, this.sessionChannel].filter(
@@ -385,6 +400,21 @@ export class MediaController {
     await this.apply();
     // Preload sound effects so they fire instantly.
     for (const a of this.assets.values()) if (a.kind === 'sfx') void this.buffer(a);
+  }
+
+  /**
+   * "Sair": this device stops following the session's sound (it stops here, the audio is
+   * suspended) and no longer counts for "Começar". Joining again picks up where everyone is.
+   */
+  async leave(): Promise<void> {
+    if (!this.joined) return;
+    this.joined = false;
+    this.ready = {};
+    this.releaseVideo();
+    this.updateClock();
+    this.emit();
+    this.scheduleTrack();
+    await this.engine.leave();
   }
 
   /**
@@ -501,6 +531,8 @@ export class MediaController {
   private async apply(): Promise<void> {
     this.emit();
     if (!this.joined) return;
+    // Something is about to start: the audio must be awake when it does.
+    if (Object.values(this.rows).some((r) => r?.status === 'preparing')) void this.engine.wake();
     await Promise.all([this.applyAudio('music'), this.applyAudio('ambience'), this.applyVideo()]);
   }
 
