@@ -655,6 +655,22 @@ test('a sheet goes out and back in as JSON; the GM downloads a full backup', asy
   const anaSheet = all.fichas.find((f: { personagem: string }) => f.personagem === 'Akira Kurusu');
   expect(anaSheet).toMatchObject({ dono: E2E_USERS.player.username });
   expect(Array.isArray(all.confidentes)).toBe(true);
+  // What the table made beyond the sheets comes too.
+  for (const key of ['npcs', 'handouts', 'atividadesSociais', 'midia', 'pastasDeMidia']) {
+    expect(Array.isArray(all[key]), key).toBe(true);
+  }
+  expect(Object.keys(all.calendario)).toEqual(['estado', 'marcacoes', 'notas']);
+  expect(Array.isArray(all.calendario.marcacoes) && Array.isArray(all.calendario.notas)).toBe(true);
+  // Every compendium entry, even past the server's 1000 rows per request.
+  const url = process.env.E2E_SUPABASE_URL!;
+  const key = process.env.E2E_SUPABASE_SECRET_KEY!;
+  const counted = await fetch(`${url}/rest/v1/compendium?select=id`, {
+    method: 'HEAD',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: 'count=exact' },
+  });
+  const total = Number(counted.headers.get('content-range')?.split('/')[1]);
+  expect(all.compendio).toHaveLength(total);
+  expect(new Set(all.compendio.map((c: { id: string }) => c.id)).size).toBe(total);
 
   // The same file brings a sheet back from the Backup page.
   await gm.getByLabel('Arquivo').setInputFiles(await backup.path());

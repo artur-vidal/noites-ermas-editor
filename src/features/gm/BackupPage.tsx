@@ -1,64 +1,11 @@
 import { Button, Card, Field, Icon, Note, Select, Tip, useConfirm } from '../../ui';
 import { useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
-import {
-  BACKUP_FORMAT,
-  FORMAT_VERSION,
-  downloadJson,
-  fileName,
-  readSheetImport,
-  replaceSheetPatches,
-  sheetFile,
-} from '../sheet/exportJson';
+import { downloadJson, fileName, readSheetImport, replaceSheetPatches } from '../sheet/exportJson';
+import { fullBackup } from './backup';
 import { useParty } from './useParty';
 
 const REPO = 'https://github.com/artur-vidal/noites-ermas-editor';
-
-/** Everything the table made, in one JSON file (the media files themselves stay in storage). */
-async function fullBackup() {
-  if (!supabase) throw new Error('Servidor não configurado');
-  const q = async <T,>(table: string, columns: string) => {
-    const { data, error } = await supabase!.from(table).select(columns);
-    if (error) throw new Error(`${table}: ${error.message}`);
-    return (data ?? []) as T[];
-  };
-  const [characters, profiles, lists, confidants, notes, media, npcLinks] = await Promise.all([
-    q<{
-      id: string;
-      name: string;
-      owner_id: string;
-      data: unknown;
-      updated_at: string;
-      kind: string;
-    }>('characters', 'id, name, owner_id, data, updated_at, kind'),
-    q<{ id: string; username: string }>('profiles', 'id, username, display_name, role'),
-    q('list_items', 'kind, key, custom, hidden, data, updated_at'),
-    q('confidants', 'arcana, nome, rank, updated_at'),
-    q('gm_notes', 'character_id, body, updated_at'),
-    q('media_assets', 'id, kind, title, storage_path, duration_ms, size_bytes'),
-    q<{ npc_id: string; character_id: string }>('npc_sheet_links', 'npc_id, character_id'),
-  ]);
-  const owner = new Map(profiles.map((p) => [p.id, p.username]));
-  const now = new Date();
-  return {
-    formato: BACKUP_FORMAT,
-    versao: FORMAT_VERSION,
-    exportadoEm: now.toISOString(),
-    fichas: characters.map((c) => ({
-      ...sheetFile(c, now),
-      dono: owner.get(c.owner_id) ?? null,
-      atualizadaEm: c.updated_at,
-      // NPC sheets: the GM's, and the codex NPCs that use them.
-      tipo: c.kind === 'npc' ? 'npc' : 'jogador',
-      npcs: npcLinks.filter((l) => l.character_id === c.id).map((l) => l.npc_id),
-    })),
-    contas: profiles,
-    listas: lists,
-    confidentes: confidants,
-    notasDoMestre: notes,
-    midia: media,
-  };
-}
 
 export function BackupPage() {
   const [busy, setBusy] = useState(false);
@@ -68,9 +15,13 @@ export function BackupPage() {
     setBusy(true);
     setMsg(null);
     try {
-      const backup = await fullBackup();
+      if (!supabase) throw new Error('Servidor não configurado');
+      const backup = await fullBackup(supabase);
       downloadJson(fileName('backup', 'noites-ermas'), backup);
-      setMsg({ ok: true, text: `Backup baixado: ${backup.fichas.length} ficha(s).` });
+      setMsg({
+        ok: true,
+        text: `Backup baixado: ${backup.fichas.length} ficha(s), ${backup.npcs.length} NPC(s), ${backup.handouts.length} handout(s), ${backup.midia.length} mídia(s).`,
+      });
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
     } finally {
@@ -97,9 +48,11 @@ export function BackupPage() {
           title="Baixar agora"
           actions={
             <Tip label="Ajuda: o que vem no backup">
-              Um arquivo JSON com todas as fichas, contas (sem senhas), listas, confidentes, notas
-              do mestre e a lista de mídias. Para trazer uma ficha de volta, use “Importar” aqui ao
-              lado com este arquivo.
+              Um arquivo JSON com o que a mesa criou: fichas, contas (sem senhas), listas,
+              confidentes, notas do mestre, NPCs (com os segredos), handouts, calendário, atividades
+              sociais, compêndio e a biblioteca de mídia (pontos, Início/Fim e pastas). Os arquivos
+              em si (mídias e imagens) e os históricos não entram. Para trazer uma ficha de volta,
+              use “Importar” aqui ao lado com este arquivo.
             </Tip>
           }
         >
