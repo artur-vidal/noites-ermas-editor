@@ -452,6 +452,58 @@ describe('the music queue', () => {
     expect(cmd.setLoop({ ambience: amb }, ctx, 'ambience', true).ambience).toEqual({ loop: true });
   });
 
+  it('"repeat this item" while the next area waits to begin repeats the one still sounding', () => {
+    // A (2–6 s of the track) began at 98 s from 2 s; B was committed to begin at 102 s.
+    const queue = [
+      item('a', { asset_id: 'cur', from_ms: 2_000, to_ms: 6_000 }),
+      item('b', { asset_id: 'cur', from_ms: 6_000, to_ms: 9_000 }),
+    ];
+    const heard = music({
+      queue,
+      queue_current: 'a',
+      token: 'tA',
+      started_at: 98_000,
+      offset_ms: 2_000,
+      from_ms: 2_000,
+      to_ms: 6_000,
+      loop_mode: 'queue',
+    });
+    const next = {
+      ...heard,
+      queue_current: 'b',
+      token: 'tB',
+      started_at: 102_000,
+      offset_ms: 6_000,
+      from_ms: 6_000,
+      to_ms: 9_000,
+    };
+    const c = cmd.setLoopMode({ music: next }, ctx, 'one', heard).music!;
+    // A comes back, repeating from where it is (4 s in, a moment ahead); B is called off.
+    expect(c).toMatchObject({
+      token: 'tA',
+      queue_current: 'a',
+      from_ms: 2_000,
+      to_ms: 6_000,
+      loop: true,
+      loop_mode: 'one',
+      started_at: 100_200,
+      offset_ms: 4_200,
+    });
+    // Closer to B's start than the lead: no time to call it off; B is the one that repeats.
+    const late = { ...next, started_at: ctx.now + ctx.lead - 1 };
+    const l = cmd.setLoopMode({ music: late }, ctx, 'one', heard).music!;
+    expect(l).toMatchObject({ loop: true, loop_mode: 'one' });
+    expect(l.token).toBeUndefined(); // B stays the item
+    expect(l.started_at).toBeUndefined();
+    // A mode that doesn't make A repeat leaves B coming.
+    const off = cmd.setLoopMode({ music: next }, ctx, 'off', heard).music!;
+    expect(off.token).toBeUndefined();
+    expect(off).toMatchObject({ loop_mode: 'off', loop: false });
+    // Nothing waiting (B already began): the plain loop change.
+    const began = { ...next, started_at: 99_000 };
+    expect(cmd.setLoopMode({ music: began }, ctx, 'one', heard).music!.token).toBeUndefined();
+  });
+
   it('queueing a track stops the current item from repeating (unless it is "one")', () => {
     const looping = music({ loop: true, loop_mode: 'queue' });
     expect(cmd.enqueue({ music: looping }, ctx, item('q1')).music).toMatchObject({

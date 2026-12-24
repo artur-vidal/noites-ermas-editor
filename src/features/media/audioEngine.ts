@@ -8,6 +8,8 @@ export type AudioChannel = 'music' | 'ambience' | 'sfx' | 'video';
 const DECLICK_S = 0.04;
 /** Re-scheduling the same track (drift fix, loop toggle): a quick, inaudible swap. */
 const SWAP_S = 0.05;
+/** Two voices of one track this close (ms) play the same sound: they swap, not crossfade. */
+const SAME_SOUND_MS = 30;
 const PAUSE_FADE_S = 0.3;
 /** "Parar efeitos": a short fade, so nothing cuts off with a click. */
 const SFX_STOP_S = 0.15;
@@ -208,8 +210,8 @@ export class AudioEngine {
     serverNow: number,
   ): void {
     if (!this.ctx || !this.out) return;
-    const current = this.voices[channel];
-    if (current?.key === key) return;
+    const latest = this.voices[channel];
+    if (latest?.key === key) return;
 
     const durationMs = buffer.duration * 1000;
     const range = itemRange(row, durationMs);
@@ -244,6 +246,18 @@ export class AudioEngine {
     }
 
     const token = row.token ?? null;
+    /**
+     * Another item takes over before the successor waiting to begin does (the item still
+     * sounding came back, or another one plays now): that successor is never heard, and what
+     * this item replaces is the voice still sounding.
+     */
+    const overtakes =
+      !!latest?.previous &&
+      latest.ctxStart > now &&
+      latest.token !== token &&
+      when < latest.ctxStart;
+    if (overtakes) this.fadeOut(latest!, SWAP_S, when);
+    const current = overtakes ? latest!.previous! : latest;
     const next = row.queue
       ? nextItem({ ...row, queue: row.queue, loop_mode: row.loop_mode ?? 'off' })
       : null;
@@ -315,7 +329,12 @@ export class AudioEngine {
     }
 
     if (current) {
-      if (continues) {
+      // The voice being replaced already plays this very sound at this very spot (an item
+      // that came back while a consecutive area had taken over): a crossfade would double it.
+      const sameSound =
+        current.assetId === assetId &&
+        Math.abs(this.positionAtCtx(current, when) - offsetMs) < SAME_SOUND_MS;
+      if (continues || sameSound) {
         this.fadeOut(current, SWAP_S, when);
       } else if (current.assetId !== assetId || current.token !== token) {
         // Another item replaces this one (another track, or another part of it): crossfade

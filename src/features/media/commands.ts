@@ -327,9 +327,56 @@ function musicWith(music: PlaybackRow, ctx: CommandContext, queue: QueueItem[], 
   return changes;
 }
 
-export function setLoopMode(rows: Rows, ctx: CommandContext, mode: LoopMode): Changes {
+/**
+ * The loop button. `heard` is the item still sounding while the next one, committed ahead,
+ * waits to begin (the GM's screen still shows it as the one playing). When the new mode
+ * makes that item repeat, it is the one that repeats: it comes back as the current item and
+ * the next one is called off — as long as the next one is at least `ctx.lead` away, so every
+ * client gets the change before it would have begun. Closer than that, the mode applies to
+ * the next item, as it would after it began.
+ */
+export function setLoopMode(
+  rows: Rows,
+  ctx: CommandContext,
+  mode: LoopMode,
+  heard: PlaybackRow | null = null,
+): Changes {
   const music = rows.music;
   if (!music) return {};
+  const waiting =
+    music.status === 'playing' &&
+    music.started_at !== null &&
+    music.started_at - ctx.now >= ctx.lead;
+  if (
+    waiting &&
+    heard &&
+    heard.status === 'playing' &&
+    heard.token !== music.token &&
+    heard.asset_id !== null
+  ) {
+    const queue_current = music.queue.some((q) => q.id === heard.queue_current)
+      ? heard.queue_current
+      : null;
+    if (musicLoops({ queue: music.queue, queue_current, loop_mode: mode })) {
+      return {
+        music: {
+          asset_id: heard.asset_id,
+          status: 'playing',
+          token: heard.token,
+          started_at: heard.started_at,
+          offset_ms: heard.offset_ms,
+          from_ms: heard.from_ms,
+          to_ms: heard.to_ms,
+          start_with: heard.start_with,
+          queue_current,
+          loop_mode: mode,
+          loop: true,
+          // It has begun: from now on it repeats, from where it is.
+          ...reanchored(heard, ctx),
+        },
+      };
+    }
+  }
   return { music: musicWith(music, ctx, music.queue, mode) };
 }
 

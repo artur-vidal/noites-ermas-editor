@@ -1067,7 +1067,13 @@ export class MediaController {
 
   async setLoopMode(mode: LoopMode): Promise<void> {
     await this.clock.ensure();
-    return this.commit(cmd.setLoopMode(this.rows, this.commandContext(), mode));
+    const changes = cmd.setLoopMode(this.rows, this.commandContext(), mode, this.heardMusic);
+    // The item still sounding came back (the next one was called off): when it stops
+    // repeating later, the queue must be free to advance from it again.
+    if (changes.music?.token && changes.music.token !== this.rows.music?.token) {
+      this.advancedFrom = null;
+    }
+    return this.commit(changes);
   }
 
   /** Adds a track (whole, from a point, or an area) to the end of the queue. */
