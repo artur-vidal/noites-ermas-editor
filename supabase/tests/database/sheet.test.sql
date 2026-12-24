@@ -1,7 +1,7 @@
 -- Field-level saving, edit history and image storage rules.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(30);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'mestre@noites-ermas.local', '{"username":"mestre"}'),
@@ -53,7 +53,15 @@ update public.characters set data = '{}' where id = '00000000-0000-0000-0000-000
 select throws_ok(
   $$select public.patch_character('00000000-0000-0000-0000-00000000aaaa',
     '[{"path":["ficha","identidade","nivel"],"value":5}]')$$,
-  '42501', 'Só o mestre altera o nível e a EXP.', 'players cannot change their level');
+  '42501', 'Só o mestre altera o nível, a EXP e o PR.', 'players cannot change their level');
+select throws_ok(
+  $$select public.patch_character('00000000-0000-0000-0000-00000000aaaa',
+    '[{"path":["informacoes","progresso","pr"],"value":999}]')$$,
+  '42501', null, 'nor their PR');
+select throws_ok(
+  $$select public.patch_character('00000000-0000-0000-0000-00000000aaaa',
+    '[{"path":["informacoes","progresso","prPorBloco"],"value":50}]')$$,
+  '42501', null, 'nor their PR per block');
 select throws_ok(
   $$select public.patch_character('00000000-0000-0000-0000-00000000aaaa',
     '[{"path":["ficha","identidade","personagem"],"value":"Ren"},
@@ -90,8 +98,9 @@ select lives_ok(
   'GM can patch any character');
 select lives_ok(
   $$select public.patch_character('00000000-0000-0000-0000-00000000bbbb',
-    '[{"path":["ficha","identidade","nivel"],"value":4},{"path":["informacoes","progresso","exp"],"value":300}]')$$,
-  'the GM changes level and EXP');
+    '[{"path":["ficha","identidade","nivel"],"value":4},{"path":["informacoes","progresso","exp"],"value":300},
+      {"path":["informacoes","progresso","pr"],"value":12}]')$$,
+  'the GM changes level, EXP and PR');
 
 -- ----- Size caps -----
 select throws_ok(
@@ -104,7 +113,7 @@ reset role;
 select ok(
   exists (select 1 from realtime.messages
     where topic = 'character:00000000-0000-0000-0000-00000000bbbb'
-      and payload -> 'patches' = '[{"path":["ficha","identidade","nivel"],"value":4},{"path":["informacoes","progresso","exp"],"value":300}]'::jsonb),
+      and payload -> 'patches' = '[{"path":["ficha","identidade","nivel"],"value":4},{"path":["informacoes","progresso","exp"],"value":300},{"path":["informacoes","progresso","pr"],"value":12}]'::jsonb),
   'a save broadcasts its batch on the sheet topic');
 select is(
   (select max((payload ->> 'version')::int) from realtime.messages
