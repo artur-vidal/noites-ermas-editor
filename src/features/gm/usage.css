@@ -1,0 +1,119 @@
+/* Consumo: two totals against the plan's limits, then what takes the most room. */
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.usage-refresh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.usage-at {
+  color: var(--pencil);
+}
+.usage-totals,
+.usage-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 28px;
+  align-items: start;
+}
+.usage-total .vg-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.usage-amount {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+.usage-amount strong {
+  font: 400 34px/1 var(--font-serif);
+  color: var(--ink);
+}
+.usage-amount .small {
+  color: var(--pencil);
+}
+.usage-pct {
+  margin-left: auto;
+  font: 600 14px/1 var(--font-mono);
+  color: var(--usage-tone);
+}
+.usage-total {
+  --usage-tone: var(--glow-ink);
+}
+.usage-total.is-watch {
+  --usage-tone: var(--ember);
+}
+.usage-total.is-near {
+  --usage-tone: var(--blood);
+}
+/* The fill is scaled, not resized (no layout work if it ever animates). */
+.usage-bar {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-sunken);
+}
+.usage-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--usage-tone);
+  transform: scaleX(var(--pct));
+  transform-origin: left center;
+}
+.usage-level {
+  margin: 0;
+  color: var(--usage-tone);
+  font-weight: 600;
+}
+.usage-total .hint {
+  margin: 0;
+}
+
+.usage-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.usage-table th,
+.usage-table td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+.usage-table thead th {
+  font: 600 11px/1.2 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pencil);
+}
+.usage-table tbody th {
+  font-weight: 500;
+  min-width: 0;
+}
+.usage-table .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.usage-file {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.usage-sub {
+  display: block;
+  color: var(--pencil);
+  font-weight: 400;
+}
+.usage-foot {
+  margin: 0;
+}
+.usage-orphan {
+  color: var(--ember);
+}

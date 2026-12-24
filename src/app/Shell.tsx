@@ -110,6 +110,7 @@ export function Shell() {
         { section: 'Administração' },
         link('jogadores', 'players', 'Jogadores', '/mestre/jogadores'),
         link('backup', 'backup', 'Backup', '/mestre/backup'),
+        link('consumo', 'usage', 'Consumo', '/mestre/consumo'),
       ]
     : [
         link('inicio', 'home', 'Início', '/', true),

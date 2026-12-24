@@ -95,6 +95,13 @@ export const ICONS = {
       <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />
     </>
   ),
+  usage: (
+    <>
+      <path d="M4 17a8 8 0 1 1 16 0" />
+      <path d="M12 17l4.5-5" />
+      <path d="M7 17h0M17 17h0M12 9v0" />
+    </>
+  ),
   history: (
     <>
       <circle cx="12" cy="12" r="8" />
@@ -325,6 +332,7 @@ export const ICON_LABELS: Record<IconName, string> = {
   actions: 'Ações',
   lists: 'Listas',
   backup: 'Backup',
+  usage: 'Consumo',
   history: 'Histórico',
   account: 'Minha conta',
   logout: 'Sair',

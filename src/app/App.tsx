@@ -46,6 +46,9 @@ const CodexPage = lazyPage(() =>
 const HandoutsPage = lazyPage(() =>
   import('../features/handouts/HandoutsPage').then((m) => ({ default: m.HandoutsPage })),
 );
+const UsagePage = lazyPage(() =>
+  import('../features/gm/UsagePage').then((m) => ({ default: m.UsagePage })),
+);
 const BackupPage = lazyPage(() =>
   import('../features/gm/BackupPage').then((m) => ({ default: m.BackupPage })),
 );
@@ -123,6 +126,7 @@ export function App() {
                                   <Route path="midia/pontos/:id" element={<PointsPage />} />
                                   <Route path="historico/:id" element={<HistoryPage />} />
                                   <Route path="backup" element={<BackupPage />} />
+                                  <Route path="consumo" element={<UsagePage />} />
                                 </Route>
                                 <Route path="*" element={<NotFoundPage />} />
                               </Route>
