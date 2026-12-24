@@ -25,11 +25,12 @@ export function MediaDock() {
 
   const titleOf = (id: string | null | undefined) =>
     media.assets.find((a) => a.id === id)?.title ?? '—';
-  const music = media.rows.music;
+  // While a new music loads, the one still sounding is what the dock shows: nothing hints
+  // that something else is about to play.
+  const music = media.musicBefore ?? media.rows.music;
   const ambience = media.rows.ambience;
   const somethingOn = [music, ambience, media.rows.video].some((r) => r && r.status !== 'idle');
   const playing = music?.status === 'playing';
-  const loading = media.loading.music || media.loading.video;
   /** Which channels are sounding now: an equalizer beside their volume. */
   const sounding: Record<AudioChannel, boolean> = {
     music: playing,
@@ -102,7 +103,6 @@ export function MediaDock() {
         <span className="media-dock-title">
           {playing ? titleOf(music?.asset_id) : 'Som da sessão'}
         </span>
-        {loading && <span className="small media-dock-muted">carregando…</span>}
         <Icon name={open ? 'close' : 'volume'} size={16} />
       </button>
       {media.error && <p className="field-error">{media.error}</p>}

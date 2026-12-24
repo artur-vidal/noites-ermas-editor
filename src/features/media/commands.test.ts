@@ -218,6 +218,64 @@ describe('jumping to a position', () => {
 
 const nextOf = (m: PlaybackRow) => nextItem(m)?.id ?? null;
 
+describe('"Cancelar" while a new music loads', () => {
+  const on = row('music', {
+    asset_id: 'old',
+    status: 'playing',
+    token: 'old-t',
+    started_at: 40_000,
+    offset_ms: 1_000,
+    loop: false,
+    loop_mode: 'off',
+  });
+
+  it('brings back the music that was on, exactly as it was (no cut anywhere)', () => {
+    const loading = { ...on, ...cmd.prepareMusic({ music: on }, ctx, 'new').music };
+    expect(cmd.cancelPrepare({ music: loading }, ctx, on).music).toMatchObject({
+      asset_id: 'old',
+      status: 'playing',
+      token: 'old-t',
+      started_at: 40_000,
+      offset_ms: 1_000,
+      loop: false,
+    });
+  });
+
+  it('a paused music comes back paused; nothing on before: back to idle', () => {
+    const paused = { ...on, status: 'paused' as const };
+    const loading = { ...paused, ...cmd.prepareMusic({ music: paused }, ctx, 'new').music };
+    expect(cmd.cancelPrepare({ music: loading }, ctx, paused).music).toMatchObject({
+      status: 'paused',
+      asset_id: 'old',
+    });
+    const fromIdle = {
+      ...row('music'),
+      ...cmd.prepareMusic({ music: row('music') }, ctx, 'n').music,
+    };
+    expect(cmd.cancelPrepare({ music: fromIdle }, ctx, null).music).toMatchObject({
+      status: 'idle',
+    });
+  });
+
+  it('queue edits made meanwhile stay; a changed repeat re-times from where it is', () => {
+    const q: QueueItem = { id: 'q', asset_id: 'z', from_ms: null, to_ms: null };
+    const looping = { ...on, loop_mode: 'queue' as const, loop: true };
+    const loading = {
+      ...looping,
+      ...cmd.prepareMusic({ music: looping }, ctx, 'new').music,
+      queue: [q],
+    };
+    const c = cmd.cancelPrepare({ music: loading }, ctx, looping).music!;
+    expect(c.queue).toBeUndefined(); // untouched
+    // The 60 s track repeating from 40 s at 1 s in has wrapped: at 100 s it is 1 s in again.
+    expect(c).toMatchObject({ loop: false, started_at: 100_200, offset_ms: 1_200 });
+  });
+
+  it('does nothing unless something is loading', () => {
+    expect(cmd.cancelPrepare({ music: on }, ctx, on)).toEqual({});
+  });
+});
+
 describe('the track start ("Início") is always where "from the start" begins', () => {
   const sctx: cmd.CommandContext = { ...ctx, startOf: (id) => (id === 'x' ? 300 : 0) };
 

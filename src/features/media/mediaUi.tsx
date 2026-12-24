@@ -53,7 +53,10 @@ export function ReadyList({
   );
 }
 
-/** "Começar" (only once everyone loaded) and "Parar" (cancels the loading). */
+/**
+ * "Começar" (only once everyone loaded) and "Cancelar": the loading stops; a music that was
+ * playing meanwhile simply carries on.
+ */
 export function StartButtons({ channel }: { channel: 'music' | 'video' }) {
   const controller = useMediaController()!;
   const ready = useAllReady(channel);
@@ -62,11 +65,17 @@ export function StartButtons({ channel }: { channel: 'music' | 'video' }) {
       <Button disabled={!ready} onClick={() => void controller.startNow(channel)}>
         Começar
       </Button>
-      <Button variant="secondary" onClick={() => void controller.stop(channel)}>
-        Parar
+      <Button
+        variant="secondary"
+        onClick={() =>
+          void (channel === 'music' ? controller.cancelPrepare() : controller.stop(channel))
+        }
+      >
+        Cancelar
       </Button>
       <Tip label="Ajuda: quando começa">
-        Começar libera quando todos que entraram na sessão carregarem. Parar cancela o carregamento.
+        Começar libera quando todos que entraram na sessão carregarem. Cancelar desiste do
+        carregamento; a música que estava tocando continua.
       </Tip>
     </div>
   );

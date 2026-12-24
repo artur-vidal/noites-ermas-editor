@@ -220,6 +220,45 @@ export function stop(rows: Rows, channel: Channel): Changes {
   return changes;
 }
 
+/**
+ * "Cancelar" while a new music loads: the loading stops and the music that was on (`before`,
+ * still sounding everywhere) is back as it was — same item, same timeline, so no client hears
+ * a cut. Nothing was on: the channel simply goes back to idle. Queue edits made meanwhile stay.
+ */
+export function cancelPrepare(
+  rows: Rows,
+  ctx: CommandContext,
+  before: PlaybackRow | null,
+): Changes {
+  const music = rows.music;
+  if (!music || music.status !== 'preparing') return {};
+  if (!before || (before.status !== 'playing' && before.status !== 'paused')) {
+    return stop(rows, 'music');
+  }
+  const queue_current = music.queue.some((q) => q.id === before.queue_current)
+    ? before.queue_current
+    : null;
+  const loop = musicLoops({ ...music, queue_current });
+  const restored: Partial<PlaybackRow> = {
+    asset_id: before.asset_id,
+    status: before.status,
+    token: before.token,
+    started_at: before.started_at,
+    offset_ms: before.offset_ms,
+    from_ms: before.from_ms,
+    to_ms: before.to_ms,
+    start_with: before.start_with,
+    queue_current,
+    loop,
+  };
+  if (loop !== before.loop && before.status === 'playing') {
+    // The queue changed meanwhile and the item now repeats (or stops repeating).
+    restored.started_at = ctx.now + 200;
+    restored.offset_ms = positionOf(before, ctx) + 200;
+  }
+  return { music: restored };
+}
+
 /** A jump never lands this close to the item's end (it would end at once). */
 export const SEEK_END_MARGIN_MS = 500;
 

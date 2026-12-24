@@ -147,7 +147,7 @@ test('music starts in sync on every client after all of them loaded it', async (
   await expect(music.getByText('Parado')).toBeVisible();
 });
 
-test('"Começar" waits for a slow client; "Parar" cancels the loading', async ({ browser }) => {
+test('"Começar" waits for a slow client; "Cancelar" cancels the loading', async ({ browser }) => {
   const gm = await login(browser, E2E_USERS.gm);
   const ana = await login(browser, E2E_USERS.player);
   await joinSession(gm);
@@ -174,13 +174,65 @@ test('"Começar" waits for a slow client; "Parar" cancels the loading', async ({
   await start.click();
   await expect(music.getByText('Tocando')).toBeVisible();
 
-  // "Parar" while loading cancels it for everyone.
+  // "Cancelar" while loading (nothing on before) cancels it for everyone.
   await music.getByRole('button', { name: 'Parar' }).click();
   await library.getByRole('button', { name: 'Tocar lento' }).click();
   await expect(music.getByText('Carregando em todos…')).toBeVisible();
-  await music.getByRole('button', { name: 'Parar' }).click();
+  await music.getByRole('button', { name: 'Cancelar' }).click();
   await expect(music.getByText('Parado')).toBeVisible();
   await expect.poll(async () => (await rowsOf(ana)).music?.status).toBe('idle');
+});
+
+test('loading another music while one plays: nothing shows on players; "Cancelar" keeps the one playing', async ({
+  browser,
+}) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  const ana = await login(browser, E2E_USERS.player);
+  await joinSession(gm);
+  await joinSession(ana);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  await upload(gm, 'music', 'atual.wav', 'audio/wav', toneWav(30, 300));
+  await upload(gm, 'music', 'seguinte.wav', 'audio/wav', toneWav(10, 500));
+  const music = gm.getByRole('region', { name: 'Canal: Música' });
+  const library = gm.getByRole('region', { name: 'Biblioteca de músicas' });
+  await gm.evaluate(() =>
+    (window as unknown as { __media: { clearQueue(): Promise<void> } }).__media.clearQueue(),
+  );
+  await library.getByRole('button', { name: 'Tocar atual' }).click();
+  await music.getByRole('button', { name: 'Começar' }).click({ timeout: 20_000 });
+  await expect(music.getByText('Tocando')).toBeVisible();
+  type Row = { asset_id: string; status: string; token: string; started_at: number };
+  const anaRow = async () => (await rowsOf(ana)).music as unknown as Row;
+  await expect.poll(async () => (await anaRow()).status).toBe('playing');
+  const before = await anaRow();
+
+  // Ana is slow to get the next one: it stays loading for a while.
+  await ana.route('**/storage/v1/object/sign/media/**', async (route) => {
+    await new Promise((r) => setTimeout(r, 4000));
+    await route.continue();
+  });
+  await library.getByRole('button', { name: 'Tocar seguinte' }).click();
+  await expect(music.getByText('Carregando em todos…')).toBeVisible();
+  await expect.poll(async () => (await anaRow()).status).toBe('preparing');
+  // Ana's dock still shows what she hears, and nothing about a loading.
+  const dock = ana.locator('.media-dock');
+  await expect(dock).toContainText('atual');
+  await expect(dock).not.toContainText('carregando');
+  expect((await debug(ana)).actual).not.toBeNull(); // still sounding
+
+  await music.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(music.getByText('Tocando')).toBeVisible();
+  await expect(music).toContainText('atual');
+  await expect.poll(async () => (await anaRow()).status).toBe('playing');
+  // The same item on the same timeline: nobody hears a cut.
+  expect(await anaRow()).toMatchObject({
+    asset_id: before.asset_id,
+    token: before.token,
+    started_at: before.started_at,
+  });
+  await gm.evaluate(() =>
+    (window as unknown as { __media: { stop(c: string): Promise<void> } }).__media.stop('music'),
+  );
 });
 
 test('sound effects play immediately for everyone', async ({ browser }) => {

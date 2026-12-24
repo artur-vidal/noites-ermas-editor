@@ -52,6 +52,11 @@ export interface MediaSnapshot {
    * over; until then this is still the item playing (what the player shows).
    */
   musicHeard?: PlaybackRow;
+  /**
+   * While a new music loads, the one that was on (it keeps sounding until the new one starts,
+   * and "Cancelar" brings it back). Null when nothing was on.
+   */
+  musicBefore: PlaybackRow | null;
   assets: MediaAsset[];
   clients: ClientState[];
   /** Channels whose current media is still downloading on this device. */
@@ -153,6 +158,8 @@ export class MediaController {
   private sfxVolume = loadSfxVolume();
   /** Bumped by "Parar efeitos": an effect still downloading when it came won't play after it. */
   private sfxGen = 0;
+  /** While a new music loads: the music that was on (see MediaSnapshot.musicBefore). */
+  private musicBefore: PlaybackRow | null = null;
   /** The music item still heard while the next one is scheduled to take over. */
   private heardMusic: PlaybackRow | null = null;
   private heardTimer: ReturnType<typeof setTimeout> | null = null;
@@ -201,6 +208,7 @@ export class MediaController {
       joined: this.joined,
       rows: { ...this.rows },
       musicHeard: this.heardMusic ?? this.rows.music,
+      musicBefore: this.musicBefore,
       assets: [...this.assets.values()].sort(
         (a, b) => a.sort_order - b.sort_order || a.title.localeCompare(b.title, 'pt-BR'),
       ),
@@ -338,9 +346,17 @@ export class MediaController {
 
   private async loadAssets(): Promise<void> {
     const { data } = await this.client.from('media_assets').select(ASSET_COLUMNS);
-    this.assets = new Map(
+    const fresh = new Map(
       (data as MediaAsset[] | null)?.map((a) => [a.id, { ...a, points: a.points ?? [] }]) ?? [],
     );
+    // Players only read what is on a channel; a music still sounding while the next one loads
+    // (or is about to take over) keeps its entry, so its title stays and it can come back.
+    for (const row of [this.musicBefore, this.heardMusic]) {
+      const id = row?.asset_id;
+      const known = id ? this.assets.get(id) : undefined;
+      if (id && known && !fresh.has(id)) fresh.set(id, known);
+    }
+    this.assets = fresh;
     // A playback order may have arrived before its asset was known here: re-apply.
     await this.apply();
   }
@@ -750,6 +766,7 @@ export class MediaController {
     const rows: Partial<Record<Channel, PlaybackRow>> = { ...this.serverRows };
     for (const [ch, row] of Object.entries(this.local)) rows[ch as Channel] = row;
     this.trackHeard(this.rows.music, rows.music);
+    this.trackBefore(this.rows.music, rows.music);
     this.rows = rows;
     this.updateClock();
     this.emit();
@@ -773,6 +790,15 @@ export class MediaController {
       this.releaseHeard();
       this.emit();
     }, wait);
+  }
+
+  /** Remembers the music that was on when a new one starts loading, until that one is done. */
+  private trackBefore(prev: PlaybackRow | undefined, next: PlaybackRow | undefined): void {
+    if (next?.status !== 'preparing') {
+      this.musicBefore = null;
+    } else if (prev && prev.status !== 'preparing') {
+      this.musicBefore = prev.status === 'playing' || prev.status === 'paused' ? prev : null;
+    }
   }
 
   private releaseHeard(): void {
@@ -912,6 +938,15 @@ export class MediaController {
     return this.commit(
       cmd.prepareVideo(this.rows, this.commandContext(), assetId, musicAssetId, stopAudio),
     );
+  }
+
+  /**
+   * "Cancelar" while a new music loads: the music that was on comes back as it was (it never
+   * stopped sounding); with nothing on before, the channel goes idle.
+   */
+  async cancelPrepare(): Promise<void> {
+    await this.clock.ensure();
+    return this.commit(cmd.cancelPrepare(this.rows, this.commandContext(), this.musicBefore));
   }
 
   /** Start (or resume) on the shared clock, a little in the future so everyone gets it in time. */

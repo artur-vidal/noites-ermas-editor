@@ -11,6 +11,7 @@ const EMPTY: MediaSnapshot = {
   joined: false,
   rows: {},
   musicHeard: undefined,
+  musicBefore: null,
   assets: [],
   clients: [],
   loading: {},
