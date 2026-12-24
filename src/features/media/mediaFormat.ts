@@ -70,3 +70,49 @@ export function areasOf(points: PlaybackPoint[], durationMs: number | null) {
   ];
   return bounds.slice(1).map((to, i) => ({ from: bounds[i]!, to }));
 }
+
+/** What the media bucket accepts (supabase/migrations/20261208060000_media.sql). */
+const BUCKET_TYPES = new Set([
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/ogg',
+  'audio/wav',
+  'audio/x-wav',
+  'audio/webm',
+  'audio/aac',
+  'audio/mp4',
+  'video/mp4',
+  'video/webm',
+]);
+
+const AUDIO_BY_EXT: Record<string, string> = {
+  mp3: 'audio/mpeg',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  opus: 'audio/ogg',
+  wav: 'audio/wav',
+  aac: 'audio/aac',
+  m4a: 'audio/mp4',
+  mp4: 'audio/mp4',
+  weba: 'audio/webm',
+  webm: 'audio/webm',
+};
+const VIDEO_BY_EXT: Record<string, string> = { mp4: 'video/mp4', webm: 'video/webm' };
+
+/**
+ * The type a media upload is stored with. Browsers take it from the system's list for the
+ * extension, which varies (Windows may call .ogg "application/ogg", or an audio .webm a
+ * video); when that isn't one the bucket accepts for this kind, the extension decides.
+ * Null: a format the app doesn't take.
+ */
+export function mediaContentType(
+  file: { name: string; type: string },
+  kind: 'music' | 'ambience' | 'sfx' | 'video',
+): string | null {
+  const video = kind === 'video';
+  if (BUCKET_TYPES.has(file.type) && file.type.startsWith(video ? 'video/' : 'audio/')) {
+    return file.type;
+  }
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  return (video ? VIDEO_BY_EXT : AUDIO_BY_EXT)[ext] ?? null;
+}

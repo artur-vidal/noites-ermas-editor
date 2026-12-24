@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MediaAsset } from './controller';
-import { areasOf, describeItem } from './mediaFormat';
+import { areasOf, describeItem, mediaContentType } from './mediaFormat';
 
 const pt = (id: string, ms: number) => ({ id, name: id, ms });
 const names = (areas: ReturnType<typeof areasOf>) =>
@@ -43,5 +43,25 @@ describe('how an item reads', () => {
     expect(describeItem(asset, 20_000, 60_000)).toBe('área A → Fim');
     expect(describeItem(asset, 20_000, null)).toBe('a partir de A');
     expect(describeItem(asset, null, null)).toBe('música inteira');
+  });
+});
+
+describe('the type an upload is stored with', () => {
+  it('keeps a type the bucket accepts for the kind', () => {
+    expect(mediaContentType({ name: 'a.mp3', type: 'audio/mpeg' }, 'music')).toBe('audio/mpeg');
+    expect(mediaContentType({ name: 'a.wav', type: 'audio/x-wav' }, 'sfx')).toBe('audio/x-wav');
+    expect(mediaContentType({ name: 'c.mp4', type: 'video/mp4' }, 'video')).toBe('video/mp4');
+  });
+
+  it('falls back to the extension when the system names it otherwise', () => {
+    expect(mediaContentType({ name: 'a.ogg', type: 'application/ogg' }, 'music')).toBe('audio/ogg');
+    expect(mediaContentType({ name: 'a.OPUS', type: '' }, 'ambience')).toBe('audio/ogg');
+    expect(mediaContentType({ name: 'a.webm', type: 'video/webm' }, 'music')).toBe('audio/webm');
+    expect(mediaContentType({ name: 'a.m4a', type: 'audio/x-m4a' }, 'music')).toBe('audio/mp4');
+  });
+
+  it('refuses what the app does not take', () => {
+    expect(mediaContentType({ name: 'a.flac', type: 'audio/flac' }, 'music')).toBeNull();
+    expect(mediaContentType({ name: 'a.mp3', type: 'audio/mpeg' }, 'video')).toBeNull();
   });
 });

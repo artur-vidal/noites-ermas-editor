@@ -7,7 +7,7 @@ import type { MediaKind } from './controller';
 import { useMedia, useMediaController } from './mediaContext';
 import { decodeOffline, storedPeaks } from './peaks';
 import { readiness, type Channel, type PlaybackRow } from './timeline';
-import { STATUS } from './mediaFormat';
+import { mediaContentType, STATUS } from './mediaFormat';
 import { useAllReady, useLibrary } from './useMediaLibrary';
 import { detectVideoCodec, mobileWarning } from './videoFormat';
 
@@ -197,9 +197,9 @@ export function MoveButtons({
 }
 
 /** Duration of an audio/video file, read in the browser before upload. */
-function mediaDuration(file: File): Promise<number | null> {
+function mediaDuration(file: File, video: boolean): Promise<number | null> {
   return new Promise((resolve) => {
-    const el = document.createElement(file.type.startsWith('video') ? 'video' : 'audio');
+    const el = document.createElement(video ? 'video' : 'audio');
     const url = URL.createObjectURL(file);
     let done = false;
     const finish = (ms: number | null) => {
@@ -250,7 +250,13 @@ export function UploadStrip({ kind }: { kind: MediaKind }) {
     try {
       for (const file of files) {
         if (file.size > MAX_BYTES) throw new Error(`"${file.name}" passa de 50 MB.`);
-        const duration = await mediaDuration(file);
+        const contentType = mediaContentType(file, kind);
+        if (!contentType) {
+          throw new Error(
+            `"${file.name}": formato não suportado. Use ${kind === 'video' ? 'MP4 ou WebM' : 'MP3, OGG, WAV, M4A/AAC ou WebM'}.`,
+          );
+        }
+        const duration = await mediaDuration(file, kind === 'video');
         let peaks: number[] | null = null;
         if (kind === 'video') {
           const warning = mobileWarning(detectVideoCodec(new Uint8Array(await file.arrayBuffer())));
@@ -263,7 +269,11 @@ export function UploadStrip({ kind }: { kind: MediaKind }) {
         const path = `${kind}/${crypto.randomUUID()}.${ext}`;
         const up = await supabase.storage
           .from('media')
-          .upload(path, file, { contentType: file.type, cacheControl: IMMUTABLE_CACHE });
+          // Re-typed: supabase-js sends a Blob as multipart, where its own type wins.
+          .upload(path, file.slice(0, file.size, contentType), {
+            contentType,
+            cacheControl: IMMUTABLE_CACHE,
+          });
         if (up.error) throw new Error(up.error.message);
         const title = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
         const ins = await supabase.from('media_assets').insert({

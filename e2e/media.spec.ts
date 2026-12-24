@@ -775,3 +775,20 @@ test('points editor: the view can leave the needle while previewing; the ruler m
   await deleteAllPoints();
   await expect(areas.locator('.pe-area-name')).toHaveCount(0);
 });
+
+test('uploads go by the extension when the system names the type oddly', async ({ browser }) => {
+  const gm = await login(browser, E2E_USERS.gm);
+  await gm.getByRole('link', { name: 'Mídia' }).click();
+  // Windows may call .ogg "application/ogg": the bucket only takes audio/ogg.
+  await upload(gm, 'music', 'estranho.ogg', 'application/ogg', toneWav(1, 600));
+  await expect(
+    gm.getByRole('region', { name: 'Biblioteca de músicas' }).getByText('estranho'),
+  ).toBeVisible();
+  // A format the app doesn't take says so before uploading anything.
+  const strip = gm.getByRole('form', { name: 'Enviar músicas' });
+  await strip
+    .getByLabel(/^Arquivos de/)
+    .setInputFiles({ name: 'faixa.flac', mimeType: 'audio/flac', buffer: Buffer.from('x') });
+  await strip.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(strip).toContainText('formato não suportado');
+});
