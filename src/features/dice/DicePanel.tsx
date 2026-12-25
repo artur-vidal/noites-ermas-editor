@@ -18,7 +18,18 @@ import { useDice, type DiceCharacter } from './diceContext';
 import { DieFace } from './DieFace';
 import { RollCard } from './RollCard';
 import { prefersReducedMotion } from '../../ui/motion/reducedMotion';
-import { Button, Field, Icon, Input, Meter, SubTabs, Tip, useConfirm } from '../../ui';
+import {
+  Button,
+  Field,
+  Icon,
+  Input,
+  Meter,
+  SubTabs,
+  Tip,
+  useConfirm,
+  useSheetDrag,
+} from '../../ui';
+import { PHONE, useMediaQuery } from '../../ui/useMediaQuery';
 
 export function DicePanel() {
   const confirm = useConfirm();
@@ -26,6 +37,9 @@ export function DicePanel() {
   const panelRef = useRef<HTMLElement>(null);
   const logRef = useRef<HTMLElement>(null);
   const rolling = stage.pending !== null;
+  // Phones: the drawer is a bottom sheet, and a drag down puts it away.
+  const phone = useMediaQuery(PHONE);
+  useSheetDrag(panelRef, panelRef, () => setOpen(false), phone && open);
 
   // A roll starts: bring the table's rolls a little above the middle of the drawer, so the
   // player sees their own roll land without losing what is above.

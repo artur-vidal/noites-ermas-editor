@@ -1,5 +1,6 @@
 /* The Vagalumes components (docs/REDESIGN.md §4). Import from 'src/ui', not from the folders. */
 export { BottomSheet } from './BottomSheet/BottomSheet';
+export { useSheetDrag } from './BottomSheet/useSheetDrag';
 export { Button, type ButtonVariant } from './Button/Button';
 export { Card, CardLink, type CardTone } from './Card/Card';
 export { Squiggle } from './Card/Squiggle';

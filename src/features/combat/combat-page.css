@@ -771,6 +771,49 @@
   .ct-cols {
     display: block;
   }
+  /* A row: initiative on the left; name and PV on top, then the data line, the PV ruler and
+     the chips, each across the whole width (a PV column would squeeze the chips one per line). */
+  .ct-row {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'init name hp'
+      'init meta meta'
+      'init bar bar'
+      'init chips chips';
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 4px;
+    padding: 10px 14px 12px 10px;
+  }
+  .ct-who,
+  .ct-hp {
+    display: contents;
+  }
+  .ct-init {
+    grid-area: init;
+    align-self: start;
+  }
+  .ct-name-line {
+    grid-area: name;
+  }
+  .ct-meta {
+    grid-area: meta;
+    white-space: normal;
+  }
+  .ct-meta-i {
+    white-space: nowrap;
+  }
+  .ct-hp-v {
+    grid-area: hp;
+  }
+  .ct-bar {
+    grid-area: bar;
+    margin-top: 2px;
+  }
+  .ct-chips {
+    grid-area: chips;
+    margin-top: 4px;
+  }
   .vg-bsheet .ct-panel {
     max-width: none;
     padding: 4px 0 8px;

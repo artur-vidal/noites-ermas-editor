@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { cx } from '../cx';
 import { DURATION, usePresence } from '../motion';
 import './BottomSheet.css';
+import { useSheetDrag } from './useSheetDrag';
 
 const FOCUSABLE =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
@@ -10,7 +11,8 @@ const FOCUSABLE =
 /**
  * A sheet that rises from the bottom of the screen (phones): the "Mais" menu, the dice, the
  * combat panel. The scrim fades and the sheet slides up (transform only); Esc or a tap on the
- * scrim closes it, Tab stays inside, and focus returns to where it was on close. `aboveBar`
+ * scrim closes it, so does dragging it down (useSheetDrag), Tab stays inside, and focus returns
+ * to where it was on close. `aboveBar`
  * leaves the phone's bottom bar uncovered and usable.
  */
 export function BottomSheet({
@@ -34,6 +36,8 @@ export function BottomSheet({
 }) {
   const state = usePresence(open, DURATION.base);
   const panel = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  useSheetDrag(panel, body, onClose, state !== 'closed');
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -87,7 +91,9 @@ export function BottomSheet({
         tabIndex={-1}
       >
         <span className="vg-bsheet-grab" aria-hidden="true" />
-        <div className="vg-bsheet-body">{children}</div>
+        <div ref={body} className="vg-bsheet-body">
+          {children}
+        </div>
       </div>
     </div>,
     document.body,

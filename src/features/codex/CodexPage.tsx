@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../app/auth/context';
 import { whenIdle } from '../../lib/idle';
-import { PHONE } from '../../ui/useMediaQuery';
+import { PHONE, useMediaQuery } from '../../ui/useMediaQuery';
 import { useConfidants, type Confidant } from '../campaign/confidants';
 import { ARCANAS } from '../sheet/schema';
 import { sheetHref } from '../sheet/sheetRoute';
@@ -35,6 +35,7 @@ import {
 import '../sheet/sheet.css';
 import './codex.css';
 import {
+  BottomSheet,
   Button,
   EmptyState,
   Icon,
@@ -57,6 +58,10 @@ export function CodexPage() {
   const { npcs, setNpcs } = useNpcs();
   const { confidants } = useConfidants();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Phones: the picked NPC opens in a bottom sheet over the list. Closing keeps the pick, so
+  // the sheet still shows it while it slides away.
+  const phone = useMediaQuery(PHONE);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [q, setQ] = useState('');
   const [grupo, setGrupo] = useState('');
   const [soConfidentes, setSoConfidentes] = useState(false);
@@ -81,6 +86,30 @@ export function CodexPage() {
   const patch = (id: string, changes: NpcChanges) =>
     setNpcs((l) => l?.map((n) => (n.id === id ? { ...n, ...changes } : n)) ?? l);
 
+  const detail = selected ? (
+    isGm ? (
+      <NpcEditor
+        key={selected.id}
+        npc={selected}
+        groups={groups}
+        npcSheets={npcSheets}
+        rank={rankOf(confidants, selected, isGm)}
+        onPatch={(c) => patch(selected.id, c)}
+        onDeleted={() => {
+          setNpcs((l) => l?.filter((n) => n.id !== selected.id) ?? l);
+          setSelectedId(null);
+          setSheetOpen(false);
+        }}
+      />
+    ) : (
+      <NpcView npc={selected} rank={rankOf(confidants, selected, isGm)} />
+    )
+  ) : (
+    <section className="card codex-detail codex-detail-empty">
+      <p className="small">Escolha um NPC para ver os detalhes.</p>
+    </section>
+  );
+
   return (
     <>
       <header className="page-head">
@@ -100,14 +129,14 @@ export function CodexPage() {
               onCreated={(n) => {
                 setNpcs((l) => [...(l ?? []), n]);
                 setSelectedId(n.id);
+                setSheetOpen(true);
               }}
             />
           </div>
         )}
       </header>
 
-      {/* Phones: the list, or (once one is picked) only that NPC with a way back. */}
-      <div className={`codex-layout ${selected ? 'has-selection' : ''}`}>
+      <div className="codex-layout">
         <section className="codex-list" aria-label="Lista de NPCs">
           <div className="codex-filters">
             <label className="label codex-q">
@@ -152,10 +181,10 @@ export function CodexPage() {
                   <NpcCard
                     npc={n}
                     rank={rankOf(confidants, n, isGm)}
-                    selected={n.id === selectedId}
+                    selected={n.id === selectedId && (!phone || sheetOpen)}
                     onClick={() => {
                       setSelectedId(n.id);
-                      if (window.matchMedia?.(PHONE).matches) window.scrollTo({ top: 0 });
+                      setSheetOpen(true);
                     }}
                   />
                 </li>
@@ -164,35 +193,19 @@ export function CodexPage() {
           )}
         </section>
 
-        {selected && (
-          <button type="button" className="codex-back" onClick={() => setSelectedId(null)}>
-            <Icon name="chevron-left" size={20} />
-            Personagens
-          </button>
-        )}
-        {selected ? (
-          isGm ? (
-            <NpcEditor
-              key={selected.id}
-              npc={selected}
-              groups={groups}
-              npcSheets={npcSheets}
-              rank={rankOf(confidants, selected, isGm)}
-              onPatch={(c) => patch(selected.id, c)}
-              onDeleted={() => {
-                setNpcs((l) => l?.filter((n) => n.id !== selected.id) ?? l);
-                setSelectedId(null);
-              }}
-            />
-          ) : (
-            <NpcView npc={selected} rank={rankOf(confidants, selected, isGm)} />
-          )
-        ) : (
-          <section className="card codex-detail codex-detail-empty">
-            <p className="small">Escolha um NPC para ver os detalhes.</p>
-          </section>
-        )}
+        {!phone && detail}
       </div>
+      {phone && (
+        <BottomSheet
+          open={sheetOpen && selected !== null}
+          onClose={() => setSheetOpen(false)}
+          label={selected?.nome ?? 'Personagem'}
+          tall={isGm}
+          aboveBar
+        >
+          {selected && detail}
+        </BottomSheet>
+      )}
     </>
   );
 }

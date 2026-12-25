@@ -10,6 +10,7 @@ import { ClassArticle } from '../campaign/ClassDescriptionPage';
 import '../sheet/sheet.css';
 import './lists.css';
 import { Button, Card, Stamp, Tabs, Tip, useConfirm } from '../../ui';
+import { PHONE, useMediaQuery } from '../../ui/useMediaQuery';
 
 type Kind = ListItemRow['kind'];
 const KINDS: { kind: Kind; label: string }[] = [
@@ -254,6 +255,7 @@ function ClassBrowser({
       .map((r) => [r.key, classDescription(r.data).frase] as const),
   );
   const [open, setOpen] = useState<string | null>(null);
+  const phone = useMediaQuery(PHONE);
   const current = classes.find((c) => c.key === open) ?? classes[0];
   const row = current
     ? rows.find((r) => r.kind === 'classe' && r.key === current.key && r.custom)
@@ -261,29 +263,49 @@ function ClassBrowser({
 
   return (
     <div className="cls-browse">
-      <nav className="cls-list" aria-label="Classes">
-        {classes.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            className={`cls-list-item ${c.key === current?.key && !form ? 'is-open' : ''} ${c.hidden ? 'is-hidden' : ''}`}
-            aria-current={c.key === current?.key && !form ? 'true' : undefined}
-            onClick={() => setOpen(c.key)}
+      {/* Phones: a select, so the open class sits right under it instead of below the list. */}
+      {phone ? (
+        <label className="label cls-pick">
+          Classe
+          <select
+            className="input"
+            value={current?.key ?? ''}
+            onChange={(e) => setOpen(e.target.value)}
           >
-            <span className="cls-list-text">
-              <span className="body-strong">{c.name}</span>
-              {frases.get(c.key) && <span className="cls-list-frase">“{frases.get(c.key)}”</span>}
-              <span className="small">
-                {c.maxPersonas === null
-                  ? 'sem limite'
-                  : `até ${c.maxPersonas} Persona${c.maxPersonas === 1 ? '' : 's'}`}
-                {c.hidden ? ' · escondida' : ''}
+            {classes.map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.name}
+                {c.hidden ? ' (escondida)' : ''}
+                {c.source === 'mesa' ? ' · Mesa' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <nav className="cls-list" aria-label="Classes">
+          {classes.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              className={`cls-list-item ${c.key === current?.key && !form ? 'is-open' : ''} ${c.hidden ? 'is-hidden' : ''}`}
+              aria-current={c.key === current?.key && !form ? 'true' : undefined}
+              onClick={() => setOpen(c.key)}
+            >
+              <span className="cls-list-text">
+                <span className="body-strong">{c.name}</span>
+                {frases.get(c.key) && <span className="cls-list-frase">“{frases.get(c.key)}”</span>}
+                <span className="small">
+                  {c.maxPersonas === null
+                    ? 'sem limite'
+                    : `até ${c.maxPersonas} Persona${c.maxPersonas === 1 ? '' : 's'}`}
+                  {c.hidden ? ' · escondida' : ''}
+                </span>
               </span>
-            </span>
-            {c.source === 'mesa' && <Stamp tone="tide">Mesa</Stamp>}
-          </button>
-        ))}
-      </nav>
+              {c.source === 'mesa' && <Stamp tone="tide">Mesa</Stamp>}
+            </button>
+          ))}
+        </nav>
+      )}
       <div className="cls-main">
         {form ??
           (current && (

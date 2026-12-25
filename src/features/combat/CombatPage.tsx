@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { groupChips, type Chip } from './chips';
 import {
   BottomSheet,
   Button,
@@ -341,22 +343,25 @@ export function CombatPage() {
       </div>
       {phone && (showForm || selected) && (
         <>
-          {/* Collapsed: who the panel is about, one tap from opening it. */}
-          {!sheetOpen && (
-            <button type="button" className="ct-peek" onClick={() => setSheetOpen(true)}>
-              <span className="ct-peek-text">
-                <b>{showForm ? 'Adicionar inimigos' : selected!.name}</b>
-                <span className="small">
-                  {showForm
-                    ? 'Toque para abrir'
-                    : selected!.id === current?.id
-                      ? 'na vez · toque para abrir o painel'
-                      : 'toque para abrir o painel'}
+          {/* Collapsed: who the panel is about, one tap from opening it. In body: the page's
+              rise animation would make it fixed to the page instead of the screen. */}
+          {!sheetOpen &&
+            createPortal(
+              <button type="button" className="ct-peek" onClick={() => setSheetOpen(true)}>
+                <span className="ct-peek-text">
+                  <b>{showForm ? 'Adicionar inimigos' : selected!.name}</b>
+                  <span className="small">
+                    {showForm
+                      ? 'Toque para abrir'
+                      : selected!.id === current?.id
+                        ? 'na vez · toque para abrir o painel'
+                        : 'toque para abrir o painel'}
+                  </span>
                 </span>
-              </span>
-              <Icon name="chevron-up" size={20} />
-            </button>
-          )}
+                <Icon name="chevron-up" size={20} />
+              </button>,
+              document.body,
+            )}
           <BottomSheet
             open={sheetOpen}
             onClose={() => setSheetOpen(false)}
@@ -592,12 +597,6 @@ function FightMenu({
   );
 }
 
-interface Chip {
-  key: string;
-  text: string;
-  tone: 'cond' | 'buff' | 'debuff' | 'door';
-}
-
 /** One combatant as a single line; the whole line selects it for the panel. */
 function CombatRow({
   entry,
@@ -735,12 +734,18 @@ function CombatRow({
         <span className="ct-meta">
           <b className={entry.kind === 'pc' ? 'is-pc' : 'is-enemy'}>
             {entry.kind === 'pc' ? 'Jogador' : 'Inimigo'}
-          </b>{' '}
-          · {meta}
+          </b>
+          {/* Each item stays whole when a narrow row wraps the line. */}
+          {meta.split(' · ').map((m) => (
+            <span key={m}>
+              {' '}
+              <span className="ct-meta-i">· {m}</span>
+            </span>
+          ))}
         </span>
         {chips.length > 0 && (
           <div className="ct-chips">
-            {chips.map((c) => (
+            {groupChips(chips).map((c) => (
               <span key={c.key} className={`ct-chip is-${c.tone}`}>
                 {c.text}
               </span>

@@ -144,12 +144,12 @@
   color: var(--pencil);
 }
 
-/* Phones: the class list takes the width; the open class follows below it. */
+/* Phones: a select picks the class; the open one follows right below it. */
 @media (max-width: 767px) {
   .cls-browse {
-    gap: 24px;
+    gap: 20px;
   }
-  .cls-list {
+  .cls-pick {
     flex-basis: 100%;
   }
 }
