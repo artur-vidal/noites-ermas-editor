@@ -126,6 +126,25 @@
   justify-content: flex-start;
   padding: 0 6px;
 }
+/* Phones: the same options in a bottom sheet (the sheet is the card). */
+.ct-menu.is-sheet {
+  position: static;
+  width: auto;
+  max-width: none;
+  padding: 4px 0 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  animation: none;
+}
+.ct-menu-title {
+  margin: 0 0 6px;
+  font: italic 500 22px/1.2 var(--font-serif);
+  color: var(--ink);
+}
+.ct-menu.is-sheet .vg-btn {
+  min-height: 44px;
+}
 @keyframes ct-drop {
   from {
     opacity: 0;

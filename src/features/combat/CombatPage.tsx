@@ -521,10 +521,12 @@ function FightMenu({
   onEnd: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  // Phones: a bottom sheet (a dropdown under the ⋯ ran off the left edge of the screen).
+  const phone = useMediaQuery(PHONE);
   const box = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (!open) return;
+    if (!open || phone) return;
     const onDown = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -539,7 +541,48 @@ function FightMenu({
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open]);
+  }, [open, phone]);
+  const items = (
+    <>
+      <label className="ct-check">
+        <input type="checkbox" checked={tick} onChange={(e) => onTick(e.target.checked)} />
+        Descontar rodadas de buffs e condições no fim de cada turno
+      </label>
+      <label className="ct-check">
+        <input
+          type="checkbox"
+          checked={resetUses}
+          onChange={(e) => onResetUses(e.target.checked)}
+        />
+        Ao encerrar, recuperar poderes “por combate”
+      </label>
+      <hr />
+      <Button
+        variant="ghost"
+        size="sm"
+        icon="dice"
+        onClick={() => {
+          setOpen(false);
+          onDice();
+        }}
+      >
+        Abrir dados
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        icon="close"
+        className="is-danger"
+        disabled={busy}
+        onClick={() => {
+          setOpen(false);
+          onEnd();
+        }}
+      >
+        Encerrar combate
+      </Button>
+    </>
+  );
   return (
     <div className="ct-menu-wrap" ref={box}>
       <button
@@ -552,46 +595,19 @@ function FightMenu({
       >
         <Icon name="more" size={20} />
       </button>
-      {open && (
-        <div className="ct-menu" role="group" aria-label="Opções do combate">
-          <label className="ct-check">
-            <input type="checkbox" checked={tick} onChange={(e) => onTick(e.target.checked)} />
-            Descontar rodadas de buffs e condições no fim de cada turno
-          </label>
-          <label className="ct-check">
-            <input
-              type="checkbox"
-              checked={resetUses}
-              onChange={(e) => onResetUses(e.target.checked)}
-            />
-            Ao encerrar, recuperar poderes “por combate”
-          </label>
-          <hr />
-          <Button
-            variant="ghost"
-            size="sm"
-            icon="dice"
-            onClick={() => {
-              setOpen(false);
-              onDice();
-            }}
-          >
-            Abrir dados
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon="close"
-            className="is-danger"
-            disabled={busy}
-            onClick={() => {
-              setOpen(false);
-              onEnd();
-            }}
-          >
-            Encerrar combate
-          </Button>
-        </div>
+      {phone ? (
+        <BottomSheet open={open} onClose={() => setOpen(false)} label="Opções do combate" aboveBar>
+          <div className="ct-menu is-sheet" role="group" aria-label="Opções do combate">
+            <h2 className="ct-menu-title">Opções do combate</h2>
+            {items}
+          </div>
+        </BottomSheet>
+      ) : (
+        open && (
+          <div className="ct-menu" role="group" aria-label="Opções do combate">
+            {items}
+          </div>
+        )
       )}
     </div>
   );
