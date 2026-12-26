@@ -205,6 +205,13 @@ export const ICONS = {
       <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
     </>
   ),
+  // The speaker above with the cross of Lucide's "volume-x" (ISC) in place of the waves.
+  'volume-off': (
+    <>
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+      <path d="M21 9.5l-5 5M16 9.5l5 5" />
+    </>
+  ),
   eye: (
     <>
       <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
@@ -356,6 +363,7 @@ export const ICON_LABELS: Record<IconName, string> = {
   edit: 'Editar',
   trash: 'Excluir',
   volume: 'Volume',
+  'volume-off': 'Sem som',
   eye: 'Mostrar',
   'eye-off': 'Esconder',
   play: 'Tocar',

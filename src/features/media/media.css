@@ -213,6 +213,22 @@
   margin-left: 10px;
   opacity: 1;
 }
+/* Phones and touch screens: the pill is a mute button (it never opens). */
+.cutscene-vol.is-toggle {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cutscene-vol.is-toggle:focus {
+  outline: none;
+}
+.cutscene-vol.is-toggle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 /* Touch screens have no hover: the volume slider stays open. */
 @media (hover: none) {
   .cutscene-vol input {

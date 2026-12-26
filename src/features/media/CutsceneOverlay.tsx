@@ -5,6 +5,10 @@ import { useMedia, useMediaController } from './mediaContext';
 import { VideoFollower } from './videoSync';
 import { Button, Icon } from '../../ui';
 import { ms } from '../../ui/motion/reducedMotion';
+import { PHONE, useMediaQuery } from '../../ui/useMediaQuery';
+
+/** Phones, upright or turned sideways (wider than PHONE), and other touch screens. */
+const TOUCH_OR_PHONE = `${PHONE}, (hover: none) and (pointer: coarse)`;
 import { DURATION } from '../../ui/motion/tokens';
 
 /**
@@ -17,7 +21,7 @@ const ROTATE_PATH =
 /**
  * Full-screen cutscene for everyone: fades in from black (and out when it ends), no title, no
  * progress bar, and a
- * volume pill that opens on hover/focus. Shows the controller's single (gesture-unlocked)
+ * volume pill that opens on hover/focus (on phones, a mute button). Shows the controller's single (gesture-unlocked)
  * <video> and keeps it on the shared timeline. Only the GM can stop it.
  */
 export function CutsceneOverlay() {
@@ -28,6 +32,14 @@ export function CutsceneOverlay() {
   const followerRef = useRef<VideoFollower | null>(null);
   const rowRef = useRef<PlaybackRow | null>(null);
   const [mutedByBrowser, setMutedByBrowser] = useState(false);
+  // Phones and touch screens: a mute button instead of the slider. Muted plays at 0; unmuting goes back to the
+  // volume set in the media controls (that setting itself is never touched).
+  const phone = useMediaQuery(TOUCH_OR_PHONE);
+  const [muted, setMuted] = useState(false);
+  const mutedRef = useRef(false);
+  useEffect(() => {
+    mutedRef.current = phone && muted;
+  }, [phone, muted]);
   // When the cutscene ends (or the GM stops it), keep the last frame a moment and fade out.
   const [last, setLast] = useState(media.video);
   const [leaving, setLeaving] = useState(false);
@@ -64,7 +76,7 @@ export function CutsceneOverlay() {
       el,
       clock: controller.clock,
       getRow: () => rowRef.current,
-      getVolume: () => controller.engine.videoVolume(),
+      getVolume: () => (mutedRef.current ? 0 : controller.engine.videoVolume()),
       onMutedByBrowser: setMutedByBrowser,
     });
     followerRef.current = follower;
@@ -113,7 +125,24 @@ export function CutsceneOverlay() {
           Ativar som
         </Button>
       )}
-      {controller && !leaving && (
+      {controller && !leaving && phone && (
+        <button
+          type="button"
+          className="cutscene-vol is-toggle"
+          aria-pressed={muted}
+          aria-label={muted ? 'Ativar o som da cena' : 'Tirar o som da cena'}
+          onClick={() => {
+            const next = !muted;
+            setMuted(next);
+            // At once, not on the follower's next tick.
+            mutedRef.current = next;
+            controller.videoElement().volume = next ? 0 : controller.engine.videoVolume();
+          }}
+        >
+          <Icon name={muted ? 'volume-off' : 'volume'} size={20} />
+        </button>
+      )}
+      {controller && !leaving && !phone && (
         <label
           className="cutscene-vol"
           // A mouse click leaves focus on the slider, which kept the pill open after the mouse
